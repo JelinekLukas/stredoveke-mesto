@@ -48,6 +48,8 @@ export class People {
     for (const p of this.list) p.path = p.path && p.path.length ? p.path : null;
   }
   spawn(p) { const s = this.spot(p.home, q => !q.out, p.id) || { x: p.home.x, z: p.home.z, y: 0, ry: 0, pose: 'stand' }; p.x = s.x; p.z = s.z; p.y = s.y; p.a = s.ry; p.in = p.home; p.pose = s.pose; p.st = 'idle'; p.t = p.r() * 4; }
+  /** Terén nebo stavby změnily výšku: lidé se posunou s nimi. */
+  shift(blds) { for (const p of this.list) { if (p.in) { const d = p.in.y - (p.in.py ?? p.in.y); if (d) { p.y += d; if (p.dst?.b === p.in) p.dst.y += d; } } else p.y = this.w.H(p.x, p.z); } for (const b of blds) b.py = b.y; }
   /** místo ve stavbě převedené do světa */
   spot(b, f, n = 0) { const l = b.proto.spots.filter(f || (() => 1)); if (!l.length) return null; const s = l[n % l.length], c = Math.cos(b.ry), q = Math.sin(b.ry); return { ...s, x: b.x + s.x * c + s.z * q, z: b.z - s.x * q + s.z * c, y: b.y + s.y, ry: b.ry + s.ry, b }; }
   door(b, out) { const d = b.proto.door; if (!d) return [b.x + Math.sin(b.ry) * (b.def.d / 2 + 1), b.z + Math.cos(b.ry) * (b.def.d / 2 + 1)]; const x = d[out ? 2 : 0], z = d[out ? 3 : 1], c = Math.cos(b.ry), s = Math.sin(b.ry); return [b.x + x * c + z * s, b.z - x * s + z * c]; }

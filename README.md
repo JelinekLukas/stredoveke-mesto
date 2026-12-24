@@ -19,9 +19,10 @@ Potom otevři <http://localhost:8000>. Město se ukládá do prohlížeče, zál
 
 | Akce | Ovládání |
 | --- | --- |
-| Posun | tažení levým, WASD, šipky |
-| Otáčení | tažení pravým, Q a E |
-| Přiblížení | kolečko |
+| Posun | tažení levým, Shift + držet kolečko, WASD, šipky |
+| Otáčení | držet kolečko nebo pravé tlačítko a táhnout, Q a E |
+| Přiblížení | otáčet kolečkem |
+| Velikost štětce | Shift + kolečko, klávesy + a − |
 | Otočit stavbu / jiný vzhled | R / V |
 | Zrušit nástroj / krok zpět | Esc / Ctrl+Z |
 | Zbourat vybrané | Delete |
@@ -35,7 +36,7 @@ Potom otevři <http://localhost:8000>. Město se ukládá do prohlížeče, zál
 | `js/buildings.js`, `js/buildings2.js` | všechny stavby |
 | `js/kit.js`, `js/props.js` | stavební díly a drobné předměty |
 | `js/people.js`, `js/sim.js`, `js/nav.js` | lidé, výroba, hledání cesty |
-| `js/world.js`, `js/veg.js`, `js/sky.js` | terén, porost, obloha a denní doba |
+| `js/world.js`, `js/veg.js`, `js/sky.js` | terén a jeho tvarování, porost, obloha a denní doba |
 | `js/mats.js`, `js/post.js` | materiály a závěrečné efekty obrazu |
 | `js/ui.js`, `js/save.js`, `js/demo.js` | ovládací prvky, ukládání, ukázkové městečko |
 | `tools/` | výroba textur (Python, OpenCV, NumPy) |
@@ -47,6 +48,7 @@ Potom otevři <http://localhost:8000>. Město se ukládá do prohlížeče, zál
 Ostatní testy potřebují Playwright s Chromiem a vypisují naměřené hodnoty ke kontrole:
 
 - `node tests/ovladani.cjs` – stavění, cesty, bourání, uložení (`m` na konci = dotyk)
+- `node tests/teren.cjs` – otáčení kolečkem, štětce na terén, ukládání krajiny (skončí chybou, když něco neprojde)
 - `node tests/hospodarstvi.cjs` – tři dny výroby
 - `node tests/ulozeni.cjs` – střet uloženého a rozestavěného města
 - `node tests/foto.cjs zabery.json` – snímky z hry

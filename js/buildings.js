@@ -230,7 +230,7 @@ export const DEFS = {
   sudy: { n: 'Sudy', c: 'drobne', w: 1.8, d: 1.8, v: 2, make: P1.sudy }, bedny: { n: 'Bedny a pytle', c: 'drobne', w: 2.2, d: 2.2, v: 2, make: P1.bedny }, seno: { n: 'Stoh sena', c: 'drobne', w: 3.4, d: 3.4, v: 2, make: P1.seno }, drivi: { n: 'Hranice dříví', c: 'drobne', w: 3.2, d: 1.8, v: 2, make: P1.drivi }, slepice: { n: 'Slepice', c: 'drobne', w: 3, d: 3, v: 1, make: P1.slepice },
   kriz: { n: 'Kamenný kříž', c: 'drobne', w: 2, d: 2, v: 1, make: P1.kriz }, pranyr: { n: 'Pranýř', c: 'drobne', w: 3, d: 3, v: 1, make: P1.pranyr }, sibenice: { n: 'Šibenice', c: 'drobne', w: 3.8, d: 6, v: 1, make: P1.sibenice },
 };
-export const CATS = { domy: 'Domy', remesla: 'Řemesla a pole', mesto: 'Město', hrad: 'Hrad a vojsko', drobne: 'Drobnosti', krajina: 'Cesty a krajina' };
+export const CATS = { domy: 'Domy', remesla: 'Řemesla a pole', mesto: 'Město', hrad: 'Hrad a vojsko', drobne: 'Drobnosti', krajina: 'Cesty a stromy', teren: 'Terén' };
 const cache = new Map();
 /** Prototyp stavby (geometrie se počítá jen jednou pro každou variantu). */
 export function proto(id, v) { const k = id + ':' + v; if (cache.has(k)) return cache.get(k); const d = DEFS[id], b = new Bld(1 + v * 7 + id.length * 3 + id.charCodeAt(0)); d.make(b, v); const geo = {}; for (const p of PARTS) if (!b.g[p].empty()) geo[p] = b.g[p].build(); if (b.spin) b.spin.geo = b.spin.geo.build(); let h = 1; for (const g of Object.values(geo)) h = Math.max(h, g.boundingBox.max.y); const r = { ...b, g: null, r: null, geo, id, v, def: d, h }; cache.set(k, r); return r; }

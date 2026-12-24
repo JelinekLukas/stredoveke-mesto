@@ -1,0 +1,140 @@
+// Krajina: výškové pole, řeka, hory, cesty (splat mapa) a voda.
+import * as THREE from 'three';
+import { G, patch, LAYER, NOISE } from './mats.js';
+import { fbm2, ridged2, noise2, sstep, clamp, lerp } from './util.js';
+
+export const HALF = 320, CELL = 2, NI = HALF * 2 / CELL, OUT = 80, N = NI + 1 + OUT * 2, SPL = 1280;
+const ax = new Float32Array(N);
+for (let i = 0; i < N; i++) { const k = i - OUT; if (k >= 0 && k <= NI) ax[i] = -HALF + k * CELL; else { const q = k < 0 ? -k : k - NI, d = 2 * q + .385 * q * q; ax[i] = k < 0 ? -HALF - d : HALF + d; } }
+export const EDGE = ax[N - 1];
+
+export const riverX = z => 118 + 42 * Math.sin(z / 95 + .6) + 16 * Math.sin(z / 41) + (z < -HALF ? (z + HALF) * .12 : 0) + (z > HALF ? (z - HALF) * .2 : 0);
+export function baseHeight(x, z) {
+  const r = Math.hypot(x, z * .96) + 70 * fbm2(x / 260 + 9, z / 260);
+  let h = 3.4 + 3.2 * fbm2(x / 150, z / 150, 4) + 1.0 * fbm2(x / 42 + 5, z / 42, 3);
+  h += 21 * sstep(78, 30, Math.hypot(x + 118, z + 112) + 14 * fbm2(x / 45, z / 45, 3)); // hradní kopec
+  const north = clamp(.62 - z / 1500 - Math.abs(x) / 9000 * -1, .16, 1);
+  const m = sstep(300, 1250, r), hill = sstep(270, 560, r);
+  h += hill * (16 + 34 * (fbm2(x / 210 + 3, z / 210, 4) + .45)) * lerp(.55, 1, north);
+  h += m * 520 * north * ridged2(x / 760 + 1.7, z / 760 + 4.1, 6) + m * 60 * north * ridged2(x / 190, z / 190, 4);
+  const d = Math.abs(x - riverX(z)), w = 9 + 2.5 * noise2(z / 50, 3), far = 1 + sstep(300, 1500, Math.abs(z)) * 5;
+  h = lerp(Math.min(h, .6 + d * .16), h, sstep(10, 60 * far, d - w));
+  return lerp(-2.4, Math.max(h, .75), sstep(-4, 7, d - w));
+}
+
+export class World {
+  constructor(scene) {
+    this.base = new Float32Array(N * N); this.h = new Float32Array(N * N); this.pads = new Map();
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) this.base[j * N + i] = baseHeight(ax[i], ax[j]);
+    this.h.set(this.base);
+    const pos = new Float32Array(N * N * 3), nor = new Float32Array(N * N * 3), idx = new Uint32Array((N - 1) * (N - 1) * 6);
+    for (let j = 0, k = 0; j < N; j++) for (let i = 0; i < N; i++, k += 3) { pos[k] = ax[i]; pos[k + 1] = this.h[j * N + i]; pos[k + 2] = ax[j]; }
+    for (let j = 0, k = 0; j < N - 1; j++) for (let i = 0; i < N - 1; i++) { const a = j * N + i, b = a + 1, c = a + N, d = c + 1; if ((i + j) & 1) idx.set([a, c, b, b, c, d], k); else idx.set([a, c, d, a, d, b], k); k += 6; }
+    const g = this.geo = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1));
+    this.normals(0, 0, N - 1, N - 1);
+    // splat: R hlína, G dlažba, B udusaná zem / půda, A lesní hrabanka
+    this.splat = new Uint8Array(SPL * SPL * 4); const t = this.splatTex = new THREE.DataTexture(this.splat, SPL, SPL); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; G.tSplat.value = t;
+    this.hTex = new THREE.DataTexture(new Uint16Array((NI + 1) * (NI + 1)), NI + 1, NI + 1, THREE.RedFormat, THREE.HalfFloatType); this.hTex.minFilter = this.hTex.magFilter = THREE.LinearFilter; G.tHeight.value = this.hTex; this.syncHeight();
+    this.mesh = new THREE.Mesh(g, terrainMaterial()); this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; scene.add(this.mesh);
+    const wg = new THREE.PlaneGeometry(EDGE * 2, EDGE * 2, 1, 1).rotateX(-Math.PI / 2); this.water = new THREE.Mesh(wg, waterMaterial()); this.water.receiveShadow = true; this.water.renderOrder = 2; scene.add(this.water);
+  }
+  syncHeight() { const d = this.hTex.image.data, f = THREE.DataUtils.toHalfFloat; for (let j = 0; j <= NI; j++) for (let i = 0; i <= NI; i++) d[j * (NI + 1) + i] = f(this.h[(j + OUT) * N + i + OUT]); this.hTex.needsUpdate = true; }
+  normals(i0, j0, i1, j1) {
+    const n = this.geo.attributes.normal.array, h = this.h;
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const a = Math.max(0, i - 1), b = Math.min(N - 1, i + 1), c = Math.max(0, j - 1), d = Math.min(N - 1, j + 1);
+      const dx = (h[j * N + b] - h[j * N + a]) / (ax[b] - ax[a]), dz = (h[d * N + i] - h[c * N + i]) / (ax[d] - ax[c]), l = 1 / Math.hypot(dx, 1, dz), k = (j * N + i) * 3; n[k] = -dx * l; n[k + 1] = l; n[k + 2] = -dz * l;
+    }
+  }
+  /** výška terénu ve vnitřní (stavební) oblasti */
+  H(x, z) {
+    if (Math.abs(x) >= HALF - .01 || Math.abs(z) >= HALF - .01) return baseHeight(x, z);
+    const u = (x + HALF) / CELL, v = (z + HALF) / CELL, i = Math.floor(u), j = Math.floor(v), fx = u - i, fz = v - j, k = (j + OUT) * N + i + OUT, h = this.h;
+    return lerp(lerp(h[k], h[k + 1], fx), lerp(h[k + N], h[k + N + 1], fx), fz);
+  }
+  slope(x, z, r = 3) { const a = this.H(x - r, z), b = this.H(x + r, z), c = this.H(x, z - r), d = this.H(x, z + r); return Math.max(Math.abs(a - b), Math.abs(c - d)) / (2 * r); }
+  /** Zarovná terén pod stavbou. pad = {x,z,ry,w,d,y,soft} */
+  setPad(id, pad) { const old = this.pads.get(id); if (pad) this.pads.set(id, pad); else this.pads.delete(id); for (const p of [old, pad]) if (p) this.rebuild(p); this.dirtyH = true; }
+  rebuild(p) {
+    const R = Math.hypot(p.w, p.d) / 2 + (p.soft ?? 5) + 4, c = v => clamp(Math.round((v + HALF) / CELL), 0, NI) + OUT;
+    const i0 = c(p.x - R), i1 = c(p.x + R), j0 = c(p.z - R), j1 = c(p.z + R), near = [...this.pads.values()].filter(q => Math.hypot(q.x - p.x, q.z - p.z) < R + Math.hypot(q.w, q.d) / 2 + 8);
+    const pos = this.geo.attributes.position.array;
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const x = ax[i], z = ax[j], b = this.base[j * N + i]; let sw = 0, sh = 0, mx = 0;
+      for (const q of near) {
+        const co = Math.cos(q.ry), si = Math.sin(q.ry), dx = x - q.x, dz = z - q.z, lx = Math.abs(dx * co - dz * si) - q.w / 2, lz = Math.abs(dx * si + dz * co) - q.d / 2;
+        const d = Math.hypot(Math.max(lx, 0), Math.max(lz, 0)), s = q.soft ?? 5, w = 1 - sstep(1.6, 1.6 + s, d); if (w <= 0) continue; const ww = w * w * w * 50 + w; sw += ww; sh += ww * q.y; mx = Math.max(mx, w);
+      }
+      const h = mx > 0 ? lerp(b, sh / sw, mx) : b; this.h[j * N + i] = h; pos[(j * N + i) * 3 + 1] = h;
+    }
+    this.normals(Math.max(0, i0 - 1), Math.max(0, j0 - 1), Math.min(N - 1, i1 + 1), Math.min(N - 1, j1 + 1));
+  }
+  flush() {
+    if (this.dirtyH) { this.dirtyH = false; this.syncHeight(); this.geo.attributes.position.needsUpdate = this.geo.attributes.normal.needsUpdate = true; }
+    if (this.dirtyS) { this.dirtyS = false; this.splatTex.needsUpdate = true; }
+  }
+  /** Překreslí celou splat mapu ze seznamu cest, dvorků a lesa. */
+  paintAll(roads, yards, trees) {
+    const S = this.splat; S.fill(0); const k = SPL / (HALF * 2), P = v => (v + HALF) * k;
+    const dot = (x, z, r, ch, val, soft = .5) => { const R = r * k, cx = P(x), cz = P(z), a = Math.ceil(R); for (let j = Math.max(0, Math.floor(cz - a)); j <= Math.min(SPL - 1, cz + a); j++) for (let i = Math.max(0, Math.floor(cx - a)); i <= Math.min(SPL - 1, cx + a); i++) { const d = Math.hypot(i - cx, j - cz) / R; if (d >= 1) continue; const v = val * sstep(1, soft, d), q = (j * SPL + i) * 4 + ch; if (S[q] < v) S[q] = v; } };
+    for (const t of trees) if (t.sp !== 3 || t.s > .9) dot(t.x, t.z, 6.4 * t.s, 3, 225, 0);
+    for (const y of yards) {
+      const co = Math.cos(y.ry), si = Math.sin(y.ry), R = Math.hypot(y.w, y.d) / 2 + 1.6;
+      for (let j = Math.max(0, Math.floor(P(y.z - R))); j <= Math.min(SPL - 1, P(y.z + R)); j++) for (let i = Math.max(0, Math.floor(P(y.x - R))); i <= Math.min(SPL - 1, P(y.x + R)); i++) {
+        const dx = i / k - HALF - y.x, dz = j / k - HALF - y.z, lx = Math.abs(dx * co - dz * si) - y.w / 2, lz = Math.abs(dx * si + dz * co) - y.d / 2;
+        const v = (y.v ?? 200) * sstep(1.3, -.6, Math.max(lx, lz)), q = (j * SPL + i) * 4 + (y.ch ?? 0); if (S[q] < v) S[q] = v;
+      }
+    }
+    for (const r of roads) {
+      const ch = r.t === 'cobble' ? 1 : 0;
+      for (let q = 0; q < r.p.length - 1; q++) { const [ax_, az] = r.p[q], [bx, bz] = r.p[q + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax_, bz - az) / .8)); for (let s = 0; s <= n; s++) dot(lerp(ax_, bx, s / n), lerp(az, bz, s / n), r.w * .62, ch, 255, .62); }
+    }
+    this.dirtyS = true;
+  }
+  roadAt(x, z) { const i = Math.floor((x + HALF) / (HALF * 2) * SPL), j = Math.floor((z + HALF) / (HALF * 2) * SPL); if (i < 0 || j < 0 || i >= SPL || j >= SPL) return 0; const q = (j * SPL + i) * 4; return Math.max(this.splat[q], this.splat[q + 1]) / 255; }
+  pick(ray, out) {
+    const o = ray.origin, d = ray.direction; let t = 0, pt = 0; if (d.y > .2) return null;
+    for (let i = 0; i < 400; i++) { const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t, h = Math.max(this.H(x, z), 0); if (y < h) { let a = pt, b = t; for (let k = 0; k < 18; k++) { const m = (a + b) / 2; if (o.y + d.y * m < this.H(o.x + d.x * m, o.z + d.z * m)) b = m; else a = m; } return out.set(o.x + d.x * b, o.y + d.y * b, o.z + d.z * b); } pt = t; t += Math.max(.4, (y - h) * .4); if (t > 3000) break; } return null;
+  }
+}
+
+function terrainMaterial() {
+  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }), A = LAYER;
+  return patch(m, {
+    key: 'terrain', vPars: 'varying vec3 vNW;', vBegin: 'vNW=normal;',
+    fPars: `uniform highp sampler2DArray tCol,tNrm; uniform sampler2D tSplat; varying vec3 vNW; vec2 gX,gY; vec3 tN; 
+vec4 TC(float l,vec2 uv,float s){ return textureGrad(tCol,vec3(uv/s,l),gX/s,gY/s); }
+vec3 TN(float l,vec2 uv,float s){ return textureGrad(tNrm,vec3(uv/s,l),gX/s,gY/s).rgb; }`,
+    fMap: `vec2 P=vWPos.xz; gX=dFdx(P); gY=dFdy(P); vec3 nW=normalize(vNW); float slope=1.-nW.y; float dist=length(vWPos-cameraPosition);
+ float n1=fbm(P/38.), n2=fbm(P/4.3+31.), n3=vn(P*1.7);
+ vec2 su=(P+${HALF}.)/${HALF * 2}.; vec4 sp=(su.x>0.&&su.y>0.&&su.x<1.&&su.y<1.)?texture2D(tSplat,su):vec4(0.); float inn=smoothstep(0.,.03,min(min(su.x,su.y),min(1.-su.x,1.-su.y)));
+ vec3 g1=TC(${A.grass}.,P,2.4).rgb, g2=TC(${A.grass}.,mat2(.8,.6,-.6,.8)*P,13.).rgb; vec3 col=mix(g1,g2,.38+.3*smoothstep(20.,120.,dist));
+ col*=mix(vec3(.86,.82,.62),vec3(1.34,1.12,.84),smoothstep(.25,.72,n1)); col=mix(col,col*vec3(1.32,1.16,.72),smoothstep(.55,.8,n2)*.6);
+ tN=TN(${A.grass}.,P,2.4); float str=.8;
+ float wL=max(smoothstep(.3,.75,sp.a+(n2-.5)*.7), (1.-inn)*smoothstep(.27,.37,fbm(P/75.+4.)+(n2-.5)*.12+.10*smoothstep(400.,900.,dist))*(1.-smoothstep(150.,215.,vWPos.y+(n1-.5)*70.))*smoothstep(3.,8.,vWPos.y)*.95);
+ if(wL>.01){ vec3 c=TC(${A.litter}.,P,2.2).rgb*.9; { float cn=mix(fbm(P/7.),fbm(P/24.),smoothstep(300.,700.,dist)); cn=smoothstep(.30,.62,cn); c=mix(c,mix(vec3(.020,.034,.014),vec3(.088,.112,.042),cn)*(.6+.9*fbm(P/60.+9.)),max(smoothstep(260.,520.,dist),1.-inn)); } col=mix(col,c,wL); tN=mix(tN,TN(${A.litter}.,P,2.2),wL); }
+ float wS=1.-smoothstep(.15,1.25,vWPos.y+(n2-.5)*1.4); if(wS>.01){ vec3 c=TC(${A.gravel}.,P,2.).rgb; c=mix(c,TC(${A.dirt}.,P,3.).rgb,smoothstep(.4,1.1,vWPos.y)); c*=mix(.5,1.,smoothstep(-.1,.5,vWPos.y)); col=mix(col,c,wS); tN=mix(tN,TN(${A.gravel}.,P,2.),wS); }
+ float wR=smoothstep(.20,.36,slope+(n2-.5)*.16+(n1-.5)*.05+(fbm(P/17.)-.5)*.28*(1.-inn))*smoothstep(1.5,5.,vWPos.y); if(wR>.01){ vec2 q=abs(nW.x)>abs(nW.z)?vWPos.zy:vWPos.xy; vec2 ox=gX,oy=gY; vec2 qq=mix(P,q,.0); gX=dFdx(q); gY=dFdy(q); vec3 c=TC(${A.rock}.,q,6.).rgb; vec3 c2=TC(${A.rock}.,q,41.).rgb; c=mix(c,c2,.55)*1.1; vec3 rn=mix(TN(${A.rock}.,q,6.),TN(${A.rock}.,q,41.),smoothstep(60.,400.,dist)); str=mix(str,1.9,wR); gX=ox; gY=oy; col=mix(col,c,wR); tN=mix(tN,rn,wR); }
+ float wD=smoothstep(.30,.62,sp.r+(n2-.5)*.42+(n3-.5)*.16); if(wD>.01){ vec3 c=TC(${A.dirt}.,P,3.).rgb*(.80+.45*n1); col=mix(col,c,wD); tN=mix(tN,TN(${A.dirt}.,P,3.),wD); }
+ float wC=smoothstep(.34,.56,sp.g+(n3-.5)*.22+(n2-.5)*.2); if(wC>.01){ vec3 c=TC(${A.cobble}.,P,2.6).rgb*(.72+.5*n2); col=mix(col,c,wC); tN=mix(tN,TN(${A.cobble}.,P,2.6),wC); str=mix(str,1.2,wC); }
+ float wB=smoothstep(.3,.6,sp.b+(n2-.5)*.3); if(wB>.01){ col=mix(col,TC(${A.soil}.,P,3.).rgb,wB*.9); }
+ float wW=smoothstep(235.,262.,vWPos.y+(n1-.5)*90.+(n2-.5)*40.-(slope-.3)*160.); wW*=1.-smoothstep(.42,.55,slope+(n3-.5)*.1); col=mix(col,vec3(.80,.84,.90),wW); str*=1.-wW*.8;
+ diffuseColor.rgb=col;`,
+    fRough: 'roughnessFactor=mix(tN.b,.75,wW);',
+    fNormal: `{ vec2 k=(tN.xy*2.-1.)*str*mix(1.,mix(.35,1.,wR),smoothstep(40.,260.,dist)); vec3 w=normalize(nW+vec3(k.x,0.,-k.y)); normal=normalize((viewMatrix*vec4(w,0.)).xyz); }`,
+  });
+}
+
+function waterMaterial() {
+  const m = new THREE.MeshStandardMaterial({ roughness: .07, metalness: 0, transparent: true, depthWrite: false, color: 0xffffff });
+  return patch(m, {
+    key: 'water', fPars: `uniform sampler2D tHeight;
+float wh(vec2 p){ float t=uTime; vec2 fl=vec2(.12,-1.)*t; return vn(p*.55-fl*.35)*.55+vn(p*1.5+vec2(t*.2,0.)-fl*.6)*.28+vn(p*3.9-vec2(t*.35,0.)-fl*.9)*.13; }`,
+    fMap: `vec2 P=vWPos.xz; vec2 hu=((P+${HALF}.)/${CELL}.+.5)/${NI + 1}.; float bed=(hu.x>0.&&hu.y>0.&&hu.x<1.&&hu.y<1.)?texture2D(tHeight,hu).r:-2.2; float dep=clamp(-bed,0.,3.);
+ float ds=length(vWPos-cameraPosition); diffuseColor.rgb=mix(vec3(.105,.125,.075),vec3(.018,.045,.040),smoothstep(.1,1.9,dep));
+ float a_=mix(.35,.93,smoothstep(0.,1.5,dep)); float foam=smoothstep(.30,.02,dep)*smoothstep(.45,.7,vn(P*2.3+vec2(0.,uTime*.5))+.25*vn(P*7.-uTime*.4)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.66,.62),foam*.55);
+ diffuseColor.a=max(a_,foam*.8)*smoothstep(0.,.10,dep);`,
+    fNormal: `{ float e=.09; float h0=wh(P); vec2 g=vec2(wh(P+vec2(e,0.))-h0,wh(P+vec2(0.,e))-h0)/e*.16*smoothstep(500.,20.,ds); normal=normalize((viewMatrix*vec4(normalize(vec3(-g.x,1.,-g.y)),0.)).xyz); }`,
+    fEnd: `gl_FragColor.a=max(gl_FragColor.a, min(1.,dot(gl_FragColor.rgb,vec3(.33))*.5)*step(.01,diffuseColor.a));`,
+  });
+}

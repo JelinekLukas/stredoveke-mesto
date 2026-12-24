@@ -1,0 +1,14 @@
+const {chromium}=require('playwright');const http=require('http'),fs=require('fs'),path=require('path');
+const R=path.join(__dirname,'..'),T={'.html':'text/html','.js':'text/javascript','.jpg':'image/jpeg','.png':'image/png'};
+const s=http.createServer((q,r)=>{const f=path.join(R,decodeURI(q.url.split('?')[0]).replace(/\/$/,'/index.html'));fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':T[path.extname(f)]||'text/plain'});r.end(d)})});
+(async()=>{await new Promise(k=>s.listen(0,k));const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});const mob=process.argv[2]==='m';
+const cx=await b.newContext(mob?{viewport:{width:390,height:780},hasTouch:true,isMobile:true}:{viewport:{width:1000,height:640}});const p=await cx.newPage();p.on('pageerror',e=>console.log('PAGEERR',e.stack.slice(0,700)));p.on('console',m=>m.type()=='error'&&!/ERR_FAILED/.test(m.text())&&console.log(m.text().slice(0,500)));
+await p.route(/googleapis|gstatic/,r=>r.abort());await p.addInitScript(()=>{window.__store=null;window.__mk=(ex)=>({use:async n=>n==='user'?{id:async()=>'u1'}:{doc:p=>({get:async()=>({exists:!!ex,data:()=>ex,metadata:{fromCache:false}}),set:async v=>{window.__store={p,...v}}})}});window.__opts={fixed:1,q:'low'};window.requestAnimationFrame=f=>1});
+const up=()=>p.waitForFunction(()=>window.game&&game.ui&&game.last,undefined,{timeout:40000,polling:150});const F=(n=1)=>p.evaluate(n=>{let t=performance.now();game.last=t;for(let i=0;i<n;i++){t+=60;game.frame(t)}},n);
+const st=()=>p.evaluate(()=>({n:game.blds.length,sel:game.sel?.id,tool:game.tool?.kind,chain:!!game.chain,bad:game.bad,act:document.querySelector('#actT').textContent,roads:game.roads.length,trees:game.forest.trees.length,side:document.querySelector('#side').innerText.slice(0,160)}));const L=async(n)=>console.log(n,JSON.stringify(await st()));
+await p.goto('http://localhost:'+s.address().port+'/');await up();
+const r=await p.evaluate(async()=>{const S=await import('./js/save.js');const g=game,o={};localStorage.clear();
+const d=g.data();const other={...d,ts:Date.now()+1e6,b:d.b.slice(0,5)};const n0=g.blds.length;
+g.undoS.length=0;g.snapshot();window.claude=__mk({ts:other.ts,json:JSON.stringify(other)});await S.cloud(g);o.askShown=!document.querySelector('#ask').hidden;o.kept=g.blds.length===n0;S.store(g.data());o.notOverwritten=window.__store===null;
+document.querySelector('#yes').click();o.loaded=g.blds.length;g.snapshot;S.store(g.data());await 0;o.savedPath=window.__store?.p;return o});console.log(JSON.stringify(r));
+await b.close();s.close()})();

@@ -157,6 +157,7 @@ vec3 TN(float l,vec2 uv,float s){ return textureGrad(tNrm,vec3(uv/s,l),gX/s,gY/s
  float wC=smoothstep(.34,.56,sp.g+(n3-.5)*.22+(n2-.5)*.2); if(wC>.01){ vec3 c=TC(${A.cobble}.,P,2.6).rgb*(.72+.5*n2); col=mix(col,c,wC); tN=mix(tN,TN(${A.cobble}.,P,2.6),wC); str=mix(str,1.2,wC); }
  float wB=smoothstep(.3,.6,sp.b+(n2-.5)*.3); if(wB>.01){ col=mix(col,TC(${A.soil}.,P,3.).rgb,wB*.9); }
  float wW=smoothstep(235.,262.,vWPos.y+(n1-.5)*90.+(n2-.5)*40.-(slope-.3)*160.); wW*=1.-smoothstep(.42,.55,slope+(n3-.5)*.1); col=mix(col,vec3(.80,.84,.90),wW); str*=1.-wW*.8;
+ if(uSnow>.01){ float path=max(wD,wC); float sn=smoothstep(.45,.8,nW.y+(n2-.5)*.22)*smoothstep(.0,.8,uSnow*1.25+(n2-.5)*.5-path*.62)*smoothstep(.25,.75,vWPos.y); vec3 sc=mix(vec3(.47,.52,.62),vec3(.60,.64,.71),clamp(n1*.75+(n2-.5)*.7+.1,0.,1.)); col=mix(col,sc,sn*.95); str*=1.-sn*.75; wW=max(wW,sn); }
  diffuseColor.rgb=col;`,
     fRough: 'roughnessFactor=mix(tN.b,.75,wW);',
     fNormal: `{ vec2 k=(tN.xy*2.-1.)*str*mix(1.,mix(.35,1.,wR),smoothstep(40.,260.,dist)); vec3 w=normalize(nW+vec3(k.x,0.,-k.y)); normal=normalize((viewMatrix*vec4(w,0.)).xyz); }`,

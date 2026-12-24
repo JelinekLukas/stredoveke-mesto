@@ -13,7 +13,7 @@ export const SIZE = NAMES.map(n => LAYERS[n]);
 export const G = {
   uTime: { value: 0 }, uNight: { value: 0 }, uLit: { value: .6 }, uWind: { value: 1 },
   uSun: { value: new THREE.Vector3(0, 1, 0) }, uFogCol: { value: new THREE.Color() }, uFogSun: { value: new THREE.Color() }, uFogDen: { value: 1 / 1900 },
-  uCloud: { value: .5 }, uNF: { value: 0 }, tCol: { value: null }, tNrm: { value: null },
+  uCloud: { value: .5 }, uSnow: { value: 0 }, uNF: { value: 0 }, tCol: { value: null }, tNrm: { value: null },
   tSplat: { value: null }, tHeight: { value: null }, uCam: { value: new THREE.Vector3() },
 };
 
@@ -47,7 +47,7 @@ float fbm(vec2 p){ float a=.5,s=0.; for(int i=0;i<4;i++){ s+=a*vn(p); p=mat2(1.6
 `;
 // mlha s přísvitem slunce + stíny mraků, společné všem
 const FOG_PARS = /* glsl */`
-uniform vec3 uFogCol,uFogSun,uSun; uniform float uFogDen,uTime,uCloud,uNight; varying vec3 vWPos;
+uniform vec3 uFogCol,uFogSun,uSun; uniform float uFogDen,uTime,uCloud,uNight,uSnow; varying vec3 vWPos;
 vec3 aerial(vec3 c, vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); v/=d;
   float hf=exp(-max(0.,(wp.y+cameraPosition.y)*.5)/260.);
   float f=1.-exp(-pow(d*uFogDen*(.35+.65*hf),1.25));
@@ -112,7 +112,8 @@ export function kitMaterial({ ghost = false, limbs = '', key = 'kit' } = {}) {
  if(LA==${LAYER.plaster}){ vec3 pc=vSeed<.3?vec3(1.06,1.03,.98):vSeed<.55?vec3(1.04,.94,.78):vSeed<.75?vec3(1.05,.88,.76):vec3(.93,.95,.9); al*=pc; }
  al*=.82+.36*mac;
  al*=mix(1.,.97+.1*(vSeed-.5),step(${LAYER.thatch}.-.5,vM.x)*step(vM.x,${LAYER.shingles}.+.5)*2.);
- float gr=smoothstep(1.1,0.,vLY+(mac-.5)*1.3)*step(vM.z,.5); al=mix(al,al*vec3(.60,.55,.46)+vec3(.012,.012,.004),gr*.75);`}
+ float gr=smoothstep(1.1,0.,vLY+(mac-.5)*1.3)*step(vM.z,.5); al=mix(al,al*vec3(.60,.55,.46)+vec3(.012,.012,.004),gr*.75);
+ if(uSnow>.01){ float roofL=step(${LAYER.thatch}.-.5,vM.x)*step(vM.x,${LAYER.shingles}.+.5); bool wallL=LA==${LAYER.ashlar}||LA==${LAYER.rubble}||LA==${LAYER.wicker}||LA==${LAYER.straw}||LA==${LAYER.rock}; if(roofL>.5||wallL){ vec3 wn=inverseTransformDirection(normalize(vNormal),viewMatrix); float sn=smoothstep(.12,.55,wn.y+(mac-.5)*.5)*smoothstep(0.,.75,uSnow+(mac-.5)*.5); al=mix(al,vec3(.56,.61,.69)*(.86+.28*mac),sn*(roofL>.5?.93:.8)); } }`}
  diffuseColor.rgb=al;`,
     fRough: `vec4 nr_=texture(tNrm,tc); roughnessFactor=nr_.b; if(LA==${LAYER.iron}) metalnessFactor_=.75;`,
     fNormal: `{ vec3 mn=vec3(nr_.xy*2.-1.,0.); mn.y=-mn.y; mn.z=sqrt(max(0.,1.-dot(mn.xy,mn.xy))); normal=normalize(tbnOf(-vViewPosition,normal,vT)*mn); }`,

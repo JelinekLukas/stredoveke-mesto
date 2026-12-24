@@ -1,7 +1,7 @@
 // Výroba: pole rostou, stromy se kácejí a dorůstají, sklad města.
 import { clamp } from './util.js';
 export class Sim {
-  constructor() { this.res = { obili: 0, mouka: 0, chleb: 6, drevo: 0, nastroje: 0, zver: 0, maso: 0, kamen: 0 }; this.speed = 1; this.b = []; this.places = []; this.forest = null; this.cropT = 0; }
+  constructor() { this.res = { obili: 0, mouka: 0, chleb: 6, drevo: 0, nastroje: 0, zver: 0, maso: 0, kamen: 0 }; this.speed = 1; this.b = []; this.places = []; this.forest = null; this.cropT = 0; this.growK = 1; this.crop = 3; this.bake = 4; this.timber = 4; this.stone = 1; }
   sync(b) { this.b = b; this.places = b.filter(q => ['studna', 'stanek', 'lavicka', 'ohniste', 'kriz', 'pranyr', 'pekar', 'krcma', 'krcma', 'kostel', 'lazne', 'trznice', 'radnice', 'kasna', 'socha', 'hrbitov', 'zvonice', 'ohniste'].includes(q.id)); for (const f of b) if (f.def.field) { f.growth ??= .35 + ((f.x * 7.3 + f.z * 3.1) % 1 + 1) % 1 * .6; f.cut ??= 0; } this.cropsDirty = true; }
   fields() { return this.b.filter(f => f.def.field); }
   wrap(f) { return { b: f, pt: r => { const u = f.cut > 0 || f.growth >= 1 ? (f.cut - .5) * f.def.w + .6 : r.range(-.42, .42) * f.def.w, v = r.range(-.42, .42) * f.def.d, c = Math.cos(f.ry), s = Math.sin(f.ry); return [f.x + u * c + v * s, f.z - u * s + v * c]; } }; }
@@ -12,7 +12,7 @@ export class Sim {
   tree(j) { let b = null, d = 110; for (const t of this.forest.trees) { if (t.sp === 3 || t.res || t.hide || t.g < .9) continue; const e = Math.hypot(t.x - j.x, t.z - j.z); if (e < d) { d = e; b = t; } } return b; }
   fell(t) { t.fallT = 0; }
   update(dt) {
-    let grow = false; for (const f of this.b) if (f.def.field && f.growth < 1) { f.growth = Math.min(1, f.growth + dt / 260); grow = true; } this.cropT -= dt; if (grow && this.cropT <= 0) { this.cropT = 7; this.cropsDirty = true; }
+    let grow = false; for (const f of this.b) if (f.def.field && f.growth < 1 && this.growK) { f.growth = Math.min(1, f.growth + dt / 260 * this.growK); grow = true; } this.cropT -= dt; if (grow && this.cropT <= 0) { this.cropT = 7; this.cropsDirty = true; }
     for (const t of this.forest.trees) { if (t.fallT != null) { t.fallT += dt; t.fall = Math.min(Math.PI / 2 * .97, Math.pow(t.fallT / 2.2, 3) * 1.55); if (t.fallT > 6) { t.fallT = null; t.fall = 0; t.g = .12; t.res = 0; } this.forest.dirty = true; } else if (t.g < 1) { const o = t.g; t.g = Math.min(1, t.g + dt / 420); if (Math.floor(o * 20) !== Math.floor(t.g * 20)) this.forest.dirty = true; } }
   }
 }

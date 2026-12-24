@@ -23,6 +23,8 @@ export function baseHeight(x, z) {
   return lerp(-2.4, Math.max(h, .75), sstep(-4, 7, d - w));
 }
 
+/** úrodnost půdy 0–1: velké skvrny, u řeky lepší, na kopcích horší */
+export const fertility = (x, z) => clamp(.44 + 1.05 * fbm2(x / 95 + 31.7, z / 95 - 12.3, 3) + .22 * sstep(75, 22, Math.abs(x - riverX(z))) - .5 * sstep(7, 17, baseHeight(x, z)));
 export class World {
   constructor(scene) {
     this.raw = new Float32Array(N * N); this.base = new Float32Array(N * N); this.h = new Float32Array(N * N); this.pads = new Map();
@@ -37,6 +39,7 @@ export class World {
     this.splat = new Uint8Array(SPL * SPL * 4); const t = this.splatTex = new THREE.DataTexture(this.splat, SPL, SPL); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; G.tSplat.value = t;
     this.hTex = new THREE.DataTexture(new Uint16Array((NI + 1) * (NI + 1)), NI + 1, NI + 1, THREE.RedFormat, THREE.HalfFloatType); this.hTex.minFilter = this.hTex.magFilter = THREE.LinearFilter; G.tHeight.value = this.hTex; this.syncHeight();
     this.mesh = new THREE.Mesh(g, terrainMaterial()); this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; scene.add(this.mesh);
+    { const n = 160, d = new Uint8Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) d[j * n + i] = 255 * fertility((i + .5) / n * HALF * 2 - HALF, (j + .5) / n * HALF * 2 - HALF); const t = new THREE.DataTexture(d, n, n, THREE.RedFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; G.tFert.value = t; } this.bridges = [];
     const wg = new THREE.PlaneGeometry(EDGE * 2, EDGE * 2, 1, 1).rotateX(-Math.PI / 2); this.water = new THREE.Mesh(wg, waterMaterial()); this.water.receiveShadow = true; this.water.renderOrder = 2; scene.add(this.water);
   }
   syncHeight() { const d = this.hTex.image.data, f = THREE.DataUtils.toHalfFloat; for (let j = 0; j <= NI; j++) for (let i = 0; i <= NI; i++) d[j * (NI + 1) + i] = f(this.h[(j + OUT) * N + i + OUT]); this.hTex.needsUpdate = true; }
@@ -53,6 +56,12 @@ export class World {
     const u = (x + HALF) / CELL, v = (z + HALF) / CELL, i = Math.floor(u), j = Math.floor(v), fx = u - i, fz = v - j, k = (j + OUT) * N + i + OUT, h = this.h;
     return lerp(lerp(h[k], h[k + 1], fx), lerp(h[k + N], h[k + N + 1], fx), fz);
   }
+  /** most pod bodem, nebo null */
+  bridge(x, z, m = 0) { for (const b of this.bridges) { const dx = x - b.x, dz = z - b.z; if (Math.abs(dx * b.c - dz * b.s) <= b.L / 2 + m && Math.abs(dx * b.s + dz * b.c) <= b.hw + .45 + m) return b; } return null; }
+  /** výška, po které se chodí: terén, nebo mostovka */
+  W(x, z) { const h = this.H(x, z), b = this.bridges.length && this.bridge(x, z); if (!b) return h; const l = (x - b.x) * b.c - (z - b.z) * b.s; return Math.max(h, b.y + b.dy * l + b.a * (1 - (2 * l / b.L) ** 2) + b.t); }
+  /** o kolik cesta zrychluje chůzi (0 = tráva) */
+  fast(x, z) { const b = this.bridges.length && this.bridge(x, z); if (b) return b.k; const q = this.px(x, z); return q < 0 ? 0 : Math.max(this.splat[q] / 255 * .25, this.splat[q + 1] / 255 * .5); }
   /** výška krajiny bez zarovnání pod stavbami */
   B(x, z) { const h = this.h; this.h = this.base; const y = this.H(x, z); this.h = h; return y; }
   slope(x, z, r = 3) { const a = this.H(x - r, z), b = this.H(x + r, z), c = this.H(x, z - r), d = this.H(x, z + r); return Math.max(Math.abs(a - b), Math.abs(c - d)) / (2 * r); }
@@ -129,7 +138,8 @@ export class World {
     }
     this.dirtyS = true;
   }
-  roadAt(x, z) { const i = Math.floor((x + HALF) / (HALF * 2) * SPL), j = Math.floor((z + HALF) / (HALF * 2) * SPL); if (i < 0 || j < 0 || i >= SPL || j >= SPL) return 0; const q = (j * SPL + i) * 4; return Math.max(this.splat[q], this.splat[q + 1]) / 255; }
+  px(x, z) { const i = Math.floor((x + HALF) / (HALF * 2) * SPL), j = Math.floor((z + HALF) / (HALF * 2) * SPL); return i < 0 || j < 0 || i >= SPL || j >= SPL ? -1 : (j * SPL + i) * 4; }
+  roadAt(x, z) { const q = this.px(x, z); return q < 0 ? 0 : Math.max(this.splat[q], this.splat[q + 1]) / 255; }
   pick(ray, out) {
     const o = ray.origin, d = ray.direction; let t = 0, pt = 0; if (d.y > .2) return null;
     for (let i = 0; i < 400; i++) { const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t, h = Math.max(this.H(x, z), 0); if (y < h) { let a = pt, b = t; for (let k = 0; k < 18; k++) { const m = (a + b) / 2; if (o.y + d.y * m < this.H(o.x + d.x * m, o.z + d.z * m)) b = m; else a = m; } return out.set(o.x + d.x * b, o.y + d.y * b, o.z + d.z * b); } pt = t; t += Math.max(.4, (y - h) * .4); if (t > 3000) break; } return null;
@@ -140,7 +150,7 @@ function terrainMaterial() {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }), A = LAYER;
   return patch(m, {
     key: 'terrain', vPars: 'varying vec3 vNW;', vBegin: 'vNW=normal;',
-    fPars: `uniform highp sampler2DArray tCol,tNrm; uniform sampler2D tSplat; varying vec3 vNW; vec2 gX,gY; vec3 tN; 
+    fPars: `uniform highp sampler2DArray tCol,tNrm; uniform sampler2D tSplat,tFert; uniform float uFert; varying vec3 vNW; vec2 gX,gY; vec3 tN; 
 vec4 TC(float l,vec2 uv,float s){ return textureGrad(tCol,vec3(uv/s,l),gX/s,gY/s); }
 vec3 TN(float l,vec2 uv,float s){ return textureGrad(tNrm,vec3(uv/s,l),gX/s,gY/s).rgb; }`,
     fMap: `vec2 P=vWPos.xz; gX=dFdx(P); gY=dFdy(P); vec3 nW=normalize(vNW); float slope=1.-nW.y; float dist=length(vWPos-cameraPosition);
@@ -158,6 +168,7 @@ vec3 TN(float l,vec2 uv,float s){ return textureGrad(tNrm,vec3(uv/s,l),gX/s,gY/s
  float wB=smoothstep(.3,.6,sp.b+(n2-.5)*.3); if(wB>.01){ col=mix(col,TC(${A.soil}.,P,3.).rgb,wB*.9); }
  float wW=smoothstep(235.,262.,vWPos.y+(n1-.5)*90.+(n2-.5)*40.-(slope-.3)*160.); wW*=1.-smoothstep(.42,.55,slope+(n3-.5)*.1); col=mix(col,vec3(.80,.84,.90),wW); str*=1.-wW*.8;
  if(uSnow>.01){ float path=max(wD,wC); float sn=smoothstep(.45,.8,nW.y+(n2-.5)*.22)*smoothstep(.0,.8,uSnow*1.25+(n2-.5)*.5-path*.62)*smoothstep(.25,.75,vWPos.y); vec3 sc=mix(vec3(.47,.52,.62),vec3(.60,.64,.71),clamp(n1*.75+(n2-.5)*.7+.1,0.,1.)); col=mix(col,sc,sn*.95); str*=1.-sn*.75; wW=max(wW,sn); }
+ if(uFert>.01){ float f=texture2D(tFert,su).r, lu=dot(col,vec3(.3,.6,.1)); vec3 oc=f<.42?mix(vec3(.50,.09,.05),vec3(.62,.40,.06),smoothstep(.12,.42,f)):mix(vec3(.62,.40,.06),vec3(.08,.42,.09),smoothstep(.42,.72,f)); col=mix(col,oc*(.55+lu*2.2),uFert*.8*inn*step(.35,vWPos.y)); }
  diffuseColor.rgb=col;`,
     fRough: 'roughnessFactor=mix(tN.b,.75,wW);',
     fNormal: `{ vec2 k=(tN.xy*2.-1.)*str*mix(1.,mix(.35,1.,wR),smoothstep(40.,260.,dist)); vec3 w=normalize(nW+vec3(k.x,0.,-k.y)); normal=normalize((viewMatrix*vec4(w,0.)).xyz); }`,

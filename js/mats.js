@@ -13,7 +13,7 @@ export const SIZE = NAMES.map(n => LAYERS[n]);
 export const G = {
   uTime: { value: 0 }, uNight: { value: 0 }, uLit: { value: .6 }, uWind: { value: 1 },
   uSun: { value: new THREE.Vector3(0, 1, 0) }, uFogCol: { value: new THREE.Color() }, uFogSun: { value: new THREE.Color() }, uFogDen: { value: 1 / 1900 },
-  uCloud: { value: .5 }, uSnow: { value: 0 }, uNF: { value: 0 }, tCol: { value: null }, tNrm: { value: null },
+  uCloud: { value: .5 }, uSnow: { value: 0 }, uFert: { value: 0 }, tFert: { value: null }, uNF: { value: 0 }, tCol: { value: null }, tNrm: { value: null },
   tSplat: { value: null }, tHeight: { value: null }, uCam: { value: new THREE.Vector3() },
 };
 

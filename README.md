@@ -22,10 +22,15 @@ Hráč je lokátor: zakládá sídlo na louce s osmi lidmi, čtyřmi stany a voz
 osada, ves, městečko a královské město.
 
 - Stavby stojí dřevo, kámen, nástroje nebo groše a lidé je musí postavit. Kdo staví, ten nepracuje jinde.
-- Jeden herní den je jedno roční období. V zimě nic neroste a topí se dřevem.
-- Spokojenost se skládá z jídla, tepla, bydlení, vody a ve vyšších hodnostech i víry, zábavy a bezpečí.
-  Spokojené sídlo přitahuje nové lidi, z nespokojeného odcházejí.
-- Přicházejí události: žádosti krále, kupci, poutníci, sucho, tuhá zima a požár.
+- Roční období trvá tři herní dny, při běžné rychlosti asi 30 minut. V zimě nic neroste a topí se dřevem.
+- Suroviny se počítají, až když je lidé donesou: dřevo a kámen do skladu, jídlo do sýpky. Místa je omezeně.
+- Kameníci těží na ložiskách, která se časem vyčerpají. Dřevorubci kácejí jen ve svém okruhu a les obnovuje hájovna.
+- Sklizeň závisí na půdě, mapu ukáže tlačítko Úrodnost.
+- Každý člověk má vlastní potřeby: jídlo, voda, teplo, bydlení, víra, pivo, trh, bezpečí a okolí. S hodností jich přibývá.
+  Studna, kostel, krčma a trh působí jen na domy ve svém okruhu.
+- Cesty a mosty stojí groše a zrychlují chůzi. Na druhý břeh se bez mostu stavět nedá.
+- Král dává na výběr ze dvou žádostí. Pověst je podmínkou povýšení, nesplněný slib a nezaplacená daň ji srážejí.
+- Přicházejí i další události: kupci, poutníci, sucho, tuhá zima a požár, po kterém je potřeba materiál na opravu.
 - Sídlo může upadnout, ale hra natvrdo nekončí. Obrana před nájezdy zatím chybí.
 
 Kampaň a volné stavění mají oddělené uložené pozice. Ceny a pravidla jsou v `js/camp.js`.
@@ -49,7 +54,8 @@ Kampaň a volné stavění mají oddělené uložené pozice. Ceny a pravidla js
 | --- | --- |
 | `js/main.js` | hlavní smyčka, kamera, stavění |
 | `js/camp.js`, `js/campui.js` | pravidla a panely hry Od osady k městu |
-| `js/buildings.js`, `js/buildings2.js`, `js/buildings3.js` | všechny stavby, tábor, staveniště a lešení |
+| `js/buildings.js`, `js/buildings2.js`, `js/buildings3.js`, `js/buildings4.js` | všechny stavby, mosty, tábor, staveniště a lešení |
+| `js/info.js` | popisy, k čemu je která stavba |
 | `js/weather.js` | padající sníh a plameny |
 | `js/kit.js`, `js/props.js` | stavební díly a drobné předměty |
 | `js/people.js`, `js/sim.js`, `js/nav.js` | lidé, výroba, hledání cesty |
@@ -67,7 +73,8 @@ Ostatní testy potřebují Playwright s Chromiem a vypisují naměřené hodnoty
 - `node tests/ovladani.cjs` – stavění, cesty, bourání, uložení (`m` na konci = dotyk)
 - `node tests/teren.cjs` – otáčení kolečkem, štětce na terén, ukládání krajiny (skončí chybou, když něco neprojde)
 - `node tests/osada.cjs` – pravidla kampaně (skončí chybou, když něco neprojde)
-- `node tests/kampan.cjs 1 dobry 24` – automatický hráč projde kampaň: semínko, styl (`dobry`, `liny`, `nic`), nejvýš dnů
+- `node tests/pravidla.cjs` – sklady, ložiska, cesty, mosty, brána, práce, kupci, opravy a sliby (skončí chybou, když něco neprojde)
+- `node tests/kampan.cjs 1 dobry 60 100` – automatický hráč projde kampaň: semínko, styl (`dobry`, `liny`, `nic`), nejvýš dnů, nejvýš sekund
 - `node tests/hospodarstvi.cjs` – tři dny výroby
 - `node tests/ulozeni.cjs` – střet uloženého a rozestavěného města
 - `node tests/foto.cjs zabery.json` – snímky z hry

@@ -1,64 +1,116 @@
 // Od osady k městu: pravidla hry. Ceny, potřeby lidí, roční období, hodnosti sídla a události.
-import { DEFS, proto } from './buildings.js';
+import { DEFS } from './buildings.js';
 import { G } from './mats.js';
+import { fertility, HALF } from './world.js';
 import { clamp, lerp, rng, TAU } from './util.js';
 
 export const RANK = ['Osada', 'Ves', 'Městečko', 'Královské město'];
 export const SEASON = ['Jaro', 'Léto', 'Podzim', 'Zima'];
-export const RES = { drevo: 'dřevo', kamen: 'kámen', nastroje: 'nástroje', grose: 'groše', obili: 'obilí', mouka: 'mouka', chleb: 'chléb', maso: 'maso' };
+export const RES = { drevo: 'dřevo', kamen: 'kámen', nastroje: 'nástroje', grose: 'groše', obili: 'obilí', mouka: 'mouka', chleb: 'chléb', maso: 'maso', pivo: 'pivo' };
 const CK = ['drevo', 'kamen', 'nastroje', 'grose', 'obili'];
-/** jeden herní den = jedno roční období; kolik sekund hry trvá při normální rychlosti */
-export const DAY = 597;
+/** kolik sekund trvá herní den při normální rychlosti a kolik dní má roční období */
+export const DAY = 597, SD = 3;
+/** dosah staveb v metrech */
+export const REACH = { drevorubec: 45, hajovna: 45, kamenik: 65, statek: 90, studna: 45, kasna: 60, kostel: 85, kriz: 30, krcma: 65, stanek: 55, trznice: 95, lazne: 65 };
+/** co kde leží: materiál ve skladu, jídlo v sýpce; tábor má od obojího trochu */
+const FOOD = new Set(['obili', 'mouka', 'chleb', 'maso', 'pivo']);
+/** pověst u krále potřebná k povýšení */
+const REP = [40, 60, 80];
 
 // stavba: [od hodnosti, dřevo, kámen, nástroje, groše, obilí]
 const T = {
-  tabor: [9], srub: [0, 8], chalupa: [0, 14], drevorubec: [0, 8], statek: [0, 18], pole: [0, 0, 0, 0, 0, 3], studna: [0, 4, 4], kriz: [0, 0, 4], palisada: [0, 1],
+  tabor: [9], srub: [0, 9], studna: [0, 4, 4], drevorubec: [0, 8], statek: [0, 18], pole: [0, 0, 0, 0, 0, 3], sklad: [0, 14], sypka: [0, 16], kamenik: [0, 14], hajovna: [0, 8], chalupa: [0, 17], kriz: [0, 0, 4], palisada: [0, 1], pbrana: [0, 7], lavka: [0, 10],
   plot: [0, .5], ohrada: [0, .5], ohniste: [0, 1], lavicka: [0, 1], sudy: [0, 2], bedny: [0, 2], seno: [0, 0, 0, 0, 0, 1], drivi: [0, 3], slepice: [0, 1, 0, 0, 3], zahon: [0, 1], strasak: [0, 1], koryto: [0, 2], uly: [0, 3], vuz: [0, 5],
-  kamenik: [0, 14], kamenka: [1, 8, 12], mlyn: [1, 24, 8, 1], pekar: [1, 14, 12], kovar: [1, 14, 10], dobytek: [1, 16, 0, 0, 15], reznik: [1, 14, 6, 1], krcma: [1, 22, 8], kostel: [1, 28, 45, 3, 30], hrbitov: [1, 2, 8], sklad: [1, 18, 4], stanek: [1, 6], lucerna: [1, 1, 0, 0, 1], pranyr: [1, 4], prase: [1, 0, 0, 0, 5], ovce: [1, 0, 0, 0, 6], krava: [1, 0, 0, 0, 10], kun: [1, 0, 0, 0, 12], skala: [1, 0, 3], zvonice: [1, 10, 18, 1],
-  dum: [2, 18, 10, 1, 10], kupec: [2, 18, 12, 1, 30], staje: [2, 18, 0, 2, 20], zbrojir: [2, 16, 12, 4], trznice: [2, 30, 10, 2, 60], radnice: [2, 30, 36, 5, 100], lazne: [2, 16, 22, 2, 40], kasna: [2, 0, 14, 1], socha: [2, 0, 10, 1, 25], vez: [2, 6, 22, 1], brana: [2, 10, 30, 3, 20], hradba: [2, 0, 4], tvrz: [2, 16, 46, 3], kasarny: [2, 24, 22, 5, 40], sibenice: [2, 6], terc: [2, 2], figurina: [2, 2], stojan: [2, 3, 0, 2], korouhev: [2, 2, 0, 0, 2],
+  kamenka: [1, 8, 14], pivovar: [1, 20, 12, 2, 10], pvez: [1, 12, 0, 1], most: [1, 26, 0, 2, 10], mlyn: [1, 24, 8, 1], pekar: [1, 14, 12], kovar: [1, 14, 10], dobytek: [1, 16, 0, 0, 15], reznik: [1, 14, 6, 1], krcma: [1, 22, 8], kostel: [1, 30, 55, 4, 40], hrbitov: [1, 2, 8], stanek: [1, 6], lucerna: [1, 1, 0, 0, 1], pranyr: [1, 4], prase: [1, 0, 0, 0, 5], ovce: [1, 0, 0, 0, 6], krava: [1, 0, 0, 0, 10], kun: [1, 0, 0, 0, 12], skala: [1, 0, 3], zvonice: [1, 10, 18, 1],
+  mostk: [2, 8, 46, 3, 40], dum: [2, 20, 14, 1, 15], kupec: [2, 20, 16, 1, 35], staje: [2, 18, 0, 2, 20], zbrojir: [2, 16, 12, 4], trznice: [2, 30, 10, 2, 60], radnice: [2, 30, 36, 5, 100], lazne: [2, 16, 22, 2, 40], kasna: [2, 0, 14, 1], socha: [2, 0, 10, 1, 25], vez: [2, 6, 22, 1], brana: [2, 10, 30, 3, 20], hradba: [2, 0, 4], tvrz: [2, 16, 46, 3], kasarny: [2, 24, 22, 5, 40], sibenice: [2, 6], terc: [2, 2], figurina: [2, 2], stojan: [2, 3, 0, 2], korouhev: [2, 2, 0, 0, 2],
   palac: [3, 40, 110, 10, 300],
 };
 export const lvl = id => T[id]?.[0] ?? 0;
-export const cost = (id, n = 1) => { const o = {}; (T[id] || []).slice(1).forEach((v, i) => { if (v) o[CK[i]] = Math.max(1, Math.round(v * n)); }); return o; };
+export const cost = (id, n = 1) => { const o = {}; if (n && n.def) n = n.def.span ? n.def.w / 20 : n.sx || 1; (T[id] || []).slice(1).forEach((v, i) => { if (v) o[CK[i]] = Math.max(1, Math.round(v * n)); }); return o; };
 /** práce v sekundách jednoho stavitele; drobnosti stojí hned */
-const work = id => { const d = DEFS[id]; if (id === 'tabor' || d.field || (d.w * d.d < 9 && !d.line) || d.tilt) return 0; const c = cost(id); return Math.max(12, ((c.drevo || 0) + (c.kamen || 0) * 1.3) * 3.6); };
-const QUAL = { tabor: .25, srub: .7, chalupa: .85, kamenka: .9, tvrz: .9 };
+const work = b => { const d = b.def, id = b.id; if (id === 'tabor' || d.field || (d.w * d.d < 9 && !d.line) || d.tilt) return 0; const c = cost(id, b); return Math.max(12, ((c.drevo || 0) + (c.kamen || 0) * 1.3) * 3.6); };
+/** pohodlí domu 0–1 podle hodnosti sídla: co stačilo v osadě, ve městě už nestačí */
+export const QUAL = { tabor: [.2, .1, .05, .05], srub: [.8, .6, .4, .35], chalupa: [.95, .8, .62, .55], kamenka: [1, .92, .78, .7], dum: [1, 1, .95, .92], kupec: [1, 1, 1, 1], tvrz: [1, .9, .85, .8], palac: [1, 1, 1, 1] };
+/** jak dům drží teplo */
+export const WARM = { tabor: .4, srub: .85, chalupa: .92 };
+const LOUD = ['kovar', 'reznik', 'dobytek', 'kamenik', 'zbrojir'];
 const DECOR = ['lavicka', 'lucerna', 'socha', 'kasna', 'zahon', 'slepice', 'uly', 'korouhev', 'kun', 'ovce', 'krava', 'prase', 'seno', 'drivi', 'vuz', 'koryto', 'strasak', 'sudy', 'bedny', 'plot', 'ohrada', 'ohniste', 'skala'];
-const PRI = ['statek', 'drevorubec', 'mlyn', 'pekar', 'kamenik', 'kovar', 'dobytek', 'reznik', 'brana', 'vez', 'kostel', 'krcma', 'radnice', 'stanek', 'trznice', 'staje', 'sklad', 'lazne', 'kasarny', 'zbrojir', 'tvrz', 'palac'];
-const ESS = new Set(['statek', 'mlyn', 'pekar', 'drevorubec']), MEN = ['brana', 'vez', 'kovar', 'drevorubec', 'kasarny', 'kostel'];
-export const PRICE = { drevo: 1, kamen: 2, nastroje: 4, obili: 1, chleb: 1, maso: 2 };
-export const START = { obili: 34, mouka: 0, chleb: 14, drevo: 60, nastroje: 4, zver: 0, maso: 0, kamen: 10, grose: 40 };
+const PRI = ['statek', 'drevorubec', 'mlyn', 'pekar', 'hajovna', 'kamenik', 'kostel', 'kovar', 'krcma', 'pivovar', 'sypka', 'dobytek', 'reznik', 'brana', 'vez', 'radnice', 'stanek', 'trznice', 'staje', 'sklad', 'lazne', 'kasarny', 'zbrojir', 'tvrz', 'pvez', 'palac'];
+/** kdo bere plat 1 groš denně z pokladny */
+export const PAID = ['brana', 'vez', 'pvez', 'kasarny', 'tvrz', 'palac', 'radnice', 'kostel', 'lazne'];
+const ESS = new Set(['statek', 'mlyn', 'pekar', 'drevorubec']), MEN = ['brana', 'vez', 'pvez', 'kovar', 'drevorubec', 'kasarny', 'kostel'];
+export const PRICE = { drevo: 1, kamen: 2, nastroje: 4, obili: 1, chleb: 1, maso: 2, pivo: 2 };
+export const START = { obili: 34, mouka: 0, chleb: 16, drevo: 60, nastroje: 6, zver: 0, maso: 0, kamen: 10, pivo: 0, grose: 40 };
+/** krátké slovní hodnocení půdy */
+export const soilName = f => f < .3 ? 'chudá' : f < .55 ? 'průměrná' : f < .75 ? 'dobrá' : 'výborná';
 
 export class Camp {
   constructor(game, d) {
-    this.g = game; this.q = []; const o = d || {}; Object.assign(this, { phase: 0, rank: 0, day: 0, lastH: 8, happy: 60, fed: 1, warm: 1, food: .6, winters: 0, wp: 0, mod: '', trade: false, req: null, won: false, born: 0, fireAt: -1, hunger: 0, cold: 0, aid: -9 }, o.s || {}); this.saved = o.p || null; this.need = []; this.t = { goal: 0, come: 20, go: 20, cap: 0 }; this.r = rng(this.day * 97 + 13 + (Date.now() % 9973)); this.snow = this.season === 3 && this.phase ? .95 : 0; this.fl = 0;
+    this.g = game; this.q = []; const o = d || {}; Object.assign(this, { cv: 2, phase: 0, rank: 0, day: 0, lastH: 8, happy: 65, rep: 30, warm: 1, winters: 0, wp: 0, mod: '', trade: false, purse: 0, req: null, nreq: 2, won: false, born: 0, fireAt: -1, cold: 0, beer: 0, aid: -99, dep: {} }, o.s || {}); const s = o.s || {};
+    // osada z první verze: jeden den byl jedno období, pověst ani sklady nebyly
+    if (s.day != null && !s.cv) { this.day = s.day * SD; if (this.req) this.req.until = this.day + 4; this.aid = this.aid * SD; this.rep = 34 + this.rank * 14; this.nreq = this.day + 2; }
+    this.saved = o.p || null; this.need = []; this.t = { come: 25, go: 20, cap: 0 }; this.r = rng(this.day * 97 + 13 + (Date.now() % 9973)); this.snow = this.season === 3 && this.phase ? .95 : 0; this.reach = REACH; this.treeT = DAY * 4.5; this.fieldT = DAY * 3; this.days = 9; this.acc = 0; this.reqs = 0;
   }
   static fresh() { return { s: {}, p: [] }; }
-  data() { const k = ['phase', 'rank', 'day', 'happy', 'fed', 'warm', 'food', 'winters', 'wp', 'mod', 'trade', 'req', 'won', 'born', 'fireAt', 'hunger', 'cold', 'aid', 'lastH'], s = {}; for (const q of k) s[q] = typeof this[q] === 'number' ? +this[q].toFixed(3) : this[q]; const B = this.g.blds; return { s, p: this.g.people.list.filter(p => !p.bye && p.home).map(p => [p.id, p.fem, p.home.uid]), pr: Object.fromEntries(B.filter(b => !this.done(b)).map(b => [b.uid, +b.pr.toFixed(3)])), off: B.filter(b => b.off).map(b => b.uid), burnt: B.filter(b => b.burnt).map(b => b.uid) }; }
-  get season() { return this.day % 4; } get year() { return (this.day >> 2) + 1; }
+  data() { const k = ['cv', 'phase', 'rank', 'day', 'happy', 'rep', 'warm', 'winters', 'wp', 'mod', 'trade', 'purse', 'req', 'nreq', 'won', 'born', 'fireAt', 'cold', 'beer', 'aid', 'lastH', 'dep'], s = {}; for (const q of k) s[q] = typeof this[q] === 'number' ? +this[q].toFixed(3) : this[q]; const B = this.g.blds; return { s, p: this.g.people.list.filter(p => !p.bye && p.home).map(p => [p.id, p.fem, p.home.uid, +(p.f ?? 1).toFixed(2), Math.round(p.h ?? 60), p.pin || 0, +(p.q ?? .7).toFixed(2)]), pr: Object.fromEntries(B.filter(b => !this.done(b)).map(b => [b.uid, +b.pr.toFixed(3)])), off: B.filter(b => b.off).map(b => b.uid), burnt: B.filter(b => b.burnt).map(b => b.uid), owe: Object.fromEntries(B.filter(b => b.owe).map(b => [b.uid, b.owe])), lim: Object.fromEntries(B.filter(b => b.lim != null).map(b => [b.uid, b.lim])) }; }
+  get season() { return Math.floor(this.day / SD) % 4; } get year() { return Math.floor(this.day / (SD * 4)) + 1; } get dd() { return this.day % SD; }
   get pop() { let n = 0; for (const p of this.g.people.list) if (!p.bye) n++; return n; }
   get hold() { return this.phase === 0 || !!this.dialog; }
   done(b) { return !(b.pr < 1); }
   n(id) { let n = 0; for (const b of this.g.blds) if (b.id === id && this.done(b)) n++; return n; }
   staff(ids) { let n = 0; for (const p of this.g.people.list) if (p.job && ids.includes(p.job.id)) n++; return n; }
-  cap(k) { return k === 'grose' ? 9999 : (k === 'nastroje' ? 40 : 80) + this.n('sklad') * (k === 'nastroje' ? 20 : 80) + (k === 'obili' ? this.n('statek') * 50 : 0) + (k === 'chleb' ? this.n('pekar') * 40 : 0); }
+  /** kolik se vejde: tábor má základ, sklad a sýpka přidávají, skladník uvnitř ještě víc */
+  cap(k) { if (k === 'grose') return 9999; if (k === 'zver') return 10; const f = FOOD.has(k), q = 25 + this.n('tabor') * 50 + this.n(f ? 'sypka' : 'sklad') * 110 + (f ? 0 : this.staff(['sklad']) * 30); return k === 'nastroje' ? Math.round(q * .4) : q; }
+  /** nejbližší místo, kam se zboží ukládá */
+  storeOf(k, x, z) { const id = FOOD.has(k) ? 'sypka' : 'sklad'; let b = null, d = 1e9; for (const q of this.g.blds) if ((q.id === id || q.id === 'tabor') && this.done(q) && !q.fire) { const e = Math.hypot(q.x - x, q.z - z); if (e < d) { d = e; b = q; } } return b; }
+  /** uloží zboží; co se nevejde, propadne */
+  put(k, n) { const S = this.g.sim.res; S[k] = Math.min(Math.max(S[k] || 0, this.cap(k)), (S[k] || 0) + n); this.g.dirtySave = true; }
+  /** nástroje se prací opotřebují; bez nich jde všechno pomaleji */
+  wear(q) { const S = this.g.sim.res; S.nastroje = Math.max(0, S.nastroje - q); }
+  pace(p) { return (this.g.sim.res.nastroje >= 1 ? 1 : 1.6) * lerp(1.35, .9, clamp((p.h ?? 60) / 85)); }
+  note(b, s) { b.note = s; }
+  slots(b) { return Math.min(b.lim ?? 9, b.def.jobs || 0); }
+  mood(d) { for (const p of this.g.people.list) p.h = clamp((p.h ?? 60) + d, 3, 100); this.happy = clamp(this.happy + d, 3, 100); }
+  fame(d) { this.rep = clamp(this.rep + d, 0, 100); }
+  // ------------------------------------------------ krajina: půda, kámen a stromy
+  soil(f) { return lerp(.4, 1.6, f.fert ??= fieldSoil(f)); }
+  left(d) { return Math.max(0, d.n - (this.dep[d.i] || 0)); }
+  rocks() { return this.g.deposits.filter(d => !d.off && this.left(d) > 0); }
+  quarry(b) { let o = null, m = REACH.kamenik; for (const d of this.rocks()) { const e = Math.hypot(d.x - b.x, d.z - b.z); if (e < m && this.link(b, d)) { m = e; o = d; } } return o; }
+  /** vede tam suchá cesta? U mostu stačí jeden konec. */
+  link(a, b) { const N = this.g.nav; if (!b.def?.span) return N.link(a, b); const h = b.def.w / 2 + 2, c = Math.cos(b.ry) * h, s = Math.sin(b.ry) * h; return N.link(a, { x: b.x + c, z: b.z - s }) || N.link(a, { x: b.x - c, z: b.z + s }); }
+  /** ke staveništi se musí dát dojít odněkud, kde lidé žijí */
+  reached(b) { const h = this.g.blds.find(q => q.def.home && this.done(q)); return !h || this.link(h, b); }
+  mine(d, n) { const l = this.left(d), k = Math.min(n, l), st = q => Math.ceil(q / d.n * 6); this.dep[d.i] = (this.dep[d.i] || 0) + k; if (st(l) !== st(this.left(d))) this.g.drawRocks(); if (l > 0 && !this.left(d)) this.g.ui.hint('Ložisko kamene je vytěžené.', 1); return k; }
+  felled(l) { const s = new Set(l), g = this.g, F = g.forest; for (const t of l) if (t.i != null) g.cut.add(t.i); g.added = g.added.filter(t => !s.has(t)); F.trees = F.trees.filter(t => !s.has(t)); F.dirty = true; g.dirtySave = true; }
+  /** volné místo pro sazenici v okruhu hájovny */
+  plantSpot(b, r) {
+    const g = this.g, W = g.world, R = REACH.hajovna; for (let i = 0; i < 26; i++) { const a = r() * TAU, d = 9 + Math.sqrt(r()) * (R - 9), x = b.x + Math.sin(a) * d, z = b.z + Math.cos(a) * d; if (Math.max(Math.abs(x), Math.abs(z)) > HALF - 12 || W.H(x, z) < 1 || W.slope(x, z, 2) > .8 || W.roadAt(x, z) > .15 || !g.nav.free(x, z)) continue;
+      if (g.forest.trees.some(t => (t.x - x) ** 2 + (t.z - z) ** 2 < (t.sp === 3 ? 4 : 19)) || g.deposits.some(q => !q.off && Math.hypot(q.x - x, q.z - z) < 10)) continue; if (g.blds.some(q => { const dx = x - q.x, dz = z - q.z, m = 3.2; if (dx * dx + dz * dz > 700) return false; const c = Math.cos(q.ry), s = Math.sin(q.ry); return Math.abs(dx * c - dz * s) < q.def.w * (q.sx || 1) / 2 + m && Math.abs(dx * s + dz * c) < q.def.d / 2 + m; })) continue; return { x, z }; } return null;
+  }
+  plant(q, r) { const g = this.g, t = { x: q.x, z: q.z, sp: r.pick([0, 1, 2, 2]), s: r.range(.75, 1.2), a: r() * TAU, g: .07, y: g.world.H(q.x, q.z) }; g.added.push(t); g.forest.trees.push(t); g.forest.dirty = true; }
   // ------------------------------------------------ stavění
   /** null = na stavbu máme, jinak co chybí */
-  lack(c) { const S = this.g.sim.res, m = [], big = []; for (const k in c) if (S[k] < c[k]) (c[k] > this.cap(k) ? big : m).push(`${RES[k]} ${Math.ceil(c[k] - S[k])}`); if (big.length) return 'Do skladu se tolik nevejde. Postav nejdřív sklad.'; return m.length ? 'Chybí: ' + m.join(', ') : null; }
+  lack(c) { const S = this.g.sim.res, m = [], big = []; for (const k in c) if (S[k] < c[k]) (c[k] > this.cap(k) ? big : m).push(`${RES[k]} ${Math.ceil(c[k] - S[k])}`); if (big.length) return `Tolik se do zásob nevejde (${big[0].split(' ')[0]}). Postav nejdřív další sklad.`; return m.length ? 'Chybí: ' + m.join(', ') : null; }
   pay(c, k = 1) { const S = this.g.sim.res; for (const q in c) S[q] = Math.max(0, S[q] - c[q] * k); }
   locked(id) { return lvl(id) > this.rank ? lvl(id) : 0; }
-  begun(b) { b.pr = work(b.id) ? 0 : 1; if (b.def.field) { b.growth = 0; b.cut = 0; } }
+  begun(b) { b.pr = work(b) ? 0 : 1; if (b.def.field) { b.growth = 0; b.cut = 0; } }
   back(b) { return this.done(b) || b.pr > .05 ? .5 : 1; }
-  refund(b, k) { const c = cost(b.id, b.sx); for (const q in c) this.g.sim.res[q] = (this.g.sim.res[q] || 0) + Math.floor(c[q] * k); }
+  refund(b, k) { const c = cost(b.id, b); for (const q in c) this.g.sim.res[q] = (this.g.sim.res[q] || 0) + Math.floor(c[q] * k); }
   refundRaw(c) { for (const q in c) this.g.sim.res[q] += c[q]; }
   crew(b) { let n = 0; for (const p of this.g.people.list) if (p.site === b) n++; return n; }
-  size(b) { return clamp(Math.ceil(work(b.id) / 45), 1, 6); }
+  size(b) { return clamp(Math.ceil(work(b) / 45), 1, 6); }
   /** najde staveniště pro člověka, nebo null */
-  siteFor(p) { if (p.site) { if (!this.done(p.site) && this.g.blds.includes(p.site)) return p.site; p.site = null; } let best = null, bd = 1e9; for (const b of this.g.blds) { if (this.done(b) || b.fire) continue; const n = this.crew(b); if (n >= this.size(b)) continue; if (p.job && (n >= 2 || (ESS.has(p.job.id) && !(b.idle > 25)))) continue; const d = Math.hypot(b.x - p.x, b.z - p.z) + n * 25; if (d < bd) { bd = d; best = b; } } p.site = best; return best; }
-  work(b, s) { if (this.done(b)) return; const o = b.pr; b.pr = Math.min(1, b.pr + s / work(b.id)); const st = v => v < .34 ? 0 : v < .68 ? 1 : v < 1 ? 2 : 3; if (st(o) !== st(b.pr)) { if (this.done(b)) { delete b.idle; b.burnt = 0; this.g.changed(); if (!b.def.line) this.g.ui.hint('Hotovo: ' + b.def.n); } else this.g.instances(); this.g.shadowDirty = true; } this.g.dirtySave = true; }
-  begin() { this.phase = 1; this.lastH = this.g.hour; const h = this.g.blds.find(b => b.id === 'tabor'); for (let i = 0; i < 8; i++) this.g.people.add(h, i % 2); this.g.changed(); this.goals(); this.say('Osadníci jsou na místě', 'Král ti svěřil kus divočiny. Jsi lokátor: máš tu založit sídlo a dovést ho až k městským právům. Máš osm lidí, čtyři stany a vůz zásob.\n\nNejdřív studna, dřevorubec a první chaty. Do zimy potřebuješ zásobu dřeva na topení a sklizené pole.', [['Dáme se do práce']]); }
+  siteFor(p) { if (p.site) { if (!this.done(p.site) && this.g.blds.includes(p.site)) return p.site; p.site = null; } let best = null, bd = 1e9; for (const b of this.g.blds) { if (this.done(b) || b.fire || b.owe) continue; const n = this.crew(b); if (n >= this.size(b)) continue; if (p.job && (n >= 2 || (ESS.has(p.job.id) && !(b.idle > 25)))) continue; const d = Math.hypot(b.x - p.x, b.z - p.z) + n * 25; if (d < bd && this.link(p, b)) { bd = d; best = b; } } p.site = best; return best; }
+  work(b, s) { if (this.done(b)) return; const o = b.pr; b.pr = Math.min(1, b.pr + s / work(b)); const st = v => v < .34 ? 0 : v < .68 ? 1 : v < 1 ? 2 : 3; if (st(o) !== st(b.pr)) { if (this.done(b)) { delete b.idle; b.burnt = 0; this.g.changed(); if (b.def.span) this.g.commit(); if (!b.def.line) this.g.ui.hint('Hotovo: ' + b.def.n); } else this.g.instances(); this.g.shadowDirty = true; } this.g.dirtySave = true; }
+  begin() { this.phase = 1; this.lastH = this.g.hour; const h = this.g.blds.find(b => b.id === 'tabor'); for (let i = 0; i < 8; i++) this.g.people.add(h, i % 2); this.g.changed(); this.goals(); this.say('Osadníci jsou na místě', `Král ti svěřil kus divočiny. Jsi lokátor: máš tu založit sídlo a dovést ho až k městským právům. Máš osm lidí, čtyři stany a vůz zásob.\n\nNejdřív studna, dřevorubec, statek s polem a první chaty. Vůz v táboře stačí jako sklad jen na začátek, brzy budeš potřebovat sklad a sýpku.\n\nJedno roční období trvá ${SD} dny. Do zimy potřebuješ zásobu dřeva a sklizené pole.`, [['Dáme se do práce']]); }
   // ------------------------------------------------ lidé
-  jobs(blds) { const l = []; for (const b of blds) if (this.done(b) && !b.off && b.def.jobs) for (let i = 0; i < b.def.jobs; i++) l.push([i * 40 + (PRI.indexOf(b.id) + 1 || 30), b]); l.sort((a, b) => a[0] - b[0]); return l.slice(0, Math.max(1, Math.round(this.pop * .72))).map(q => q[1]); }
+  /** volná místa podle důležitosti; pins = kolik jich hráč obsadil ručně */
+  jobs(blds, pins = new Map()) { const l = []; let np = 0; for (const b of blds) if (this.done(b) && !b.off && b.def.jobs) { const k = pins.get(b) || 0; np += k; const low = this.days < 2.5 ? 0 : 14, stop = /^(full|norock|notree|nofield)/.test(b.note || '') || (this.season === 3 && b.id === 'hajovna'); for (let i = k; i < this.slots(b); i++) l.push([i * (b.id === 'statek' ? low : b.id === 'drevorubec' ? 20 : 40) + (PRI.indexOf(b.id) + 1 || 30) + (stop ? 200 : 0), b]); } l.sort((a, b) => a[0] - b[0]); return l.slice(0, Math.max(0, Math.round(this.pop * .72) - np)).map(q => q[1]); }
+  /** hráč dosadí člověka na místo */
+  assign(p, b) { if (this.slots(b) <= this.g.people.list.filter(q => q.pin === b.uid).length) b.lim = Math.min(b.def.jobs, this.slots(b) + 1); if (b.lim >= b.def.jobs) delete b.lim; p.pin = b.uid; b.off = false; this.g.changed(); }
+  /** hráč člověka uvolní a místo zavře, aby se hned neobsadilo znovu */
+  release(p) { const b = p.job; p.pin = 0; if (b) b.lim = Math.max(0, this.g.people.list.filter(q => q.job === b).length - 1); this.g.changed(); }
   men(j) { return MEN.includes(j.id); }
   homeOk(h) { return this.g.blds.includes(h) && (this.done(h) || h.burnt); }
   beds(tent = false) { const n = new Map(); for (const p of this.g.people.list) if (!p.bye && p.home) n.set(p.home, (n.get(p.home) || 0) + 1); const o = []; for (const b of this.g.blds) if (b.def.home && this.done(b) && (tent || b.id !== 'tabor')) for (let i = n.get(b) || 0; i < b.def.home; i++) o.push(b); return o; }
@@ -74,74 +126,133 @@ export class Camp {
   // ------------------------------------------------ čas
   update(dt, hour) {
     const w = this.season === 3; this.snow += clamp((w && this.phase ? .95 : 0) - this.snow, -dt / 70, dt / 90); G.uSnow.value = this.snow; if (this.hold || !dt) return;
-    const S = this.g.sim.res, pop = this.pop; if (this.lastH < 5 && hour >= 5) this.morning(); this.lastH = hour;
-    this.g.sim.growK = [1.05, 1.35, .45, 0][this.season] * (this.mod === 'sucho' ? .45 : 1);
-    // jídlo: chléb a maso jsou lepší než kaše z obilí
-    this.hunger += pop * .6 / DAY * dt; const a = 1 / Math.max(4, pop * .3); while (this.hunger >= 1) { this.hunger--; this.k = (this.k || 0) + 1; const e = this.k % 4 === 0 && S.maso >= 1 ? 'maso' : S.chleb >= 1 ? 'chleb' : S.maso >= 1 ? 'maso' : S.obili >= 1 ? 'obili' : null; if (e) S[e]--; this.fed += ((e ? 1 : 0) - this.fed) * a; if (e) this.food += ({ obili: .6, chleb: .9, maso: 1.35 }[e] - this.food) * a; }
-    const hr = [.05, 0, .1, .32][this.season] * (w && this.mod === 'mraz' ? 1.6 : 1); if (hr) { this.cold += pop * hr / DAY * dt; this.warm += ((S.drevo >= 1 ? 1 : 0) - this.warm) * Math.min(1, dt / 80); while (this.cold >= 1) { this.cold--; if (S.drevo >= 1) S.drevo--; } } else this.warm += (1 - this.warm) * Math.min(1, dt / 90);
-    for (const b of this.g.blds) if (!this.done(b)) b.idle = this.crew(b) ? 0 : (b.idle || 0) + dt;
-    if ((this.t.cap -= dt) < 0) { this.t.cap = 1; for (const k in RES) if (S[k] > this.cap(k)) S[k] = this.cap(k); this.needs(); this.goals(); }
-    this.happy += (this.target - this.happy) * Math.min(1, dt / 110);
+    const S = this.g.sim.res; if (this.lastH < 5 && hour >= 5) this.morning(); this.lastH = hour;
+    this.g.sim.growK = [1.05, 1.35, .6, 0][this.season] * (this.mod === 'sucho' ? .45 : 1);
+    for (const b of this.g.blds) if (!this.done(b)) b.idle = this.crew(b) || b.owe ? 0 : (b.idle || 0) + dt;
+    this.acc += dt; if (this.acc >= 1) { const q = this.acc; this.acc = 0; this.live(q); this.goals(); }
+    const pop = this.pop, h = this.happy;
     // příchod a odchod
-    if (this.happy > 45 && this.fed > .5) { if ((this.t.come -= dt) < 0) { this.t.come = lerp(46, 14, clamp((this.happy - 45) / 45)) * (this.season === 3 ? 3 : 1); this.come(this.rank && this.r() < .5 ? 2 : 1); } } if ((this.happy < 28 || this.fed < .12) && pop > 4 && (this.t.go -= dt) < 0) { this.t.go = 42; const L = this.g.people.list.filter(p => !p.bye); const p = L.find(q => q.home?.id === 'tabor') || L[Math.floor(this.r() * L.length)]; this.bye(p); this.g.people.sync(this.g.blds); this.g.ui.hint(`${p.name} odchází hledat lepší místo.`, 1); }
+    if (h > 50 && (this.days > 1.6 || pop < 5) && this.t.come > -1 && (this.t.come -= dt) < 0) { this.t.come = lerp(110, 42, clamp((h - 50) / 40)) * (w ? 2.5 : 1) * lerp(1.5, .8, this.rep / 100); this.come(this.rank && this.r() < .4 ? 2 : 1); }
+    if (pop > 4 && (this.t.go -= dt) < 0) { this.t.go = 45; const L = this.g.people.list.filter(p => !p.bye && p.h < 26).sort((a, b) => a.h - b.h), p = L[0]; if (p) { const why = this.wants(p).sort((a, b) => a.v * 1 - b.v)[0]; this.bye(p); this.fame(-1); this.g.people.sync(this.g.blds); this.g.ui.hint(`${p.name} odchází hledat lepší místo. Nejvíc chybělo: ${why.name.toLowerCase()}.`, 1); } }
     if (!pop) { this.come(4) || this.revive(); }
     if (this.fireAt >= 0 && hour >= this.fireAt) { this.fireAt = -1; this.ignite(); } this.burn(dt);
   }
-  revive() { let h = this.g.blds.find(b => b.id === 'tabor'); if (!h) { const S = this.g.sim.res; S.obili = Math.max(20, S.obili); S.drevo = Math.max(30, S.drevo); this.phase = 0; this.g.setTool(null); this.g.ui.hint('Sídlo je prázdné. Král posílá nové osadníky, vyber jim místo pro tábor.'); return; } for (let i = 0; i < 6; i++) this.g.people.add(h, i % 2, 1); Object.assign(this.g.sim.res, { obili: Math.max(20, this.g.sim.res.obili), drevo: Math.max(20, this.g.sim.res.drevo) }); this.happy = 55; this.fed = this.warm = 1; this.g.changed(); this.say('Nový začátek', 'Sídlo se vylidnilo. Král poslal další osadníky a trochu zásob. Opuštěné domy na ně čekají.', [['Začít znovu']]); }
-  /** spokojenost podle potřeb; vyšší hodnost = vyšší nároky */
-  needs() {
-    const P = this.g.people.list.filter(p => !p.bye), n = Math.max(1, P.length), R = this.rank, N = []; const add = (k, name, w, v, tip) => N.push({ k, name, w, v: clamp(v), tip });
-    const S = this.g.sim.res, stock = S.obili + S.mouka + S.chleb + S.maso, days = stock / (n * .6); this.days = days;
-    add('jidlo', 'Jídlo', 3, this.fed * clamp(this.food) * (days < .3 ? .8 : 1), days < .5 ? 'Zásoby docházejí. Přidej pole nebo statek.' : this.food < .75 ? 'Lidé jedí jen kaši. Pomůže mlýn a pekárna.' : this.food < .95 ? 'Zlepší ho maso od řezníka.' : 'Lidé jedí dobře.');
-    let q = 0, t = 0; for (const p of P) { q += QUAL[p.home?.id] ?? 1; if (p.home?.id === 'tabor') t++; } add('teplo', 'Teplo', 2, this.warm * (this.season === 3 ? 1 - t / n * .6 : 1), this.warm < .7 ? 'Není čím topit. Přidej dřevorubce.' : t && this.season === 3 ? 'Ve stanech je zima.' : 'Dřeva na topení je dost.');
-    add('bydleni', 'Bydlení', 2, q / n, t ? `Ve stanu bydlí ${t}. Postav domy.` : q / n < .85 ? 'Lepší domy lidi potěší.' : 'Bydlí se tu dobře.');
-    const well = (this.n('studna') * 24 + this.n('kasna') * 40) / n; add('voda', 'Voda', 1.5, well, well < 1 ? 'Jedna studna stačí pro 24 lidí. Přidej další.' : 'Vody je dost.');
-    if (R >= 1) add('vira', 'Víra', 1.2, Math.min(1, this.n('kostel') * 110 / n) * .85 + (this.n('kriz') ? .3 : 0) + (this.n('zvonice') ? .1 : 0) + (this.n('hrbitov') ? .1 : 0), this.n('kostel') ? 'Kostel stojí.' : 'Lidem chybí kostel. Pro začátek pomůže kříž.');
-    if (R >= 1) { const v = Math.min(.6, this.n('krcma') * 40 / n) + (this.n('lazne') ? .25 : 0) + (this.n('trznice') ? .25 : this.n('stanek') ? .15 : 0) + (this.n('kasna') ? .1 : 0); add('zabava', 'Společnost', 1, v, this.n('krcma') ? 'Přilepší i lázně a trh.' : 'Po práci není kam jít. Postav krčmu.'); }
-    if (R >= 2) { const g = this.staff(['vez', 'brana', 'kasarny', 'tvrz', 'palac']); add('bezpeci', 'Bezpečí', 1.2, g / (n / 14) * .7 + Math.min(.3, this.n('hradba') / 70) + (this.n('pranyr') ? .1 : 0), 'Věže, brána a kasárny potřebují stráže.'); }
-    let dc = 0; for (const id of DECOR) if (this.n(id)) dc++; add('okoli', 'Okolí', .6, .3 + dc / 11, 'Lavičky, záhony, sochy a jiné drobnosti udělají sídlo hezčí.');
-    let s = 0, w = 0; for (const e of N) { s += e.v * e.w; w += e.w; } let v = 100 * s / w; const bad = Math.min(N[0].v, this.season === 3 ? N[1].v : 1); if (bad < .35) v = Math.min(v, 12 + bad * 70); this.need = N; this.target = v;
+  /** jednou za sekundu: jídlo, pivo, topení, potřeby každého člověka a oprava spálenišť */
+  live(q) {
+    const S = this.g.sim.res, P = this.g.people.list.filter(p => !p.bye), n = P.length; if (!n) return; this.survey(P);
+    for (const p of P) { p.f ??= .6 + p.r() * .4; p.q ??= .65; p.h ??= 62; p.f = Math.max(0, p.f - .42 / DAY * q); if (p.f < .5) { this.k = (this.k || 0) + 1; const e = this.k % 4 === 0 && S.maso >= 1 ? 'maso' : S.chleb >= 1 ? 'chleb' : S.maso >= 1 ? 'maso' : S.obili >= 1 ? 'obili' : null; if (e) { S[e]--; p.f += .5; p.q += ({ obili: .6, chleb: .92, maso: 1.35 }[e] - p.q) * .35; } } }
+    const hr = [.15, 0, .25, .85][this.season] * (this.mod === 'mraz' ? 1.6 : 1); if (hr) { this.cold += n * hr / DAY * q; this.warm += ((S.drevo >= 1 ? 1 : 0) - this.warm) * Math.min(1, q / 80); while (this.cold >= 1) { this.cold--; if (S.drevo >= 1) S.drevo--; } } else this.warm += (1 - this.warm) * Math.min(1, q / 90);
+    if (this.rank) { let d = 0; for (const p of P) if (p.home?.sv?.krcma) d++; this.beer += d * .38 / DAY * q; while (this.beer >= 1) { this.beer--; if (S.pivo >= 1) { S.pivo--; S.grose += .5; } } }
+    let sum = 0; const N = new Map(); for (const p of P) { let s = 0, w = 0, lo = 1; for (const e of this.wants(p)) { s += e.v * e.w; w += e.w; if (e.k === 'jidlo' || (e.k === 'teplo' && this.season === 3)) lo = Math.min(lo, e.v); const o = N.get(e.k); if (o) { o.v += e.v; if (e.v < o.lo) { o.lo = e.v; o.tip = e.tip; } } else N.set(e.k, { ...e, lo: e.v }); } let t = 100 * s / w; if (lo < .35) t = Math.min(t, 10 + lo * 70); p.h += (t - p.h) * Math.min(1, q / 150); sum += p.h; }
+    this.need = [...N.values()].map(e => ({ ...e, v: e.v / n })); this.happy = sum / n; this.days = (S.obili + S.mouka + S.chleb + S.maso) / (n * .84);
+    for (const b of this.g.blds) if (b.owe && !b.fire && !this.lack(b.owe)) { this.pay(b.owe); b.owe = null; b.idle = 0; this.g.ui.hint(`${b.def.n}: materiál na opravu je připravený, lidé se dávají do práce.`); if (this.g.sel === b) this.g.ui.select(b); }
+  }
+  revive() { let h = this.g.blds.find(b => b.id === 'tabor'); if (!h) { const S = this.g.sim.res; S.obili = Math.max(20, S.obili); S.drevo = Math.max(30, S.drevo); this.phase = 0; this.g.setTool(null); this.g.ui.hint('Sídlo je prázdné. Král posílá nové osadníky, vyber jim místo pro tábor.'); return; } for (let i = 0; i < 6; i++) this.g.people.add(h, i % 2, 1); Object.assign(this.g.sim.res, { obili: Math.max(20, this.g.sim.res.obili), drevo: Math.max(20, this.g.sim.res.drevo) }); this.happy = 55; this.warm = 1; this.g.changed(); this.say('Nový začátek', 'Sídlo se vylidnilo. Král poslal další osadníky a trochu zásob. Opuštěné domy na ně čekají.', [['Začít znovu']]); }
+  /** Co má každý dům v dosahu: voda, kostel, krčma, trh a pěkné okolí. */
+  survey(P) {
+    const R = REACH, by = {}, H = new Map(), S = this.g.sim.res; for (const b of this.g.blds) if (this.done(b)) (by[b.id] ||= []).push(b); for (const p of P) if (p.home) H.set(p.home, (H.get(p.home) || 0) + 1); for (const b of this.g.blds) if (b.def.home && !H.has(b)) H.set(b, 0);
+    const d = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), near = (h, id, r = R[id]) => (by[id] || []).some(b => d(h, b) <= r), man = new Set(this.g.people.list.filter(p => p.job).map(p => p.job)), open = (h, id) => (by[id] || []).some(b => man.has(b) && d(h, b) <= R[id]);
+    const W = [...(by.studna || []).map(b => ({ b, r: R.studna, left: 24 })), ...(by.kasna || []).map(b => ({ b, r: R.kasna, left: 45 }))];
+    for (const [h, n] of H) { let k = n, any = false; for (const w of W.map(w => [d(h, w.b), w]).filter(q => q[0] <= q[1].r).sort((a, b) => a[0] - b[0])) { any = true; const t = Math.min(k, w[1].left); w[1].left -= t; k -= t; if (!k) break; }
+      const ch = near(h, 'kostel'), kr = near(h, 'krcma'), op = open(h, 'krcma'); let dc = 0; for (const id of DECOR) if (near(h, id, 34)) dc++; const loud = LOUD.some(id => near(h, id, 24));
+      h.sv = { water: any, voda: n ? (any ? .35 + .65 * (n - k) / n : W.length ? .15 : 0) : any ? 1 : .15, kostel: ch, vira: (ch ? open(h, 'kostel') ? .85 : .5 : 0) + (near(h, 'kriz') ? .3 : 0) + (near(h, 'zvonice', 120) ? .1 : 0) + (near(h, 'hrbitov', 120) ? .1 : 0), krcma: op, pub: kr, pivo: op ? S.pivo >= 1 ? 1 : .35 : kr ? .2 : 0, trh: Math.max(near(h, 'trznice') ? .8 : 0, near(h, 'stanek') ? .5 : 0) + (near(h, 'lazne') ? .35 : 0), okoli: .3 + dc / 7 - (loud ? .3 : 0), loud };
+    }
+    this.safe = clamp(this.staff(['vez', 'pvez', 'brana', 'kasarny', 'tvrz', 'palac']) / (P.length / 14) * .7 + Math.min(.3, this.n('hradba') / 70 + this.n('palisada') / 120) + (this.n('pranyr') ? .1 : 0));
+  }
+  /** Potřeby jednoho člověka: hodnota 0–1, váha a věta, co s tím. */
+  wants(p) {
+    const h = p.home || {}, s = h.sv || {}, R = this.rank, w = this.season === 3, N = [], add = (k, name, wt, v, tip) => N.push({ k, name, w: wt, v: clamp(v), tip }), q = p.q ?? .65, hw = WARM[h.id] ?? 1, hq = QUAL[h.id]?.[R] ?? .8;
+    add('jidlo', 'Jídlo', 3, clamp((p.f ?? 1) / .45) * clamp(q), (p.f ?? 1) < .3 ? 'Má hlad. Zásoby jídla docházejí, přidej pole.' : q < .75 ? 'Jí jen kaši. Pomůže mlýn a pekárna.' : q < .95 ? 'Má chléb. Potěšilo by ještě maso.' : 'Jí dobře.');
+    add('voda', 'Voda', 1.5, s.voda ?? 1, !s.water ? `Studna je dál než ${REACH.studna} m od domu.` : s.voda < 1 ? 'Studna v okolí nestačí všem. Jedna obslouží 24 lidí.' : 'Voda je blízko.');
+    add('teplo', 'Teplo', 2, this.warm * (w ? hw : 1), this.warm < .7 ? 'Není čím topit. Chybí dřevo.' : w && hw < .8 ? 'Ve stanu je zima.' : w && hw < 1 ? 'Dům by mohl lépe držet teplo.' : 'Je v teple.');
+    add('bydleni', 'Bydlení', 2, hq, h.id === 'tabor' ? 'Bydlí ve stanu. Postav dům.' : hq < .7 ? 'Chce lepší dům, tenhle už nestačí.' : 'S domem je spokojenost.');
+    if (R >= 1) { add('vira', 'Víra', 1.2, s.vira ?? 0, s.kostel ? s.vira < .8 ? 'V kostele chybí farář.' : 'Kostel je v dosahu.' : `V okruhu ${REACH.kostel} m není kostel. Trochu pomůže kříž u domu.`); add('pivo', 'Pivo', 1, s.pivo ?? 0, s.krcma ? s.pivo < .5 ? 'Krčma je blízko, ale nemá pivo. Vaří ho pivovar.' : 'Večer je kam zajít.' : s.pub ? 'V krčmě nikdo nečepuje. Chybí krčmář.' : `V okruhu ${REACH.krcma} m není krčma.`); }
+    if (R >= 2) { add('trh', 'Trh a lázně', .9, s.trh ?? 0, s.trh > .7 ? 'Trh je blízko.' : 'Chybí blízký trh nebo lázně.'); add('bezpeci', 'Bezpečí', 1.1, this.safe, this.safe < .7 ? 'Věže, brány a kasárny potřebují víc stráží.' : 'Cítí se v bezpečí.'); }
+    add('okoli', 'Okolí', .7, s.okoli ?? .3, s.loud ? 'Blízko domu je hlučná nebo páchnoucí dílna.' : s.okoli < .7 ? 'Lavičky, záhony a jiné drobnosti u domu by potěšily.' : 'Kolem domu je hezky.'); return N;
   }
   goalList() {
     const pop = this.pop, tent = this.g.people.list.filter(p => !p.bye && p.home?.id === 'tabor').length, B = (id, n = 1, t) => [t || DEFS[id].n, Math.min(n, this.n(id)), n];
-    return [[['Obyvatelé', pop, 14], ['Nikdo nebydlí ve stanu', pop - tent, pop], B('studna'), B('statek'), B('pole', 2, 'Pole s obilím'), B('drevorubec')],
-      [['Obyvatelé', pop, 35], B('kamenik'), B('mlyn'), B('pekar'), B('kostel'), ['Přečkaná zima', Math.min(1, this.winters), 1], ['Spokojenost', Math.round(this.happy), 55]],
-      [['Obyvatelé', pop, 80], B('krcma'), B('radnice'), B('trznice'), B('brana'), B('vez', 2, 'Kruhové věže'), B('hradba', 20, 'Díly hradeb'), ['Spokojenost', Math.round(this.happy), 65]], []][this.rank];
+    const rep = ['Pověst u krále', Math.round(this.rep), REP[this.rank]];
+    return [[['Obyvatelé', pop, 14], ['Nikdo nebydlí ve stanu', pop - tent, pop], B('studna'), B('statek'), B('pole', 2, 'Pole s obilím'), B('drevorubec'), B('sklad'), B('sypka'), rep],
+      [['Obyvatelé', pop, 38], B('kamenik'), B('hajovna'), B('mlyn'), B('pekar'), B('kostel'), B('krcma'), B('pivovar'), ['Přečkané zimy', Math.min(1, this.winters), 1], ['Spokojenost', Math.round(this.happy), 58], rep],
+      [['Obyvatelé', pop, 85], B('radnice'), B('trznice'), B('lazne'), B('brana'), B('vez', 2, 'Kruhové věže'), B('hradba', 25, 'Díly hradeb'), ['Přečkané zimy', Math.min(2, this.winters), 2], ['Spokojenost', Math.round(this.happy), 65], rep], []][this.rank];
   }
   goals() {
     const l = this.goalList(); if (!l.length || this.dialog || !l.every(g => g[1] >= g[2])) return; const S = this.g.sim.res; this.rank++; this.g.dirtySave = true; this.g.ui.open(this.g.ui.cat); this.g.save();
-    const gift = [null, { grose: 60, nastroje: 8, kamen: 15 }, { grose: 120, nastroje: 10, kamen: 30 }, { grose: 300 }][this.rank]; for (const k in gift) S[k] += gift[k]; const g = Object.entries(gift).map(([k, v]) => `${RES[k]} ${v}`).join(', ');
-    this.say(['', 'Osada se stává vsí', 'Král udělil trhové právo', 'Královské město!'][this.rank], ['', 'Lidé se usadili a pole rodí. Teď půjde stavět z kamene: přibyl mlýn, pekárna, kostel, krčma a další stavby. Lidé ale začnou chtít víc než jídlo a střechu, chybět jim bude kostel i krčma.', 'Z vesnice je městečko. Smíš stavět měšťanské domy, radnici, tržnici i hradby. Obyvatelé teď čekají i bezpečí.', `Z osmi lidí ve stanech vyrostlo královské město. Trvalo to ${this.year}. rok a přišlo sem ${this.born} nových obyvatel. Král ti dovolil postavit hradní palác. Hrát můžeš dál.`][this.rank] + `\n\nDar od krále: ${g}.`, [['Pokračovat']]); if (this.rank === 3) this.won = true;
+    const gift = [null, { grose: 40, nastroje: 5, kamen: 12 }, { grose: 80, nastroje: 6, kamen: 25 }, { grose: 300 }][this.rank]; for (const k in gift) S[k] += gift[k]; const g = Object.entries(gift).map(([k, v]) => `${RES[k]} ${v}`).join(', ');
+    this.say(['', 'Osada se stává vsí', 'Král udělil trhové právo', 'Královské město!'][this.rank], ['', 'Lidé se usadili a pole rodí. Teď půjde stavět z kamene: přibyl mlýn, pekárna, kostel, pivovar, krčma a další stavby. Lidé ale začnou chtít víc než jídlo a střechu. Kostel a krčma pomůžou jen domům ve svém okruhu, tak si dobře rozmysli, kam je dáš.', 'Z vesnice je městečko. Smíš stavět měšťanské domy, radnici, tržnici i hradby. Obyvatelé teď čekají i bezpečí, trh a lepší domy než roubené chaty.', `Z osmi lidí ve stanech vyrostlo královské město. Trvalo to ${this.year}. rok a přišlo sem ${this.born} nových obyvatel. Král ti dovolil postavit hradní palác. Hrát můžeš dál.`][this.rank] + `\n\nDar od krále: ${g}.`, [['Pokračovat']]); if (this.rank === 3) this.won = true;
   }
   morning() {
-    this.day++; const s = this.season, S = this.g.sim.res, pop = this.pop, r = this.r; this.trade = false; if (s === 0) { if (this.wp && pop >= this.wp * .75) this.winters++; this.mod = ''; } if (s === 3) this.wp = pop; if (s === 2 && this.mod === 'sucho') this.mod = '';
-    const tax = Math.round(pop * (.3 + this.happy / 220) * (this.staff(['radnice']) ? 1.4 : 1) + this.staff(['stanek', 'trznice']) * 1.5 + this.staff(['krcma']) * 4); S.grose += tax; let news = [`${SEASON[s]}, ${this.year}. rok. Vybráno: groše ${tax}.`]; this.fireAt = this.rank && this.g.blds.length > 14 && r() < .3 ? 8 + r() * 11 : -1;
+    this.day++; const s = this.season, dd = this.dd, S = this.g.sim.res, pop = this.pop, r = this.r, news = [], first = dd === 0; this.trade = false; for (const f of this.g.blds) if (f.def.field) delete f.fert;
+    if (first && s === 0) { if (this.wp && pop >= this.wp * .75) this.winters++; this.mod = ''; } if (first && s === 3) this.wp = pop; if (first && s === 2 && this.mod === 'sucho') this.mod = '';
+    const tax = Math.round(pop * (.08 + this.happy / 650) * (this.staff(['radnice']) ? 1.4 : 1) + this.staff(['stanek', 'trznice']) * .8); const wage = this.staff(PAID), paid = S.grose + tax >= wage; S.grose = paid ? S.grose + tax - wage : 0; if (!paid) { this.mood(-6); this.fame(-2); } news.push(`${SEASON[s]}, den ${dd + 1} ze ${SD}. Vybráno: groše ${tax}${wage ? `, platy: ${wage}` : ''}.${paid ? '' : ' Na platy nezbylo a lidé reptají.'}`); this.fireAt = this.rank && this.g.blds.length > 14 && r() < .13 ? 8 + r() * 11 : -1;
+    if (this.happy > 72) this.fame(.5);
+    // bez sýpkaře se jídlo kazí
+    if (!this.staff(['sypka'])) { let l = 0; for (const k of ['obili', 'mouka', 'chleb', 'maso']) if (S[k] > 25) { const q = Math.floor((S[k] - 25) * .07); S[k] -= q; l += q; } if (l > 2) news.push(`Zkazilo se jídlo: ${l}. Pohlídal by ho sýpkař.`); }
+    if (this.req && this.day > this.req.until) this.fail();
     const market = this.n('stanek') + this.n('trznice');
-    if (this.req && this.day > this.req.until) { this.happy = Math.max(5, this.happy - 6); news.push('Králova žádost propadla.'); this.req = null; }
-    if ((s === 0 || s === 2) && this.rank && market) { this.trade = true; this.say('Přijeli kupci', 'Na trhu složili zboží a zdrží se do příštího rána. Můžeš jim prodat přebytky, nebo koupit, co ti chybí.', [['Obchodovat', () => this.g.ui.camp.shop()], ['Teď ne']]); }
-    else if (s === 1 && this.year > 1 && r() < .4) { this.mod = 'sucho'; this.say('Suché léto', 'Neprší už týdny a obilí roste pomalu. Sklizeň bude slabá. Šetři zásobami, nebo si do zimy opatři jiné jídlo.', [['Rozumím']]); }
-    else if (s === 1 && this.rank && !this.req) { const k = ['drevo', 'kamen', 'chleb', 'maso', 'nastroje'].filter(k => k === 'drevo' || (S[k] > 6 && (k !== 'nastroje' || this.n('kovar')))), q = k[Math.floor(r() * k.length)], n = Math.round((q === 'nastroje' ? 6 : 14) * (1 + this.rank * .6)); this.say('Posel od krále', `Král potřebuje: ${RES[q]} ${n}. Máš na to čas do konce podzimu. Odměna: groše ${n * PRICE[q] * 2} a dobrá pověst.`, [['Přijmout', () => { this.req = { k: q, n, until: this.day + 1, pay: n * PRICE[q] * 2 }; }], ['Odmítnout', () => { this.happy = Math.max(5, this.happy - 3); }]]); }
-    if (s === 2) { const need = Math.round(pop * .34); if (this.year > 1 && r() < .4) { this.mod = 'mraz'; this.say('Přijde tuhá zima', `Staří pastevci čtou z letu ptáků krutou zimu. Na topení připrav dřevo: ${Math.round(need * 1.6)}.`, [['Rozumím']]); } else if (this.year === 1) this.say('Blíží se zima', `V zimě nic neroste a každý dům topí. Zásoba na celou zimu: dřevo ${need}, jídlo ${Math.round(pop * .6)}.`, [['Rozumím']]); }
-    if (s === 0 && this.day > 3 && !this.trade && this.beds().length >= 3) { const n = Math.min(6, this.beds().length); this.say('Poutníci u brány', `Skupina lidí hledá nový domov. Je jich ${n} a mají s sebou trochu nářadí. Volné postele máš.`, [['Přijmout', () => { this.come(n); S.nastroje += 3; }], ['Poslat dál']]); }
+    if ((s === 0 || s === 2) && dd === 1 && this.rank && market) { this.trade = true; this.purse = Math.round(50 + pop * 1.5); this.say('Přijeli kupci', 'Na trhu složili zboží a zdrží se do příštího rána. Můžeš jim prodat přebytky, nebo koupit, co ti chybí.', [['Obchodovat', () => this.g.ui.camp.shop()], ['Teď ne']]); }
+    if (first && s === 1 && this.year > 1 && r() < .4) { this.mod = 'sucho'; this.say('Suché léto', 'Neprší už týdny a obilí roste pomalu. Sklizeň bude slabá. Šetři zásobami, nebo si do zimy opatři jiné jídlo.', [['Rozumím']]); }
+    if (first && s === 2) { const need = Math.round(pop * 3.4); if (this.year > 1 && r() < .4) { this.mod = 'mraz'; this.say('Přijde tuhá zima', `Staří pastevci čtou z letu ptáků krutou zimu. Na topení připrav dřevo: ${Math.round(need * 1.6)}.`, [['Rozumím']]); } else if (this.year === 1) this.say('Blíží se zima', `Za ${SD} dny přijde zima. Nic v ní neroste a každý dům topí. Až do jara počítej se spotřebou: dřevo ${need}, jídlo ${Math.round(pop * 3.2)}. Do zimy má pole čas ještě na jednu sklizeň.`, [['Rozumím']]); }
+    if (s === 2 && dd === 2 && this.rank) this.levy(); else if (!this.req && this.day >= this.nreq && s !== 3) this.offer();
+    if (s === 0 && dd === 2 && this.day > 8 && this.beds().length >= 3 && this.rep >= 25) { const n = Math.min(5, this.beds().length); this.say('Poutníci u brány', `Skupina lidí hledá nový domov. Je jich ${n} a mají s sebou trochu nářadí. Volné postele máš.`, [['Přijmout', () => { this.come(n); S.nastroje += 2; }], ['Poslat dál']]); }
     // z úplného dna se dá vždycky odrazit: nejvýš jednou za rok pomůže král
-    const poor = S.drevo < 8 && !this.n('drevorubec'), starve = S.obili + S.chleb + S.maso + S.mouka < 4 && this.fed < .5;
-    if ((poor || starve) && this.day - this.aid >= 4) { this.aid = this.day; if (starve) S.obili += 26; if (poor) S.drevo += 26; this.happy = Math.max(this.happy, 34); this.say('Pomoc od krále', `Král slyšel, že je zle, a poslal vůz: ${[starve && 'obilí 26', poor && 'dřevo 26'].filter(Boolean).join(', ')}. Další pomoc přijde nejdřív za rok. ${starve ? 'Obilí stačí i na osetí nového pole.' : 'Nejdřív postav dřevorubce.'}`, [['Děkujeme']]); }
-    this.g.ui.hint(news.join(' ')); this.g.dirtySave = true;
+    const poor = S.drevo < 9 && !this.g.blds.some(b => b.id === 'drevorubec' && this.done(b) && this.g.sim.tree(b, REACH.drevorubec)), starve = S.obili + S.chleb + S.maso + S.mouka < 4;
+    if ((poor || starve) && this.day - this.aid >= SD * 4) { this.aid = this.day; if (starve) S.obili += 30; if (poor) S.drevo += 26; this.fame(-6); this.mood(4); this.say('Pomoc od krále', `Král slyšel, že je zle, a poslal vůz: ${[starve && 'obilí 30', poor && 'dřevo 26'].filter(Boolean).join(', ')}. Další pomoc přijde nejdřív za rok a tvoje pověst utrpěla. ${starve ? 'Obilí stačí i na osetí nového pole.' : 'Postav dřevorubce blízko lesa a vedle něj hájovnu.'}`, [['Děkujeme']]); }
+    this.g.people.sync(this.g.blds); this.g.ui.hint(news.join(' ')); this.g.dirtySave = true;
   }
-  give() { const q = this.req, S = this.g.sim.res; if (!q || S[q.k] < q.n) return; S[q.k] -= q.n; S.grose += q.pay; this.happy = Math.min(100, this.happy + 6); this.req = null; this.g.ui.hint(`Král děkuje. Groše: +${q.pay}`); }
-  swap(k, n) { const S = this.g.sim.res, p = PRICE[k]; if (n > 0) { const m = Math.min(n, Math.floor(S.grose / (p * 2)), Math.floor(this.cap(k) - S[k])); if (m > 0) { S[k] += m; S.grose -= m * p * 2; } } else { const m = Math.min(-n, Math.floor(S[k])); S[k] -= m; S.grose += m * p; } }
+  /** král chce dodávku; hráč si vybere jednu ze dvou */
+  offer() {
+    const S = this.g.sim.res, r = this.r, B = { drevo: 20, obili: 14, kamen: 14, chleb: 14, pivo: 12, maso: 8, nastroje: 4 }, src = { drevo: 'drevorubec', obili: 'statek', kamen: 'kamenik', chleb: 'pekar', pivo: 'pivovar', maso: 'reznik', nastroje: 'kovar' }, L = Object.keys(B).filter(k => k === 'drevo' || this.n(src[k])); const pick = () => L.splice(Math.floor(r() * L.length), 1)[0], O = [pick(), pick()].filter(Boolean).map(k => { const n = Math.min(this.cap(k), Math.round(B[k] * (1 + this.rank * .9) * r.range(.85, 1.2))); return { k, n, pay: Math.round(n * PRICE[k] * 1.4), fame: 9 + this.rank * 2, until: this.day + 5 }; });
+    this.nreq = this.day + 3; this.say('Posel od krále', `Král potřebuje zásoby a dává ti na výběr. Na dodání máš 5 dní.\n\n${O.map(o => `${RES[o.k][0].toUpperCase() + RES[o.k].slice(1)} ${o.n}: odměna groše ${o.pay}, pověst +${o.fame}.`).join('\n\n')}\n\nKdyž slib nedodržíš, král se rozzlobí a bude chtít pokutu.`, [...O.map(o => [`Slíbit ${RES[o.k]}`, () => { this.req = o; this.reqs++; }]), ['Odmítnout (pověst −3)', () => this.fame(-3)]]);
+  }
+  /** nesplněný slib: pokuta, nebo velká ztráta pověsti */
+  fail() {
+    const q = this.req, S = this.g.sim.res, fine = Math.round(q.n * PRICE[q.k] * 1.2); this.req = null; this.nreq = this.day + 4; const can = S.grose >= fine, B = [['Král si to zapamatuje (pověst −16)', () => this.fame(-16)]]; if (can) B.unshift([`Zaplatit ${fine} grošů (pověst −6)`, () => { S.grose -= fine; this.fame(-6); }]);
+    this.say('Král se hněvá', `Slíbená dodávka nedorazila: ${RES[q.k]} ${q.n}. Král chce pokutu ${fine} grošů.${can ? '' : ' Tolik ale nemáš.'}`, B);
+  }
+  /** podzimní královská daň */
+  levy() {
+    const S = this.g.sim.res, n = Math.round(this.pop * (1 + this.rank * .8)), can = S.grose >= n, B = [['Nezaplatit (pověst −12)', () => this.fame(-12)]]; if (can) B.unshift([`Zaplatit ${n} grošů (pověst +2)`, () => { S.grose -= n; this.fame(2); }]);
+    this.say('Královská daň', `Každý podzim vybírá král daň podle počtu obyvatel. Letos chce groše: ${n}.${can ? '' : ` Máš jen ${Math.floor(S.grose)}.`}`, B);
+  }
+  give() { const q = this.req, S = this.g.sim.res; if (!q || S[q.k] < q.n) return; S[q.k] -= q.n; S.grose += q.pay; this.fame(q.fame ?? 9); this.mood(3); this.req = null; this.nreq = this.day + 3; this.g.ui.hint(`Král děkuje. Groše +${q.pay}, pověst +${q.fame ?? 9}.`); }
+  /** Obchod: B = {zboží: +koupit / −prodat}. Vrací, kolik grošů zbude tobě a kolik kupcům. */
+  deal(B) { let g = this.g.sim.res.grose, p = this.purse; for (const k in B) { const m = B[k] > 0 ? B[k] * PRICE[k] * 2 : B[k] * PRICE[k]; g -= m; p += m; } return { grose: g, purse: p }; }
+  canDeal(B, k, n) { const S = this.g.sim.res, N = { ...B, [k]: (B[k] || 0) + n }, d = this.deal(N), a = Math.floor(S[k]) + N[k]; return d.grose >= 0 && d.purse >= 0 && a >= 0 && (N[k] <= 0 || a <= this.cap(k)); }
+  settleDeal(B) { const S = this.g.sim.res, d = this.deal(B); if (d.grose < 0 || d.purse < 0) return false; for (const k in B) S[k] = Math.max(0, S[k] + B[k]); S.grose = d.grose; this.purse = d.purse; this.g.dirtySave = true; return true; }
   // ------------------------------------------------ požár
-  ignite(b) { const L = this.g.blds.filter(q => this.done(q) && (q.def.home || q.def.jobs) && !['tabor', 'vez', 'brana', 'kamenik', 'dobytek', 'kostel', 'tvrz', 'palac'].includes(q.id)); b ||= L[Math.floor(this.r() * L.length)]; if (!b) return; b.fire = .22; b.peak = .22; this.g.setOpen0(b); const near = this.g.people.list.filter(p => !p.bye && !p.arr).sort((a, c) => Math.hypot(a.x - b.x, a.z - b.z) - Math.hypot(c.x - b.x, c.z - b.z)).slice(0, 10); for (const p of near) { p.ff = b; p.st = 'idle'; p.path = null; p.after = null; p.load = 0; p.t = 0; } this.g.instances(); this.g.ui.hint(`Hoří! ${b.def.n}. Lidé běží s vědry.`, 1); this.hot = b; }
+  ignite(b) { const L = this.g.blds.filter(q => this.done(q) && (q.def.home || q.def.jobs) && !['tabor', 'vez', 'pvez', 'brana', 'kamenik', 'dobytek', 'kostel', 'tvrz', 'palac'].includes(q.id)); b ||= L[Math.floor(this.r() * L.length)]; if (!b) return; b.fire = .22; b.peak = .22; this.g.setOpen0(b); const near = this.g.people.list.filter(p => !p.bye && !p.arr).sort((a, c) => Math.hypot(a.x - b.x, a.z - b.z) - Math.hypot(c.x - b.x, c.z - b.z)).slice(0, 10); for (const p of near) { p.ff = b; p.st = 'idle'; p.path = null; p.after = null; p.load = 0; p.t = 0; } this.g.instances(); this.g.ui.hint(`Hoří! ${b.def.n}. Lidé běží s vědry.`, 1); this.hot = b; }
   wet(b) { return this.g.blds.some(q => (q.id === 'studna' || q.id === 'kasna') && this.done(q) && Math.hypot(q.x - b.x, q.z - b.z) < 65); }
   douse(b) { if (b.fire) b.fire -= this.wet(b) ? .055 : .018; }
-  burn(dt) { for (const b of this.g.blds) if (b.fire) { b.fire += dt * .0085; b.peak = Math.max(b.peak, b.fire); if (b.fire <= 0 || b.fire >= 1) { const lost = b.fire >= 1; b.fire = 0; this.hot = null; if (lost || b.peak > .6) { b.pr = lost ? .2 : .7; b.burnt = 1; b.idle = 0; } this.g.changed(); this.g.ui.hint(lost ? `${b.def.n}: vyhořelo do základů. Lidé ji opraví, materiál najdou v troskách.` : b.burnt ? `Uhašeno. ${b.def.n} potřebuje opravit.` : 'Uhašeno včas, škoda je malá.', lost); } } }
+  burn(dt) {
+    for (const b of this.g.blds) if (b.fire) {
+      b.fire += dt * .0085; b.peak = Math.max(b.peak, b.fire); if (b.fire > 0 && b.fire < 1) continue; const lost = b.fire >= 1; b.fire = 0; this.hot = null;
+      // škoda podle toho, jak moc se oheň rozhořel; materiál na opravu se vezme ze skladu
+      const k = lost ? .7 : clamp(b.peak * .75, .12, .6), c = cost(b.id, b), o = {}; for (const q of ['drevo', 'kamen']) if (c[q]) o[q] = Math.max(1, Math.round(c[q] * k * (q === 'kamen' && !lost ? .5 : 1))); if (!Object.keys(o).length) o.drevo = 2; b.owe = o; b.pr = lost ? .15 : clamp(1 - k, .7, .9); b.burnt = 1; b.idle = 0; this.g.changed();
+      const t = this.bill(o); this.say(lost ? 'Dům lehl popelem' : 'Oheň je uhašený', `${b.def.n}: ${lost ? 'zbyly jen základy.' : k < .3 ? 'škoda je malá.' : 'škoda je velká.'} Na opravu je potřeba ${t}.\n\nMateriál se vezme ze zásob, jakmile tam bude, a lidé se pustí do opravy.${b.def.jobs ? ' Do té doby se tu nepracuje.' : ''}`, [['Opravit']]);
+    }
+  }
+  bill(o) { return Object.entries(o).map(([k, v]) => `${RES[k]} ${v}`).join(', '); }
   // ------------------------------------------------ rady a okna
+  /** Co hráč potřebuje vědět o místě, kam chce stavět. */
+  spotInfo(b) {
+    const g = this.g, d = (q, r) => Math.hypot(q.x - b.x, q.z - b.z) <= r, has = id => g.blds.some(q => q.id === id && this.done(q) && d(q, REACH[id])); if (b.def.field) { const f = fieldSoil(b); return `Půda: ${soilName(f)}, sklizeň bude ${Math.round(lerp(.4, 1.6, f) * 100)} %.${g.blds.some(q => q.id === 'statek' && d(q, REACH.statek)) ? '' : ' Statek je moc daleko.'}`; }
+    if (b.id === 'drevorubec' || b.id === 'hajovna') { let n = 0; for (const t of g.forest.trees) if (t.sp !== 3 && t.g >= .9 && d(t, REACH.drevorubec)) n++; return `Vzrostlých stromů v okruhu: ${n}.`; } if (b.id === 'kamenik') { const q = this.quarry(b); return q ? `Ložisko v okruhu, kamene v něm zbývá ${this.left(q)}.` : 'V okruhu není žádné ložisko. Skály v krajině mají bílý kruh.'; }
+    if (b.id === 'statek') return `Statek obslouží pole do ${REACH.statek} m. Zelená půda je nejlepší.`; if (b.def.home) return `Místo pro ${b.def.home}. V dosahu: ` + [['studna', 'studna', 0], ['kostel', 'kostel', 1], ['krcma', 'krčma', 1], ['trznice', 'tržnice', 2]].filter(q => this.rank >= q[2]).map(([k, t]) => `${t} ${has(k) || (k === 'studna' && has('kasna')) ? 'ano' : 'ne'}`).join(', ') + '.';
+    if (REACH[b.id]) { let n = 0, m = 0; for (const p of g.people.list) if (!p.bye && p.home) { m++; if (Math.hypot(p.home.x - b.x, p.home.z - b.z) <= REACH[b.id]) n++; } return `V okruhu bydlí lidí: ${n} z ${m}.`; } return null;
+  }
+  /** proč dílna stojí, podle poslední zprávy jejích lidí */
+  why(b) { const q = b.note; if (!q) return ''; if (q.startsWith('full:')) return `Sklad je plný (${RES[q.slice(5)]}). Postav další ${FOOD.has(q.slice(5)) ? 'sýpku' : 'sklad'}.`; if (q.startsWith('low:')) return q === 'low:zver' ? 'Chybí dobytek na porážku.' : `Čeká se na surovinu: ${RES[q.slice(4)]}.`; return { nobridge: 'Na pole se odtud nedá dojít. Postav most.', nofield: `V okruhu ${REACH.statek} m není pole.`, notree: `V okruhu ${REACH.drevorubec} m nejsou vzrostlé stromy. Postav hájovnu, nebo chatu přesuň.`, norock: `V okruhu ${REACH.kamenik} m není ložisko kamene. Přesuň huť blíž ke skalám.`, planted: 'Celý okruh je osázený.', winter: 'V zimě se nesází.' }[q] || ''; }
   advice() {
-    const S = this.g.sim.res, B = this.g.blds, has = id => B.some(b => b.id === id), n = this.pop; if (!this.phase) return 'Vyber místo pro tábor. Hodí se rovina blízko lesa.';
-    if (this.hot) return this.wet(this.hot) ? 'Hoří, ale studna je blízko.' : 'Hoří a studna je daleko! Příště ji postav blíž k domům.'; const site = B.find(b => !this.done(b) && b.idle > 40); if (S.drevo < 8 && !has('drevorubec')) return 'Dochází dřevo. Postav dřevorubce u lesa.'; if (this.days < .6) return has('statek') ? 'Jídla je málo. Přidej pole v dosahu statku.' : 'Jídla je málo. Postav statek a pole.';
-    if (!has('drevorubec')) return 'Začni dřevorubcem u lesa, dřevo bude potřeba na všechno.'; if (!has('studna')) return 'Lidé potřebují studnu.'; if (!has('statek')) return 'Postav statek a vedle něj pole.'; if (this.beds().length === 0) return this.happy > 45 ? 'Volné postele došly. Nové domy přilákají další lidi.' : 'Nejdřív zvedni spokojenost, pak přijdou další.'; if (site) return 'Stavba stojí, nikdo nemá volné ruce. Zastav provoz méně důležité dílny.';
-    if (this.rank && S.nastroje < 3 && !has('kovar')) return 'Nástroje skoro došly. Vyrobí je kovárna, nebo je koupíš od kupců na trhu.'; if (this.season === 2 && S.drevo < n * .34) return `Na zimu se hodí dřevo: ${Math.round(n * .34)}.`; const w = [...this.need].sort((a, b) => (a.v - 1) * a.w - (b.v - 1) * b.w)[0]; if (w && w.v < .7) return w.tip; const g = this.goalList().find(g => g[1] < g[2]); return g ? `K povýšení chybí: ${g[0].toLowerCase()} (${g[1]} z ${g[2]}).` : 'Město vzkvétá.';
+    const S = this.g.sim.res, B = this.g.blds, has = id => B.some(b => b.id === id), n = this.pop; if (!this.phase) return 'Vyber místo pro tábor. Hodí se rovina blízko lesa a ložiska kamene.';
+    if (this.hot) return this.wet(this.hot) ? 'Hoří, ale studna je blízko.' : 'Hoří a studna je daleko! Příště ji postav blíž k domům.'; const site = B.find(b => !this.done(b) && b.idle > 40), owe = B.find(b => b.owe); if (S.drevo < 8 && !has('drevorubec')) return 'Dochází dřevo. Postav dřevorubce u lesa.'; if (this.days < 1) return has('statek') ? 'Jídla je málo. Přidej pole v dosahu statku.' : 'Jídla je málo. Postav statek a pole.';
+    if (!has('drevorubec')) return 'Začni dřevorubcem u lesa, dřevo bude potřeba na všechno.'; if (!has('studna')) return 'Lidé potřebují studnu.'; if (!has('statek')) return 'Postav statek a vedle něj pole. Zapni si Úrodnost, ať vidíš dobrou půdu.'; if (owe) return `${owe.def.n} čeká na opravu. Chybí: ${this.bill(owe.owe)}.`; const st = B.find(b => ['full:', 'notre', 'noroc', 'nofie', 'nobri'].includes((b.note || '').slice(0, 5)) && this.done(b) && !b.off); if (st) return `${st.def.n}: ${this.why(st)}`;
+    if (this.season === 2 && S.drevo < n * 2.6) return `Na zimu se hodí dřevo: ${Math.round(n * 2.6)}.`; if (this.req && S[this.req.k] < this.req.n && this.req.until - this.day < 2) return `Král čeká na dodávku: ${RES[this.req.k]} ${this.req.n}.`; if (this.beds().length === 0) return this.happy > 50 ? 'Volné postele došly. Nové domy přilákají další lidi.' : 'Nejdřív zvedni spokojenost, pak přijdou další.'; if (site) return 'Stavba stojí, nikdo nemá volné ruce. Zastav provoz méně důležité dílny.'; if (S.nastroje < 2) return has('kovar') ? 'Nástroje docházejí a práce se zpomalí. Kovář potřebuje dřevo.' : this.rank ? 'Nástroje docházejí a práce se zpomalí. Postav kovárnu, nebo je kup od kupců.' : 'Nástroje docházejí a práce se zpomalí. Kovárna se odemkne, až bude z osady ves.';
+    const w = [...this.need].sort((a, b) => (a.v - 1) * a.w - (b.v - 1) * b.w)[0]; if (w && w.v < .6) return `${w.name}: ${w.tip}`; const g = this.goalList().find(g => g[1] < g[2]); return g ? g[0] === 'Pověst u krále' ? 'K povýšení chybí pověst. Plň královy žádosti.' : `K povýšení chybí: ${g[0].toLowerCase()} (${g[1]} z ${g[2]}).` : 'Město vzkvétá.';
   }
   say(title, text, btns) { this.q.push({ title, text, btns }); this.next(); }
   next() { if (this.dialog || !this.q.length) return; this.dialog = this.q.shift(); this.g.ui.camp.event(this.dialog, i => { const f = this.dialog.btns[i]?.[1]; this.dialog = null; f?.(); this.g.dirtySave = true; if (!this.g.ui.camp.busy) this.next(); }); }
 }
+/** průměrná úrodnost pod polem */
+export function fieldSoil(f) { const c = Math.cos(f.ry), s = Math.sin(f.ry); let q = 0; for (const [u, v] of [[0, 0], [-6, -4], [6, -4], [6, 4], [-6, 4]]) q += fertility(f.x + u * c + v * s, f.z - u * s + v * c); return q / 5; }

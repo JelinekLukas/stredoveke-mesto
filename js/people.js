@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Geo } from './kit.js';
 import { kitMaterial, depthMat } from './mats.js';
-import { rng, TAU, lerp, clamp } from './util.js';
+import { rng, TAU, lerp, clamp, sstep } from './util.js';
 import * as F from './props.js';
 import { body as shapeOf } from './buildings3.js';
 
@@ -11,7 +11,7 @@ const PARS = `attribute vec2 limb; attribute vec4 iLeg,iArm,iA,iB; attribute vec
 vec3 rx(vec3 p,float py,float pz,float a){ float c=cos(a),s=sin(a); p.y-=py; p.z-=pz; return vec3(p.x,c*p.y-s*p.z+py,s*p.y+c*p.z+pz); }
 vec3 lb(vec3 p,float k){ float l=limb.x; int L=int(l+.5); vec3 q=p; float o=1.-k;
  if(L==3) q=rx(q,.48*k,0.,iLeg.z); if(L==4) q=rx(q,.48*k,0.,iLeg.w); if(L==1||L==3) q=rx(q,.92*k,0.,iLeg.x); if(L==2||L==4) q=rx(q,.92*k,0.,iLeg.y);
- if(L==7||L==15) q=rx(q,1.12*k,0.,-iArm.z); if(L==8||((L>=11&&L<=14)||L==19)) q=rx(q,1.12*k,0.,-iArm.w); if(L==5||L==7||L==15) q=rx(q,1.40*k,0.,-iArm.x); if(L==6||L==8||((L>=11&&L<=14)||L==19)) q=rx(q,1.40*k,0.,-iArm.y);
+ if(L==7||L==15) q=rx(q,1.12*k,0.,-iArm.z); if(L==8||((L>=11&&L<=14)||(L>=19&&L<=20))) q=rx(q,1.12*k,0.,-iArm.w); if(L==5||L==7||L==15) q=rx(q,1.40*k,0.,-iArm.x); if(L==6||L==8||((L>=11&&L<=14)||(L>=19&&L<=20))) q=rx(q,1.40*k,0.,-iArm.y);
  if(L==9) q=rx(q,1.48*k,0.,iB.w); if(L==0||L>=5) q=rx(q,.92*k,0.,iA.w); return q; }`;
 const VIS = `float ll=limb.x; float vis=1.; if(ll>9.5) vis=step(abs(ll-iC.x),.5)+step(abs(ll-iC.y),.5); if(limb.y>3.5) vis=step(abs(limb.y-4.-iC.z),.5);`;
 const LIMBS = { pars: PARS, normal: 'objectNormal=lb(objectNormal,0.);', begin: `${VIS} vC=(limb.y>.5&&limb.y<1.5)?tint*2.*iA.rgb:(limb.y>1.5&&limb.y<2.5)?tint*2.*iB.rgb:tint*2.; transformed=lb(transformed,1.)*min(vis,1.);` };
@@ -40,6 +40,7 @@ function body(fem) {
   L(10, 0, () => g.at(.12, 1.5, -.16, 0, () => { g.push(-.02, 0, 0, 0, 1.2); F.sack(g, 0, -.3, 0, .95); g.pop(); })); L(16, 0, () => g.log(0, 1.52, -.05, 1.9, .11, Math.PI / 2 + .1)); L(17, 0, () => g.at(0, .88, .34, 0, () => F.basket(g, 0, 0, 0, 'bread', .95)));
   L(18, 0, () => { g.blob(0, 1.03, .33, .17, .14, .13, 'rock', 1.35, 9); g.blob(.09, 1.13, .3, .1, .08, .09, 'rock', 1.2, 7); });
   const hx = fem ? .205 : .235; L(19, 0, () => { g.beam([hx, .84, -.3], [hx, .84, .5], .032, .032, 'timber'); g.beam([hx, .97, .4], [hx, .85, .47], .05, .045, 'iron', 1.6); g.beam([hx, .85, .47], [hx, .7, .42], .05, .045, 'iron', 1.6); g.at(hx, .7, .42, 0, () => g.lathe([[.026, 0], [0, .1]], 4, 'iron', 1.8), Math.PI - .3); }); L(11, 0, () => { g.beam([hx, .84, -.08], [hx, .84, .3], .028, .028, 'timber'); g.box(hx, .78, .3, .07, .12, .06, 'iron', 1.5, { skip: '-' }); }); L(12, 0, () => { g.beam([hx, .84, -.25], [hx, .84, .48], .03, .03, 'timber'); g.box(hx, .74, .43, .03, .16, .12, 'iron', 1.7, { skip: '-' }); }); L(13, 0, () => { g.beam([hx, 0, .02], [hx, 2.15, .02], .03, .03, 'timber', 1.1); g.at(hx, 2.13, .02, 0, () => g.lathe([[.02, 0], [.05, .1], [0, .36]], 4, 'iron', 1.8)); }); L(14, 0, () => { g.beam([hx, .84, -.7], [hx, .84, .85], .028, .028, 'timber', 1.1); g.box(hx, .82, .95, .2, .03, .25, 'iron', 1.1, { skip: '-' }); }); L(15, 0, () => F.bucket(g, -hx, .5, .02));
+  L(20, 0, () => { const a = .26, P = (l, n = 0, x = 0) => [hx + x, .84 - Math.cos(a) * l - Math.sin(a) * n, Math.sin(a) * l - Math.cos(a) * n]; g.beam(P(-.38), P(1.16), .03, .03, 'timber', 1.15); g.beam(P(1.1, -.03), P(1.1, .06), .055, .055, 'iron', 1.3); for (const x of [-.05, 0, .05]) g.beam(P(1.1, .03, x), P(1.06, .24, x * 1.35), .062, .02, 'iron', 1.7); }); // motyčka
   const geo = g.build(); geo.setAttribute('limb', new THREE.BufferAttribute(new Uint8Array(tag), 2)); return geo;
 }
 const HP_ = Math.PI / 2, CAP = 700;
@@ -50,10 +51,10 @@ class Crowd {
 const COL = ['#7d2f2a', '#3d5a73', '#6a6a34', '#8a6a2e', '#5b3a55', '#4d6655', '#94705a', '#7a4a2e', '#54606a', '#a08a5c'].map(c => new THREE.Color(c)), PANTS = ['#5a4a3c', '#4a4436', '#6b5a42', '#3f4650'].map(c => new THREE.Color(c));
 const MALE = ['Václav', 'Jan', 'Matěj', 'Ondřej', 'Prokop', 'Bořek', 'Zdeněk', 'Vojtěch', 'Havel', 'Mikuláš', 'Šimon', 'Jíra', 'Beneš', 'Kuneš', 'Racek', 'Vok'], FEM = ['Anežka', 'Kateřina', 'Dorota', 'Markéta', 'Ludmila', 'Zdislava', 'Johanka', 'Bětka', 'Apolena', 'Eliška', 'Kunhuta', 'Magdaléna', 'Barbora', 'Přibyslava'];
 /** oblečení podle práce: [sada, barva haleny, barva spodku] */
-const LOOK = { statek: [8, '#b59a62', '#6b5a42'], dobytek: [8, '#8a6a4a', '#5a4a3c'], drevorubec: [12, '#7a4a2e', '#4a4436'], hajovna: [12, '#5d6b3a', '#4a4436'], kamenik: [11, '#8b8578', '#4f4a44'], kovar: [11, '#5a4a40', '#3b3430'], zbrojir: [11, '#54606a', '#3b3430'], reznik: [11, '#8f3a30', '#4a4436'], mlyn: [10, '#d8cfba', '#b8ab92'], pekar: [10, '#cbb894', '#6b5a42'], pivovar: [10, '#8a6a2e', '#5a4a3c'], krcma: [10, '#6d4a5a', '#4a4436'], kostel: [9, '#2b2522', '#2b2522'], radnice: [13, '#3a3f5e', '#3a3f5e'], sypka: [2, '#7a6a4a', '#5a4a3c'], sklad: [2, '#6a5a44', '#4a4436'], staje: [2, '#6a5a3a', '#4a3a2c'], lazne: [6, '#c9c2ae', '#a89f88'] };
+const LOOK = { statek: [8, '#b59a62', '#6b5a42'], dobytek: [8, '#8a6a4a', '#5a4a3c'], drevorubec: [12, '#7a4a2e', '#4a4436'], hajovna: [12, '#5d6b3a', '#4a4436'], kamenik: [11, '#8b8578', '#4f4a44'], kovar: [11, '#5a4a40', '#3b3430'], zbrojir: [11, '#54606a', '#3b3430'], reznik: [11, '#8f3a30', '#4a4436'], mlyn: [10, '#d8cfba', '#b8ab92'], pekar: [10, '#cbb894', '#6b5a42'], pivovar: [10, '#8a6a2e', '#5a4a3c'], krcma: [10, '#6d4a5a', '#4a4436'], kostel: [9, '#2b2522', '#2b2522'], kostelik: [9, '#2b2522', '#2b2522'], radnice: [13, '#3a3f5e', '#3a3f5e'], sypka: [2, '#7a6a4a', '#5a4a3c'], sklad: [2, '#6a5a44', '#4a4436'], staje: [2, '#6a5a3a', '#4a3a2c'], lazne: [6, '#c9c2ae', '#a89f88'] };
 for (const k in LOOK) LOOK[k] = [LOOK[k][0], new THREE.Color(LOOK[k][1]), new THREE.Color(LOOK[k][2])];
 const ARMS = new Set(['vez', 'pvez', 'brana', 'kasarny', 'tvrz', 'palac']);
-const TOOL = { hammer: 11, chop: 12, saw: 0, guard: 13, fork: 14, feed: 15, garden: 14, reap: 14 }, LOAD = { sack: 10, log: 16, basket: 17, stone: 18 }, GOOD = { drevo: 16, kamen: 18 };
+const TOOL = { hammer: 11, chop: 12, saw: 0, guard: 13, fork: 14, feed: 15, garden: 20, reap: 20 }, LOAD = { sack: 10, log: 16, basket: 17, stone: 18 }, GOOD = { drevo: 16, kamen: 18 };
 
 export { LOAD };
 export class People {
@@ -88,6 +89,7 @@ export class People {
   shift(blds) { for (const p of this.list) { if (p.in) { const d = p.in.y - (p.in.py ?? p.in.y); if (d) { p.y += d; if (p.dst?.b === p.in) p.dst.y += d; } } else p.y = this.w.W(p.x, p.z); } for (const b of blds) b.py = b.y; }
   /** místo ve stavbě převedené do světa */
   spot(b, f, n = 0) { const l = b.proto.spots.filter(f || (() => 1)); if (!l.length) return null; const s = l[n % l.length], c = Math.cos(b.ry), q = Math.sin(b.ry); return { ...s, x: b.x + s.x * c + s.z * q, z: b.z - s.x * q + s.z * c, y: b.y + s.y, ry: b.ry + s.ry, b }; }
+  exit(b) { const [x, z] = this.door(b, 1); return { x, z }; }
   door(b, out) { const d = b.proto.door; if (!d) return [b.x + Math.sin(b.ry) * (b.def.d / 2 + 1), b.z + Math.cos(b.ry) * (b.def.d / 2 + 1)]; const x = d[out ? 2 : 0], z = d[out ? 3 : 1], c = Math.cos(b.ry), s = Math.sin(b.ry); return [b.x + x * c + z * s, b.z - x * s + z * c]; }
   /** Vyrazí na místo: domem ke dveřím, po cestě a zase dovnitř. */
   go(p, dst, then) {
@@ -95,12 +97,12 @@ export class People {
     const b = dst.b; let ex = dst.x, ez = dst.z; if (b) [ex, ez] = this.door(b, 1); const path = this.nav.path(sx, sz, ex, ez); if (!path) return null; const ox = ((p.id * 7) % 11 - 5) * .11, oz = ((p.id * 5) % 9 - 4) * .13; path.forEach((q, i) => { const e = i > 1 && i < path.length - 2 ? 1 : 0; let X = q[0] + ox * e, Z = q[1] + oz * e; const g = this.w.bridges.length && this.w.bridge(X, Z, .8); if (g) { const dx = X - g.x, dz = Z - g.z, u = dx * g.c - dz * g.s, v = clamp(dx * g.s + dz * g.c, -g.hw + .25, g.hw - .25); X = g.x + u * g.c + v * g.s; Z = g.z - u * g.s + v * g.c; } pts.push([X, Z, null]); }); if (b) { const i = this.door(b, 0); pts.push([i[0], i[1], b], [dst.x, dst.z, b]); } p.path = pts; p.pi = 0; p.dst = dst; p.then = then; p.st = 'walk'; p.pose = 'walk'; p.y = p.in ? p.y : this.w.W(p.x, p.z); return true;
   }
   update(dt, hour, simDt) {
-    this.budget = 3; const night = hour > 21.2 || hour < 5.4; let n = [0, 0]; for (const p of this.list) {
-      if (p.st === 'walk') this.walk(p, simDt); else { p.t -= simDt; if (p.t <= 0) { const f = p.after; if (f) { p.after = null; p.t = .06; f(); } else this.think(p, hour, night); } } this.draw(p, dt, n);
+    this.budget = simDt > .2 ? 7 : 3; const n_ = Math.max(1, Math.ceil(simDt / .3)), dt_ = simDt / n_; const night = hour > 21.2 || hour < 5.4; let n = [0, 0]; for (const p of this.list) {
+      for (let i = 0; i < n_; i++) if (p.st === 'walk') this.walk(p, dt_); else { p.t -= dt_; if (p.t <= 0) { const f = p.after; if (f) { p.after = null; p.t = .06; f(); } else this.think(p, hour, night); } } this.draw(p, dt, n);
     } this.c.forEach((c, i) => c.flush(n[i]));
   }
   walk(p, dt) {
-    let s = (p.load ? 1.15 : 1.45) * p.k * (p.in ? 1 : 1 + this.w.fast(p.x, p.z)) * dt; while (s > 0 && p.pi < p.path.length) { const [x, z, b] = p.path[p.pi], d = Math.hypot(x - p.x, z - p.z); if (d < .05 || d <= s) { p.x = x; p.z = z; p.pi++; p.in = b; s -= d; } else { p.x += (x - p.x) / d * s; p.z += (z - p.z) / d * s; const a = Math.atan2(x - p.x, z - p.z); let e = ((a - p.a + Math.PI) % TAU + TAU) % TAU - Math.PI; p.a += e * Math.min(1, dt * 9); s = 0; } }
+    const v = p.in ? 1 : this.nav.pace(p.x, p.z); p.v = v; let s = (p.load ? 1.3 : 1.6) * p.k * v * dt; while (s > 0 && p.pi < p.path.length) { const [x, z, b] = p.path[p.pi], d = Math.hypot(x - p.x, z - p.z); if (d < .05 || d <= s) { p.x = x; p.z = z; p.pi++; p.in = b; s -= d; } else { p.x += (x - p.x) / d * s; p.z += (z - p.z) / d * s; const a = Math.atan2(x - p.x, z - p.z); let e = ((a - p.a + Math.PI) % TAU + TAU) % TAU - Math.PI; p.a += e * Math.min(1, dt * 9); s = 0; } }
     const g = p.in ? (p.in.proto.def.home || p.in.def.jobs ? p.in.y + (Math.abs(p.in.y + .22 - this.w.H(p.x, p.z)) < 1.5 && this.inside(p.in, p.x, p.z) ? .24 : 0) : p.in.y) : this.w.W(p.x, p.z); p.y += (g - p.y) * Math.min(1, dt * 8); if (p.pi >= p.path.length) { p.path = null; const d = p.dst; p.a = d.ry ?? p.a; if (d.b) p.y = d.y; p.st = 'idle'; p.pose = d.pose || 'stand'; p.t = 4; const f = p.then; p.then = null; f?.(); }
   }
   inside(b, x, z) { const c = Math.cos(b.ry), s = Math.sin(b.ry), dx = x - b.x, dz = z - b.z, lx = dx * c - dz * s, lz = dx * s + dz * c; return b.proto.solid[0] && Math.abs(lx - b.proto.solid[0][0]) < b.proto.solid[0][2] / 2 && Math.abs(lz - b.proto.solid[0][1]) < b.proto.solid[0][3] / 2; }
@@ -145,7 +147,7 @@ export class People {
     switch (J.id) {
       case 'statek': { const f = !full('obili') && this.sim.ripe(J); if (f) { const [x, z] = f.pt(R); to({ x, z, ry: R() * 6, pose: 'reap' }, () => { p.t = 9 * m; p.after = () => { C.wear(.02); if (this.sim.harvest(f.b)) take('obili', +(this.sim.crop * C.soil(f.b)).toFixed(1), LOAD.sack); }; }); return true; } const fs = this.sim.fieldsOf(J); C.note(J, full('obili') ? 'full:obili' : !fs.length ? 'nofield' : fs.some(f => C.link(J, f.b)) ? '' : 'nobridge'); if (fs.length && R() < .6) { const [x, z] = R.pick(fs).pt(R); to({ x, z, ry: R() * 6, pose: 'garden' }, () => wait(10, 18)); } else yard(); return true; }
       case 'drevorubec': { const t = !full('drevo') && this.sim.tree(J, C.reach.drevorubec); C.note(J, full('drevo') ? 'full:drevo' : t ? '' : 'notree'); if (!t) { yard(); return true; } t.res = this.sim.time + .1; const a = Math.atan2(p.x - t.x, p.z - t.z); to({ x: t.x + Math.sin(a), z: t.z + Math.cos(a), ry: a + Math.PI, pose: 'chop' }, () => { p.t = 13 * m; p.after = () => { C.wear(.05); this.sim.fell(t); take('drevo', this.sim.timber, LOAD.log); }; }); return true; }
-      case 'hajovna': { const q = C.plantSpot(J, R); C.note(J, C.season === 3 ? 'winter' : q ? '' : 'planted'); if (!q || C.season === 3) { yard(); return true; } to({ ...q, ry: R() * 6, pose: 'garden' }, () => { p.t = 17 * m; p.after = () => { C.plant(q, R); p.tool = 0; }; }); return true; }
+      case 'hajovna': { const q = C.plantSpot(J, R); C.note(J, C.season === 3 ? 'winter' : q ? '' : 'planted'); if (!q || C.season === 3) { yard(); return true; } to({ ...q, ry: R() * 6, pose: 'garden' }, () => { p.t = 17 * m; p.after = () => { C.plant(q, R); p.tool = 0; }; }, 14); return true; }
       case 'kamenik': { const d = !full('kamen') && C.quarry(J); C.note(J, full('kamen') ? 'full:kamen' : d ? '' : 'norock'); if (!d) { yard(); return true; } const a = Math.atan2(p.x - d.x, p.z - d.z) + R.range(-.9, .9), q = 5.1; to({ x: d.x + Math.sin(a) * q, z: d.z + Math.cos(a) * q, ry: a + Math.PI, pose: 'chop' }, () => { p.tool = 19; p.t = 18 * m; p.after = () => { C.wear(.06); const n = C.mine(d, this.sim.stone); if (n) take('kamen', n, LOAD.stone); }; }, 19); return true; }
       case 'mlyn': craft('obili', 8, 'mouka', 8, 'knead', 11, 10); return true;
       case 'pekar': if (p.slot % 2) return false; craft('mouka', 8, 'chleb', 8 * this.sim.bake, 'oven', 14); return true;
@@ -166,15 +168,16 @@ export class People {
     return false;
   }
   draw(p, dt, n) {
-    if (p.st !== 'walk' && p.t <= .05 && p.after) { const f = p.after; p.after = null; p.t = .06; f(); } const c = this.c[p.fem], i = n[p.fem]; if (i >= CAP || (p.in?.open === 0 && p.st !== 'walk' && p.dst?.f && p.dst.b === p.in)) return; n[p.fem]++; const o = this.o, sp = this.sim.speed > 0 ? 1 : 0; p.ph += dt * sp * (p.pose === 'walk' ? 6.6 * Math.min(2, .6 + this.sim.speed * .4) : 1); const s = Math.sin(p.ph), k = p.ph; let L = [0, 0, 0, 0], A = [0, 0, .25, .25], lean = 0, head = Math.sin(k * .7 + p.id) * .06, dy = 0;
+    if (p.st !== 'walk' && p.t <= .05 && p.after) { const f = p.after; p.after = null; p.t = .06; f(); } const c = this.c[p.fem], i = n[p.fem]; if (i >= CAP || (p.in?.open === 0 && p.st !== 'walk' && p.dst?.f && p.dst.b === p.in)) return; n[p.fem]++; const o = this.o, sp = this.sim.speed > 0 ? 1 : 0; p.ph += dt * sp * (p.pose === 'walk' ? 6.6 * Math.min(2, .6 + this.sim.speed * .4) * Math.sqrt(p.v || 1) : 1); const s = Math.sin(p.ph), k = p.ph; let L = [0, 0, 0, 0], A = [0, 0, .25, .25], lean = 0, head = Math.sin(k * .7 + p.id) * .06, dy = 0;
     switch (p.pose) {
-      case 'walk': { const m = p.job && (p.job.id === 'kostel' || p.job.id === 'radnice') ? .2 : p.fem ? .38 : .52; L = [s * m, -s * m, Math.max(0, -Math.cos(p.ph)) * .8 * m * 1.6, Math.max(0, Math.cos(p.ph)) * .8 * m * 1.6]; A = [s * .45, -s * .45, .35, .35]; dy = Math.abs(Math.cos(p.ph)) * .025; lean = .04; break; }
+      case 'walk': { const m = p.job && ['kostel', 'kostelik', 'radnice'].includes(p.job.id) ? .2 : p.fem ? .38 : .52; L = [s * m, -s * m, Math.max(0, -Math.cos(p.ph)) * .8 * m * 1.6, Math.max(0, Math.cos(p.ph)) * .8 * m * 1.6]; A = [s * .45, -s * .45, .35, .35]; dy = Math.abs(Math.cos(p.ph)) * .025; lean = .04; break; }
       case 'sit': L = [-1.5, -1.5, 1.5, 1.5]; A = [.5, .5 + Math.max(0, Math.sin(k * .6)) * .5, .9, .9 + Math.max(0, Math.sin(k * .6)) * .9]; dy = -.44; break;
       case 'sleep': break; case 'knead': A = [.75 + s * .16, .75 - s * .16, .7 - s * .2, .7 + s * .2]; lean = .3 + Math.sin(k * 2) * .05; head = .3; break;
       case 'hammer': { const t = (k * 1.1) % 1, u = t < .6 ? t / .6 : 1 - (t - .6) / .4; A = [.6, .55 + u * 1.6, .8, .5 + u * .7]; lean = .22; head = .3; break; } case 'chop': { const t = (k * .6) % 1, u = t < .65 ? t / .65 : Math.max(0, 1 - (t - .65) / .14); A = [.5 + u * 2, .5 + u * 2, .5, .5]; lean = .35 - u * .4; L = [-.15, .2, .1, .05]; break; }
       case 'saw': A = [.7 + Math.sin(k * 4) * .35, .7 + Math.sin(k * 4) * .35, .5, .5]; lean = .35; head = .25; break; case 'oven': A = [.9 + s * .12, .9 + s * .12, .4, .4]; lean = .2; break; case 'sell': A = [.3, .55 + Math.max(0, s) * .5, .5, .9]; break; case 'talk': A = [.2, .35 + Math.max(0, Math.sin(k * 1.3)) * .7, .35, .9]; head = Math.sin(k * .9) * .12; break;
       case 'guard': A = [.05, .35, .15, .9]; break; case 'fork': case 'reap': { const t = Math.sin(k * 2.2); A = [.9 + t * .3, .7 + t * .3, .4, .7]; lean = .32; head = .2; break; } case 'garden': A = [.95 + Math.sin(k * 2) * .22, .75 + Math.sin(k * 2) * .22, .35, .5]; lean = .38; head = .25; break; case 'feed': A = [.35, .5 + Math.max(0, s) * .5, .9, .4]; break;
     }
+    if (p.tool === 20 && (p.pose === 'reap' || p.pose === 'garden')) { const t = (k * (p.pose === 'reap' ? .75 : .5)) % 1, u = t < .6 ? sstep(0, .6, t) : Math.max(0, 1 - (t - .6) / .13); A = [.62 + u * .85, .55 + u * .85, .5 + u * .2, .35 + u * .3]; lean = .4 - u * .26; head = .3 - u * .15; L = [-.2, .22, .08, .1]; } // kopne motyčkou a zase ji zvedne
     const ld = p.load; if (ld === LOAD.sack || ld === LOAD.log) { A[0] = 2.4; A[1] = 2.4; A[2] = A[3] = 1.1; lean = .16; } if (ld === LOAD.basket) { A = [.55, .55, .95, .95]; } if (ld === LOAD.stone) { A = [.35, .35, 1.25, 1.25]; lean = -.06; } if (p.pose === 'sleep') { o.position.set(p.x, p.y + .14, p.z); o.rotation.set(-Math.PI / 2, 0, 0); o.rotation.order = 'YXZ'; o.rotation.y = p.a + Math.PI; const q = .85; o.position.x += Math.sin(p.a) * q; o.position.z += Math.cos(p.a) * q; } else { o.rotation.order = 'YXZ'; o.position.set(p.x, p.y + dy * p.k, p.z); o.rotation.set(0, p.a, 0); } o.scale.setScalar(p.k); o.updateMatrix(); c.m.setMatrixAt(i, o.matrix);
     const g = c.a, w = p.job && LOOK[p.job.id], h = p.job && ARMS.has(p.job.id) ? 3 : w ? w[0] : p.hat, ca = w && !((p.id * 7) % 5 === 0 && w[0] !== 9) ? w[1] : p.ca, cb = w ? w[2] : p.cb; g.iLeg.setXYZW(i, ...L); g.iArm.setXYZW(i, ...A); g.iA.setXYZW(i, ca.r, ca.g, ca.b, lean); g.iB.setXYZW(i, cb.r, cb.g, cb.b, head); g.iC.setXYZ(i, ld || 0, (ld || p.pose === 'walk' && p.tool !== 13 && p.tool !== 12 && p.tool !== 19) ? 0 : p.tool, h);
   }

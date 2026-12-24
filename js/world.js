@@ -7,6 +7,8 @@ export const HALF = 320, CELL = 2, NI = HALF * 2 / CELL, OUT = 80, N = NI + 1 + 
 const ax = new Float32Array(N);
 for (let i = 0; i < N; i++) { const k = i - OUT; if (k >= 0 && k <= NI) ax[i] = -HALF + k * CELL; else { const q = k < 0 ? -k : k - NI, d = 2 * q + .385 * q * q; ax[i] = k < 0 ? -HALF - d : HALF + d; } }
 export const EDGE = ax[N - 1];
+/** tempo chůze: tráva, polní cesta, dlažba */
+export const PACE = [.85, 1.275, 1.7];
 
 const cell = v => clamp(Math.round((v + HALF) / CELL), 0, NI) + OUT;
 export const riverX = z => 118 + 42 * Math.sin(z / 95 + .6) + 16 * Math.sin(z / 41) + (z < -HALF ? (z + HALF) * .12 : 0) + (z > HALF ? (z - HALF) * .2 : 0);
@@ -25,6 +27,8 @@ export function baseHeight(x, z) {
 
 /** úrodnost půdy 0–1: velké skvrny, u řeky lepší, na kopcích horší */
 export const fertility = (x, z) => clamp(.44 + 1.05 * fbm2(x / 95 + 31.7, z / 95 - 12.3, 3) + .22 * sstep(75, 22, Math.abs(x - riverX(z))) - .5 * sstep(7, 17, baseHeight(x, z)));
+/** dál než tohle už stavba s terénem nic nedělá */
+const SKIRT = 13, padR = p => p.r.reduce((m, [x, z, w, d]) => Math.max(m, Math.hypot(Math.abs(x) + w / 2, Math.abs(z) + d / 2)), 0) + SKIRT;
 export class World {
   constructor(scene) {
     this.raw = new Float32Array(N * N); this.base = new Float32Array(N * N); this.h = new Float32Array(N * N); this.pads = new Map();
@@ -60,34 +64,38 @@ export class World {
   bridge(x, z, m = 0) { for (const b of this.bridges) { const dx = x - b.x, dz = z - b.z; if (Math.abs(dx * b.c - dz * b.s) <= b.L / 2 + m && Math.abs(dx * b.s + dz * b.c) <= b.hw + .45 + m) return b; } return null; }
   /** výška, po které se chodí: terén, nebo mostovka */
   W(x, z) { const h = this.H(x, z), b = this.bridges.length && this.bridge(x, z); if (!b) return h; const l = (x - b.x) * b.c - (z - b.z) * b.s; return Math.max(h, b.y + b.dy * l + b.a * (1 - (2 * l / b.L) ** 2) + b.t); }
-  /** o kolik cesta zrychluje chůzi (0 = tráva) */
-  fast(x, z) { const b = this.bridges.length && this.bridge(x, z); if (b) return b.k; const q = this.px(x, z); return q < 0 ? 0 : Math.max(this.splat[q] / 255 * .25, this.splat[q + 1] / 255 * .5); }
+  /** jak rychle se tudy jde po rovině: tráva .85, les míň, polní cesta 1.5× a dlažba 2× tolik co tráva */
+  pace(x, z) { const b = this.bridges.length && this.bridge(x, z); if (b) return b.k; const q = this.px(x, z); if (q < 0) return PACE[0]; const S = this.splat; return Math.max(PACE[0] * (1 - .22 * S[q + 3] / 255), lerp(PACE[0], PACE[1], S[q] / 255), lerp(PACE[0], PACE[2], S[q + 1] / 255)); }
   /** výška krajiny bez zarovnání pod stavbami */
   B(x, z) { const h = this.h; this.h = this.base; const y = this.H(x, z); this.h = h; return y; }
   slope(x, z, r = 3) { const a = this.H(x - r, z), b = this.H(x + r, z), c = this.H(x, z - r), d = this.H(x, z + r); return Math.max(Math.abs(a - b), Math.abs(c - d)) / (2 * r); }
-  /** Zarovná terén pod stavbou. pad = {x,z,ry,w,d,y,soft} */
+  /**
+   * Srovná terén pod stavbou. pad = {x, z, ry, y, r: [[x, z, w, d], …]}, obdélníky v souřadnicích stavby.
+   * Rovné je jen místo přímo pod ní. Kousek od zdi už krajina zůstává, jaká je, jen svah směrem ke zdi nesmí být moc prudký.
+   */
   setPad(id, pad) { const old = this.pads.get(id); if (pad) this.pads.set(id, pad); else this.pads.delete(id); for (const p of [old, pad]) if (p) this.rebuild(p); this.dirtyH = true; }
-  rebuild(p) { const R = Math.hypot(p.w, p.d) / 2 + (p.soft ?? 5) + 4; this.region(p.x - R, p.z - R, p.x + R, p.z + R); }
+  rebuild(p) { const R = padR(p) + 4; this.region(p.x - R, p.z - R, p.x + R, p.z + R); }
   /** přepočítá výsledný terén v obdélníku: krajina + zarovnané plochy pod stavbami */
   region(x0, z0, x1, z1) {
-    const i0 = cell(x0), i1 = cell(x1), j0 = cell(z0), j1 = cell(z1), near = []; for (const q of this.pads.values()) { const s = q.soft ?? 5, r = Math.hypot(q.w, q.d) / 2 + s + 2; if (q.x + r > x0 && q.x - r < x1 && q.z + r > z0 && q.z - r < z1) near.push({ x: q.x, z: q.z, y: q.y, s, r2: r * r, w: q.w / 2, d: q.d / 2, co: Math.cos(q.ry), si: Math.sin(q.ry) }); }
+    const i0 = cell(x0), i1 = cell(x1), j0 = cell(z0), j1 = cell(z1), near = []; for (const q of this.pads.values()) { const r = padR(q); if (q.x + r > x0 && q.x - r < x1 && q.z + r > z0 && q.z - r < z1) near.push({ x: q.x, z: q.z, y: q.y, r2: r * r, q: q.r, co: Math.cos(q.ry), si: Math.sin(q.ry) }); }
     const pos = this.geo.attributes.position.array;
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-      const x = ax[i], z = ax[j], b = this.base[j * N + i]; let sw = 0, sh = 0, mx = 0;
+      const x = ax[i], z = ax[j], b = this.base[j * N + i]; let sw = 0, sh = 0;
       for (const q of near) {
-        const dx = x - q.x, dz = z - q.z; if (dx * dx + dz * dz > q.r2) continue; const lx = Math.abs(dx * q.co - dz * q.si) - q.w, lz = Math.abs(dx * q.si + dz * q.co) - q.d;
-        const d = Math.hypot(Math.max(lx, 0), Math.max(lz, 0)), w = 1 - sstep(1.6, 1.6 + q.s, d); if (w <= 0) continue; const ww = w * w * w * 50 + w; sw += ww; sh += ww * q.y; mx = Math.max(mx, w);
+        const dx = x - q.x, dz = z - q.z; if (dx * dx + dz * dz > q.r2) continue; const lx = dx * q.co - dz * q.si, lz = dx * q.si + dz * q.co; let d = 1e9;
+        for (const [px, pz, w, l] of q.q) d = Math.min(d, Math.hypot(Math.max(0, Math.abs(lx - px) - w / 2), Math.max(0, Math.abs(lz - pz) - l / 2))); if (d >= SKIRT) continue;
+        const e = Math.max(0, d - 1.1), k = e / (1 - (e / (SKIRT - 1.1)) ** 2), f = b - q.y, t = clamp(f, -.75 * k, .62 * k), w = 1 / (d + .12) ** 4; sw += w; sh += w * (q.y + t);
       }
-      const h = mx > 0 ? lerp(b, sh / sw, mx) : b; this.h[j * N + i] = h; pos[(j * N + i) * 3 + 1] = h;
+      const h = sw > 0 ? sh / sw : b; this.h[j * N + i] = h; pos[(j * N + i) * 3 + 1] = h;
     }
     const a = Math.max(0, j0 - 1), b = Math.min(N - 1, j1 + 1); this.normals(Math.max(0, i0 - 1), a, Math.min(N - 1, i1 + 1), b);
     for (const k of ['position', 'normal']) this.geo.attributes[k].addUpdateRange(a * N * 3, (b - a + 1) * N * 3); this.dirtyR = true;
   }
   /** celý terén znovu, po načtení města nebo kroku zpět */
   rebuildAll() { this.region(-HALF, -HALF, HALF, HALF); }
-  /** Jeden tah štětcem. k = nástroj, dt = doba držení, lv = výška pro zarovnání. Vrací dotčený obdélník. */
-  sculpt(k, x, z, r, dt, lv) {
-    const B = this.base, water = k === 'water', R = water ? r * .72 + 13 : r, i0 = cell(x - R - 4), i1 = cell(x + R + 4), j0 = cell(z - R - 4), j1 = cell(z + R + 4), v = 3 + r * .26, e = 1 - Math.exp(-dt * 5);
+  /** Jeden tah štětcem. k = nástroj, dt = doba držení, lv = výška pro zarovnání. keep = stavby, pod kterými se zem nemění. Vrací dotčený obdélník. */
+  sculpt(k, x, z, r, dt, lv, keep = []) {
+    const old = keep.length && this.base.slice(), B = this.base, water = k === 'water', R = water ? r * .72 + 13 : r, i0 = cell(x - R - 4), i1 = cell(x + R + 4), j0 = cell(z - R - 4), j1 = cell(z + R + 4), v = 3 + r * .26, e = 1 - Math.exp(-dt * 5);
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       const q = j * N + i; let d = Math.hypot(ax[i] - x, ax[j] - z); if (d >= R) continue; const t = 1 - d * d / (r * r), w = Math.max(0, t) ** 2;
       if (k === 'up') B[q] += v * w * dt; else if (k === 'down') B[q] -= v * w * dt;
@@ -101,6 +109,8 @@ export class World {
     if (k !== 'smooth' && k !== 'reset') { const rocky = k === 'mount', ed = R + 3; for (let n = 0; n < 2; n++) for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) { if (Math.hypot(ax[i] - x, ax[j] - z) > ed) continue; const q = j * N + i, mx = CELL * (rocky ? .55 + 3.3 * ridged2(ax[i] / 30 + 6.1, ax[j] / 30 + 1.3, 3) : 1.35); for (const p of [q + 1, q + N]) { const f = B[q] - B[p], o = Math.abs(f) - mx; if (o > 0) { const m = Math.sign(f) * o * .5; B[q] -= m; B[p] += m; } } } }
     // na kraji mapy musí krajina navázat na okolí
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const q = j * N + i, m = Math.max(0, HALF - 4 - Math.max(Math.abs(ax[i]), Math.abs(ax[j]))) * 1.1; B[q] = clamp(clamp(B[q], this.raw[q] - m, this.raw[q] + m), Math.min(-7, this.raw[q]), Math.max(150, this.raw[q])); }
+    // pod stavbami, vedle kterých se pracuje, zůstane zem, jak byla: dům se nehne, ať se vedle něj kope sebevíc
+    for (const q of keep) { const c = Math.cos(q.ry), s = Math.sin(q.ry), m = Math.hypot(q.w, q.d) / 2 + 2; for (let j = cell(q.z - m); j <= cell(q.z + m); j++) for (let i = cell(q.x - m); i <= cell(q.x + m); i++) { const dx = ax[i] - q.x, dz = ax[j] - q.z; if (Math.abs(dx * c - dz * s) <= q.w / 2 + .5 && Math.abs(dx * s + dz * c) <= q.d / 2 + .5) B[j * N + i] = old[j * N + i]; } }
     this.editS = null; return [x - R - 4, z - R - 4, x + R + 4, z + R + 4];
   }
   /** Úpravy terénu jako krátký text: rozdíly proti původní krajině po 5 cm, nuly sbalené. */

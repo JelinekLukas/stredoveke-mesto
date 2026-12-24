@@ -27,8 +27,8 @@ osada, ves, městečko a královské město.
 - Kameníci těží na ložiskách, která se časem vyčerpají. Dřevorubci kácejí jen ve svém okruhu a les obnovuje hájovna.
 - Sklizeň závisí na půdě, mapu ukáže tlačítko Úrodnost.
 - Každý člověk má vlastní potřeby: jídlo, voda, teplo, bydlení, víra, pivo, trh, bezpečí a okolí. S hodností jich přibývá.
-  Studna, kostel, krčma a trh působí jen na domy ve svém okruhu.
-- Cesty a mosty stojí groše a zrychlují chůzi. Na druhý břeh se bez mostu stavět nedá.
+  Studna, kostel, krčma a trh působí jen na domy ve svém okruhu. Dřevěný kostelík pokryje 80 m, kamenný kostel 120 m.
+- Cesty a mosty stojí groše a zrychlují chůzi. Lidé si vybírají trasu podle skutečného času. Lávka je jen na úzkou vodu, most i na širokou. Na druhý břeh se bez mostu stavět nedá.
 - Král dává na výběr ze dvou žádostí. Pověst je podmínkou povýšení, nesplněný slib a nezaplacená daň ji srážejí.
 - Přicházejí i další události: kupci, poutníci, sucho, tuhá zima a požár, po kterém je potřeba materiál na opravu.
 - Sídlo může upadnout, ale hra natvrdo nekončí. Obrana před nájezdy zatím chybí.
@@ -74,6 +74,7 @@ Ostatní testy potřebují Playwright s Chromiem a vypisují naměřené hodnoty
 - `node tests/teren.cjs` – otáčení kolečkem, štětce na terén, ukládání krajiny (skončí chybou, když něco neprojde)
 - `node tests/osada.cjs` – pravidla kampaně (skončí chybou, když něco neprojde)
 - `node tests/pravidla.cjs` – sklady, ložiska, cesty, mosty, brána, práce, kupci, opravy a sliby (skončí chybou, když něco neprojde)
+- `node tests/cesty.cjs` – volba cesty podle času, lávky a mosty, svah u staveb, dosah kostelů, zásoby ve skladu a rychlosti (skončí chybou, když něco neprojde)
 - `node tests/kampan.cjs 1 dobry 60 100` – automatický hráč projde kampaň: semínko, styl (`dobry`, `liny`, `nic`), nejvýš dnů, nejvýš sekund
 - `node tests/hospodarstvi.cjs` – tři dny výroby
 - `node tests/ulozeni.cjs` – střet uloženého a rozestavěného města

@@ -2,7 +2,8 @@
 import { V } from './kit.js';
 import * as F from './props.js';
 import { TAU, lerp, clamp } from './util.js';
-import { DEFS, PL, house, walls, flag, CLOTHS } from './buildings.js';
+import { DEFS, PL, house, walls, flag, sign, CLOTHS } from './buildings.js';
+import { armor } from './buildings2.js';
 
 const Y = PL + .02, A = 'ashlar', HP = Math.PI / 2, W = 'timber', P = 'planks', BK = 'bark';
 const push = (b, z) => { for (const g of Object.values(b.g)) g.push(0, 0, z); }, pop = b => { for (const g of Object.values(b.g)) g.pop(); };
@@ -115,9 +116,39 @@ function stone(b, L) {
   const g = roof, k = Math.round(L / 1.6); for (const e of [-1, 1]) { for (let i = 0; i < k; i++) { const x = lerp(-L / 2, L / 2, (i + .5) / k), l = L / k + .02, z = Math.atan(-8 * a * x / (L * L)); g.at(x, y(x), e * (hw - .15), 0, () => { g.box(0, -.1, 0, l, .85, .34, A, g.r.range(.96, 1.08)); g.box(0, .75, 0, l, .16, .46, A, 1.14, { skip: 'k' }); }, 0, z); } for (const q of [-1, 1]) g.box(q * (L / 2 - .1), -1.5, e * (hw - .1), .7, 2.9, .7, A, 1.08), g.at(q * (L / 2 - .1), 1.4, e * (hw - .1), Math.PI / 4, () => g.lathe([[.6, 0], [0, .4]], 4, A, 1.15, { flat: 1 })); }
   for (const q of [-1, 1]) { F.torch(g, q * (L / 2 - .1), .75, hw + .28, 0); b.light(q * (L / 2 - .1), 1.5, hw + .7, { k: .6, fl: 1 }); } b.arch = { a, t: .08, hw: hw - .65, k: 1.7 };
 }
+/** ryba ze dvou kusů: tělo a ocas; svisle visí hlavou dolů */
+const fish = (g, x, y, z, ry, s = 1, hang = 1) => g.at(x, y, z, ry, () => { g.blob(0, 0, 0, .035, .15, .055, 'plain', g.r.pick(['#a9b3b0', '#8f9c98', '#b8b39c', '#93a08c']), 7); g.poly([V(0, .13, 0), V(.005, .24, -.06), V(.005, .24, .06)], 'plain', '#7d8a86'); g.poly([V(0, .13, 0), V(-.005, .24, .06), V(-.005, .24, -.06)], 'plain', '#7d8a86'); }, hang ? 0 : HP, 0, s);
+/** síť jako mříž z tenkých provazů, prověšená mezi kůly */
+const net = (g, x0, z0, x1, z1, y0, y1) => { const n = 11, m = 7, L = Math.hypot(x1 - x0, z1 - z0), P = (i, j) => { const u = i / n, v = j / m, s = Math.sin(u * Math.PI) * .22 * (1 - v * .5); return [lerp(x0, x1, u) + (z1 - z0) / L * s * .5, lerp(y1, y0, v) - s, lerp(z0, z1, u) - (x1 - x0) / L * s * .5]; }; for (let i = 0; i <= n; i++) for (let j = 0; j < m; j++) { g.beam(P(i, j), P(i, j + 1), .012, .012, 'cloth', '#9c8a62'); if (i < n) g.beam(P(i, j), P(i + 1, j), .012, .012, 'cloth', '#9c8a62'); } };
+/** loďka z prken, dnem vzhůru nebo na vodu */
+const boat = (g, x, y, z, ry, flip) => g.at(x, y, z, ry, () => { const n = 10, L = 3.4, R = [[0, -.02], [.3, .03], [.46, .22], [.52, .42]], B = (i, k) => { const u = i / n * 2 - 1, w = Math.pow(1 - Math.pow(Math.abs(u), 2.4), .6), [r, h] = R[k]; return V(r * w, h + u * u * .16, u * L / 2); }; for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) for (const s of [-1, 1]) { const C = (e, f) => [B(i, k), B(i + 1, k), B(i + 1, k + 1), B(i, k + 1)].map(v => V(v.x * s * e, v.y + f, v.z * e)), o = s > 0 ? C(1, 0) : C(1, 0).reverse(), u = s > 0 ? C(.93, .035).reverse() : C(.93, .035); g.poly(o, P, g.r.range(.95, 1.2)); g.poly(u, P, g.r.range(.75, .9)); } if (!flip) for (const Z of [-.7, .5]) g.box(0, .3, Z, .92, .04, .24, P, 1.1, { skip: '-' }); }, 0, flip ? Math.PI : 0);
+function rybar(b, v) { // rybářská chatrč: sítě, udírna, sudy a sušené ryby
+  const { base, int0, roof } = b.g, w = 4.8, d = 4; for (const g of Object.values(b.g)) g.push(-1.9, 0, -1.3);
+  house(b, { w, d, shut: '#4f6f78', fl: [{ h: 2.3, st: P, f: [{ x: -.9, door: 1, a: .7 }, 1.1], r: [0], l: [.2] }], roof: { L: v ? 'shingles' : 'thatch', h: 2.5, g: P, oz: .8 }, ch: [-1.6, -1.3, .5] }); const g = int0; F.hearth(g, b, -1.6, Y, -1.35, 0); F.bed(g, 1.75, Y, -.9, 0, .9, '#4f6f78'); F.table(g, .1, Y, -.2, 0, 1.2, .7); for (let i = 0; i < 4; i++) fish(g, -.25 + i * .22, Y + .8, -.2, .3 * i, 1, 0); F.stool(g, .1, Y, .5); F.basket(g, 1.9, Y, 1.2, 'apple'); F.shelf(g, .4, 1.45, -1.82, 0, 1.3, 'pots', 1); F.barrel(g, -1.9, Y, 1.4, .8); b.spot(.1, Y, -1, 0, 'stand'); b.spot(1.75, Y + .52, -.9, 0, 'sleep');
+  for (const e of Object.values(b.g)) e.pop(); for (const s of b.spots) { s.x -= 1.9; s.z -= 1.3; } walls(b, w, d, -1.9, -1.3); b.light(-3.5, 1.1, -2.4, { in: 1, fl: 1 });
+  const q = base; for (const [x, z] of [[1.6, 2.6], [4.9, 2.6]]) { q.beam([x, -.4, z], [x, 2.05, z], .09, .09, BK); } q.beam([1.4, 2.0, 2.6], [5.1, 2.0, 2.6], .06, .06, BK); net(q, 1.65, 2.6, 4.85, 2.6, .45, 1.98); b.solid.push([3.25, 2.6, 3.6, .5]);
+  // sušák s rybami
+  for (const x of [1.9, 4.6]) { q.beam([x, -.3, -2.5], [x + .02, 1.75, -1.9], .07, .07, BK); q.beam([x, -.3, -1.3], [x + .02, 1.75, -1.9], .07, .07, BK); } for (const [y, z] of [[1.72, -1.9], [1.3, -2.12], [1.3, -1.7]]) { q.beam([1.7, y, z], [4.8, y, z], .035, .035, W); for (let i = 0; i < 9; i++) fish(q, 2 + i * .3, y - .2, z, HP + q.r.range(-.3, .3), q.r.range(.85, 1.1)); } b.solid.push([3.25, -1.9, 3.2, 1.2]);
+  boat(q, 3.2, .62, .4, HP + .12, 1); for (const x of [2.3, 4.1]) q.log(x, .1, .42, 1.1, .09, HP); b.solid.push([3.2, .4, 3.4, 1.1]);
+  F.barrel(q, -4.7, 0, 1.6, .95); F.barrel(q, -4.05, 0, 1.95, .85); F.basket(q, -.2, 0, 1.6, 'apple', 1.3); for (let i = 0; i < 5; i++) fish(q, -.2 + (i % 3 - 1) * .09, .3, 1.55 + i * .04, i * 1.3, .9, 0); F.bucket(q, -1.5, 0, 1.5); for (let i = 0; i < 3; i++) q.beam([-.15 + i * .1, 0, .95], [.1 + i * .14, 2.9, .78], .022, .022, 'timber', 1.2); // pruty u zdi
+  b.solid.push([-4.4, 1.8, 1.5, .9]); b.spot(-.7, 0, 2.5, .6, 'stand', { out: 1 }); b.spot(3.2, 0, 3.5, Math.PI, 'fork', { out: 1 }); b.spot(3.2, 0, -.75, Math.PI, 'fork', { out: 1 }); b.door = [-2.8, .2, -2.8, 2.6]; b.yard = 150;
+}
+function platner(b, v) { // platnéřská dílna: výheň, kovadlina a stojany s hotovou zbrojí
+  const { base, int0, int1 } = b.g, w = 8.6, d = 6; back(b, -1, () => {
+    const H = house(b, { w, d, jet: .3, shut: '#7a3a2c', fl: [{ h: 2.95, st: 'stone', f: [{ x: 2.2, w: 2.5, h: 2.25, y: 0, open: 1 }, { x: -1.2, door: 1, w: 1.1 }, { x: -3.1, w: .9 }], l: [-1, 1.1], r: [.2], b: [-1.5] }, { h: 2.1, st: 'timber', brace: 2, f: [-3, -1, 1, 3], l: [0], r: [0], b: [-2, 2] }], roof: { L: v ? 'shingles' : 'tiles', h: 3.2, hatch: 1 }, ch: [3.2, -1.75, .85, 'brick'], floor: 'cobble' }); walls(b, w, d); b.solid.pop(); b.solid.push([-1.5, 0, 5.6, d], [2.7, -1, 3.2, 3.8]);
+    const g = int0; g.at(3, Y, -1.75, 0, () => { g.box(0, 0, 0, 1.7, .85, 1.2, 'brick', .85); g.disc(.4, .87, 12, 'plain', '#ff5a18', { glow: 110, flag: 1 }); for (let i = 0; i < 14; i++) g.blob(g.r.range(-.5, .5), .88, g.r.range(-.35, .35), .08, .06, .08, 'plain', i % 3 ? '#1b1715' : '#ff6a20', 5, i % 3 ? {} : { glow: 90, flag: 1 }); }); b.light(3, 1.4, -1.2, { fl: 1, k: 1.2 });
+    g.at(1.9, Y, .3, 0, () => { g.cyl(.3, .27, .5, 10, BK, 1, { cap: 'rings' }); g.box(0, .5, 0, .24, .14, .2, 'iron', 1.1); g.box(0, .64, 0, .62, .12, .2, 'iron', 1.3, { skip: '-' }); g.lathe([[.17, .77], [.2, .86], [.13, .98]], 12, 'iron', 1.8, { a0: -1.4, a1: 1.4 }); }); armor(g, -.4, Y, -2, 0, '#7d2f2a'); armor(g, -1.4, Y, -2.05, .1, '#3d5a73'); armor(g, -2.4, Y, -2, -.1, '#6a6a34'); armor(g, -3.4, Y, -1.4, .7, '#8f2a24');
+    F.table(g, -2.7, Y, .9, 0, 1.9, .8, { h: .85 }); for (let i = 0; i < 3; i++) g.at(-3.3 + i * .55, Y + .85, .9, g.r(), () => { g.lathe([[.13, 0], [.128, .1], [.09, .2], [0, .25]], 12, 'iron', 2); g.lathe([[.18, -.005], [.13, .03]], 12, 'iron', 1.8); }); F.barrel(g, .8, Y, -2.2, .85, { fill: 'glass' }); b.spot(1.9, Y, .85, Math.PI, 'hammer'); b.spot(-2.7, Y, .25, 0, 'knead');
+    const k = int1, y = H.f1; F.bed(k, -3.2, y, -1.7, 0, 1.1, CLOTHS[0]); F.chest(k, -1.9, y, -2.3, 0, .9); F.table(k, .6, y, .6, 0, 1.2, .7); F.candle(k, .8, y + .76, .6); F.cupboard(k, 3, y, -2.4, 0); b.light(.6, y + 1.5, .6, { in: 1, k: .6 });
+    sign(base, -.25, 2.75, d / 2, () => { base.lathe([[.13, .02], [.125, .14], [.08, .25], [0, .3]], 10, 'iron', 2); base.lathe([[.19, 0], [.13, .04]], 10, 'iron', 1.8); }); });
+  const q = base; armor(q, -3.3, 0, 3, .2, '#8f2a24'); armor(q, -2.4, 0, 3.1, -.15, '#3d5a73'); F.logsPile(q, 4.9, 0, -1.2, HP, 7, 6, .5, .085); F.barrel(q, 4.4, 0, 2.6, .9); q.at(3.4, 0, 3.1, .4, () => { q.cyl(.42, .42, .5, 16, 'rock', 1.3); q.beam([-.6, .55, 0], [.6, .55, 0], .05, .05, 'iron', 1.4); for (const s of [-1, 1]) q.beam([s * .55, -.1, 0], [s * .5, .6, 0], .07, .07, W); }); // brus
+  b.solid.push([-2.9, 3, 1.8, .6], [3.4, 3.1, 1.1, .8]); b.spot(.6, 0, 3.6, 0, 'stand', { out: 1 }); b.door = [2.2, 1.2, 1.6, 4.3]; b.yard = 190;
+}
 const D = (n, c, w, d, v, make, o) => ({ n, c, w, d, v, make, ...o });
 Object.assign(DEFS, {
   sypka: D('Sýpka', 'remesla', 9.8, 9.2, 2, sypka, { open: 0, jobs: 1, job: 'sýpkař', t: 'Truhly s obilím, pytle mouky a na půdě kladka.' }),
+  rybar: D('Rybářská chata', 'remesla', 10.6, 7.6, 2, rybar, { jobs: 2, job: 'rybář', t: 'Chatrč s loďkou, sítěmi a sušákem na ryby.' }),
+  platner: D('Platnéřství', 'remesla', 10.8, 9.2, 2, platner, { jobs: 2, job: 'platnéř', t: 'Dílna, kde se z plechu tepou helmy, kyrysy a chrániče nohou.' }),
   pivovar: D('Pivovar', 'remesla', 11.4, 10.2, 2, pivovar, { jobs: 2, job: 'sládek', t: 'Měděný kotel, kádě se sladinou a sudy piva. Vedle roste chmel.' }),
   hajovna: D('Hájovna', 'remesla', 11, 8.6, 2, hajovna, { jobs: 2, job: 'lesník', t: 'Chata lesníka se školkou stromků.' }),
   kostelik: D('Dřevěný kostelík', 'mesto', 9.4, 14.6, 2, kostelik, { jobs: 1, job: 'farář', pub: 1, t: 'Roubený kostelík se šindelovou střechou, ochozem a zvonicí nad vchodem.' }),

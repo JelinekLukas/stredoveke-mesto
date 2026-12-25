@@ -108,7 +108,7 @@ export function kitMaterial({ ghost = false, limbs = '', key = 'kit' } = {}) {
 ` + (limbs?.begin || `if(mat.z>2.5){ float g3=smoothstep(-.25,.45,sin(uTime*.45+mat.y*.7+vSeed*40.)); transformed.y-=mat.w/250.*g3*(.96+.04*sin(uTime*5.+mat.y)); }`),
     fPars: `uniform highp sampler2DArray tCol,tNrm; uniform float uLit; varying vec2 vT; varying vec3 vC; flat varying vec4 vM; varying float vLY; flat varying float vSeed;` + (ghost ? 'uniform vec3 uGhost;' : '') + TBN,
     fMap: `int LA=int(vM.x+.5); vec3 tc=vec3(vT,vM.x); vec3 al=texture(tCol,tc).rgb*vC;
- ${limbs ? '' : `vec2 mq=vWPos.xz+vWPos.y*.7; float mac=fbm(mq*.55);
+ ${limbs ? `if(LA==${LAYER.iron}){ vec3 st=vC*vec3(.115,.122,.13); al=mix(al,st*(.8+.4*dot(al,vec3(1.))/max(.001,dot(vC*vec3(.36),vec3(1.)))),.86); }` : `vec2 mq=vWPos.xz+vWPos.y*.7; float mac=fbm(mq*.55);
  if(LA==${LAYER.plaster}){ vec3 pc=vSeed<.3?vec3(1.06,1.03,.98):vSeed<.55?vec3(1.04,.94,.78):vSeed<.75?vec3(1.05,.88,.76):vec3(.93,.95,.9); al*=pc; }
  al*=.82+.36*mac;
  al*=mix(1.,.97+.1*(vSeed-.5),step(${LAYER.thatch}.-.5,vM.x)*step(vM.x,${LAYER.shingles}.+.5)*2.);

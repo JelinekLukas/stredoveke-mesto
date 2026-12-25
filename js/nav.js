@@ -5,6 +5,12 @@ export const NC = 2, NN = HALF * 2 / NC;
 const ix = v => Math.max(0, Math.min(NN - 1, Math.floor((v + HALF) / NC))), mid = i => (i + .5) * NC - HALF, HILL = 1.5;
 /** políčko mřížky pod bodem */
 export const cellOf = (x, z) => ix(z) * NN + ix(x);
+/** brány, které jde zavřít */
+export const GATE = new Set(['brana', 'pbrana']);
+/** zavřená, stojící a neproražená brána */
+export const barred = b => !!b.shut && !b.br && !(b.pr < 1);
+/** pruh, který zavřená brána zahradí */
+export const barRect = b => ({ b, x: b.x, z: b.z, ry: b.ry, w: b.proto.gate[0], d: 1.6 });
 export class Nav {
   constructor(world) { const a = () => new Float32Array(NN * NN); this.w = world; this.cost = a(); this.spd = a(); this.g = a(); this.ox = a(); this.oz = a(); this.from = new Int32Array(NN * NN); this.mark = new Uint32Array(NN * NN); this.stamp = 0; this.heap = []; }
   /** solids: [{x,z,ry,w,d}] ve světě, gates: průchody, které mají přednost (k = tempo na mostě) */

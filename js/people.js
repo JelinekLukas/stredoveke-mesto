@@ -136,6 +136,8 @@ export class People {
   spot(b, f, n = 0) { const l = b.proto.spots.filter(f || (() => 1)); if (!l.length) return null; const s = l[n % l.length], c = Math.cos(b.ry), q = Math.sin(b.ry); return { ...s, x: b.x + s.x * c + s.z * q, z: b.z - s.x * q + s.z * c, y: b.y + s.y, ry: b.ry + s.ry, b }; }
   exit(b) { const [x, z] = this.door(b, 1); return { x, z }; }
   door(b, out) { const d = b.proto.door; if (!d) return [b.x + Math.sin(b.ry) * (b.def.d / 2 + 1), b.z + Math.cos(b.ry) * (b.def.d / 2 + 1)]; const x = d[out ? 2 : 0], z = d[out ? 3 : 1], c = Math.cos(b.ry), s = Math.sin(b.ry); return [b.x + x * c + z * s, b.z - x * s + z * c]; }
+  /** po zavření nebo otevření bran: kdo šel skrz, vybere si cestu znovu */
+  reroute(L) { const N = this.nav; for (const p of this.list) if (p.st === 'walk' && !p.war && p.path && (p.path.slice(p.pi).some(q => !q[2] && !N.free(q[0], q[1])) || L.some(b => !b.shut && Math.hypot(b.x - p.x, b.z - p.z) < 60))) { p.path = null; p.st = 'idle'; p.pose = 'stand'; p.t = .3 + p.r() * .5; } }
   /** Vyrazí na místo: domem ke dveřím, po cestě a zase dovnitř. */
   go(p, dst, then) {
     if (this.budget <= 0) return false; this.budget--; const pts = []; let sx = p.x, sz = p.z; if (p.in) { const i = this.door(p.in, 0), o = this.door(p.in, 1); pts.push([p.x, p.z, p.in], [i[0], i[1], p.in], [o[0], o[1], null]); [sx, sz] = o; }

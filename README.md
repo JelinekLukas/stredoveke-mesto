@@ -32,8 +32,9 @@ osada, ves, městečko a královské město.
 - Cesty a mosty stojí groše a zrychlují chůzi. Lidé si vybírají trasu podle skutečného času. Lávka je jen na úzkou vodu, most i na širokou. Na druhý břeh se bez mostu stavět nedá.
 - Ryby z chaty u vody jsou další zdroj jídla, v zimě je úlovek poloviční.
 - Od vsi výš přicházejí nájezdy lapků, den předem přijde varování. Brání se věžemi, palisádou, branami a vojáky z kasáren, nebo výkupným. V Nabídce jde nájezd vyzkoušet nanečisto nebo nájezdy vypnout.
+- Každou bránu jde kliknutím zavřít. Lidé pak chodí jinou otevřenou bránou nebo volným místem. Lapkové jdou volným průchodem, když nějaký je, jinak prorážejí bránu; je slabší než palisáda a kamennou hradbu neprosekají vůbec. Na liště nájezdu jde zavřít všechny brány naráz, po boji se samy otevřou.
 - Každý bojovník má životy, zbraň, zbroj a dovednost v boji zblízka a ve střelbě. Počet ran, které vydrží, plyne z výzbroje (`js/arms.js`).
-- Zbrojírna dělá zbraně a štíty, platnéř helmy, kyrysy a plátové nohavice. Kovář dělá jen nástroje. Vojáci v kasárnách cvičí a výzbroj si berou ze zbrojnice.
+- Zbrojírna dělá zbraně a štíty, platnéř helmy, kyrysy a plátové nohavice. Kovář dělá jen nástroje. Vojáci v kasárnách cvičí a výzbroj si berou ze zbrojnice. Co je ve zbrojnici volné a co lidé nosí, ukazuje horní lišta. V panelu vojáka jde každý kus vyměnit ručně.
 - Věž střílí jen se strážným. Šance na zásah klesá se vzdáleností, roste s výcvikem a z kamenné věže je vyšší než z dřevěné.
 - Palisáda sahá kousek do vody. Tlačítko Zkontrolovat opevnění najde místo, kudy se dá projít bez sekání.
 - Král dává na výběr ze dvou žádostí. Pověst je podmínkou povýšení, nesplněný slib a nezaplacená daň ji srážejí.
@@ -85,6 +86,7 @@ Ostatní testy potřebují Playwright s Chromiem a vypisují naměřené hodnoty
 - `node tests/pravidla.cjs` – sklady, ložiska, cesty, mosty, brána, práce, kupci, opravy a sliby (skončí chybou, když něco neprojde)
 - `node tests/cesty.cjs` – volba cesty podle času, lávky a mosty, svah u staveb, dosah kostelů, zásoby ve skladu a rychlosti (skončí chybou, když něco neprojde)
 - `node tests/najezd.cjs` – nájezd lapků: krádež, věže, palisáda, vojáci, poplach, léčení, opravy a výkupné (skončí chybou, když něco neprojde)
+- `node tests/brany.cjs` – zavírání bran, cesty lidí a lapků, zbrojnice v liště a výstroj vojáka (skončí chybou, když něco neprojde)
 - `node tests/zbrane.cjs` – zbraně, zbroj, výcvik, panely bojovníka a věže, rybář, palisáda ve vodě (`a` nebo `b` na konci = jen půlka; skončí chybou, když něco neprojde)
 - `node tests/vylepseni.cjs` – vylepšení staveb, větší sklady a kdo smí jít stavět (skončí chybou, když něco neprojde)
 - `node tests/zvuky.cjs` – hlasitost a délka každého zvuku, spouštění ve hře a ztlumení (skončí chybou, když něco neprojde)

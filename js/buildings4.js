@@ -47,7 +47,7 @@ const stake = (g, x, z, h, r = .24) => g.at(x, -1.5, z, g.r() * 6, () => g.lathe
 function pbrana(b, v) { // brána v palisádě
   const { base, up1, roof } = b.g, g = base, X = 1.95; for (const s of [-1, 1]) { for (const z of [-.85, .85]) g.at(s * X, -1.6, z, 0, () => g.cyl(.24, .22, 6.1, 9, BK, 1.05, { cap: 'rings' })); stake(g, s * 2.45, 0, 3.7); for (const y of [1, 2.6]) g.log(s * 2.3, y, -.32, 1, .1); g.beam([s * X, 1.2, -.85], [s * X, 3, .85], .13, .13, W); g.beam([s * X, 3, -.85], [s * X, 1.2, .85], .13, .13, W);
     // křídla vrat, otevřená dovnitř
-    g.at(s * (X - .22), .08, -.75, s > 0 ? HP + .25 : HP - .25, () => { g.box(.85, 0, 0, 1.7, 2.9, .1, P, .9, { grain: 'y', skip: '-' }); for (const y of [.35, 2.3]) for (const z of [-.07, .07]) g.box(.8, y, z, 1.55, .14, .05, W, .9, { skip: '-' }); g.beam([.1, .45, .08], [1.6, 2.35, .08], .1, .05, W, .9); }); b.solid.push([s * 2.25, 0, .95, 2.2]); }
+    g.at(s * (X - .22), .08, -.75, b.shut ? s > 0 ? Math.PI : 0 : s > 0 ? HP + .25 : HP - .25, () => { g.box(.85, 0, 0, 1.7, 2.9, .1, P, .9, { grain: 'y', skip: '-' }); for (const y of [.35, 2.3]) for (const z of [-.07, .07]) g.box(.8, y, z, 1.55, .14, .05, W, .9, { skip: '-' }); g.beam([.1, .45, .08], [1.6, 2.35, .08], .1, .05, W, .9); }); b.solid.push([s * 2.25, 0, .95, 2.2]); }
   const k = up1; for (const z of [-.85, .85]) k.log(0, 3.35, z, 5, .17); k.box(0, 3.5, 0, 5, .09, 2.3, P, 1, { skip: '', grain: 'z' }); for (const z of [-1.05, 1.05]) { for (let i = 0; i <= 10; i++) k.box(-2.35 + i * .47, 3.55, z, .4, z > 0 ? 1.05 + (i % 2) * .22 : .8, .08, P, k.r.range(.85, 1.1), { grain: 'y' }); k.box(0, 4.1, z * .95, 4.9, .1, .08, W); }
   if (v) { for (const s of [-1, 1]) for (const z of [-.85, .85]) roof.beam([s * X, 4.4, z], [s * X, 5.9, z], .17, .17, W); roof.push(0, 5.85, 0); roof.gable(4.6, 2.2, 1.5, 'shingles', { gable: P, ox: .4, oz: .45 }); roof.pop(); } else for (const s of [-1, 1]) flag(roof, s * 2.35, 5.3, .9), roof.beam([s * 2.35, 3.5, .9], [s * 2.35, 5.4, .9], .06, .06, W);
   F.ladder(g, -1.3, 0, -1.25, 0, 3.4); F.torch(g, -X, 2.1, 1.12, 0); F.torch(g, X, 2.1, 1.12, 0); b.light(X, 2.7, 1.6, { k: .7, fl: 1 }); b.gate = [2.5, 7]; b.yard = 0; b.snapX = 2.45;
@@ -152,7 +152,7 @@ Object.assign(DEFS, {
   pivovar: D('Pivovar', 'remesla', 11.4, 10.2, 2, pivovar, { jobs: 2, job: 'sládek', t: 'Měděný kotel, kádě se sladinou a sudy piva. Vedle roste chmel.' }),
   hajovna: D('Hájovna', 'remesla', 11, 8.6, 2, hajovna, { jobs: 2, job: 'lesník', t: 'Chata lesníka se školkou stromků.' }),
   kostelik: D('Dřevěný kostelík', 'mesto', 9.4, 14.6, 2, kostelik, { jobs: 1, job: 'farář', pub: 1, t: 'Roubený kostelík se šindelovou střechou, ochozem a zvonicí nad vchodem.' }),
-  pbrana: D('Dřevěná brána', 'hrad', 5.4, 2.8, 2, pbrana, { t: 'Brána do palisády. Polož ji rovnou na postavenou palisádu, sama se do ní zasadí.' }),
+  pbrana: D('Dřevěná brána', 'hrad', 5.4, 2.8, 2, pbrana, { t: 'Brána do palisády. Polož ji rovnou na postavenou palisádu, sama se do ní zasadí. Klikni na ni a můžeš ji zavřít.' }),
   pvez: D('Dřevěná věžička', 'hrad', 4.2, 4.8, 2, pvez, { jobs: 1, job: 'strážný', t: 'Strážní věž z kulatiny. Hodí se do rohu palisády.' }),
   lavka: D('Lávka', 'krajina', 12, 1.8, FOOT.length, (b, v) => wood(b, FOOT[v], .85, .45, 1), { span: FOOT, max: 22, t: 'Klikni na jeden břeh a pak na druhý.' }),
   most: D('Dřevěný most', 'krajina', 12, 4, SPAN.length, (b, v) => wood(b, SPAN[v], 1.75, 1.1, 0), { span: SPAN, max: 100, t: 'Klikni na jeden břeh a pak na druhý.' }),

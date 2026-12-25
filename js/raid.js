@@ -1,12 +1,14 @@
 // Nájezd lapků: útočníci, vojáci z kasáren, střelba z věží, prosekané palisády a poplach.
 import * as THREE from 'three';
 import { Geo } from './kit.js';
-import { NN, cellOf } from './nav.js';
+import { NN, cellOf, GATE, barred, barRect } from './nav.js';
 import { clamp, lerp, rng, TAU } from './util.js';
 import { WEAPON, BLOCK, LIFE, TRADE, ARMOR, ITEM, MAKE, ROOM, soak, force, melee, aimed, hands, outfit, pieces } from './arms.js';
 
-/** co jde prosekat a kolik to vydrží; kamennou hradbu lapkové neprosekají */
-const WALL = { palisada: 160, pbrana: 220, brana: 520 };
+/** Co jde prosekat a kolik to vydrží. Brána je vždycky slabší místo než zeď vedle ní; kamennou hradbu lapkové neprosekají. */
+export const WALL = { palisada: 320, pbrana: 220, brana: 520 };
+/** o kolik neradši se lapkové pouštějí do zdi než do vrat */
+const SHY = 2.2;
 /** dostřel v metrech, doba mezi výstřely a základní šance na zásah; z kamenné věže se míří nejlíp */
 export const TOWER = { vez: [52, 3, .74], brana: [38, 3.4, .64], pvez: [42, 3.2, .54] };
 /** dostřel k místu: z výšky dál, do kopce blíž; by = výška paty věže, y = výška cíle */
@@ -25,15 +27,15 @@ export class Raid {
     for (const p of this.g.people.list) { this.ready(p); if (p.job && TOWER[p.job.id] && p.in !== p.job && !p.hurt) this.stop(p); }
   }
   // ------------------------------------------------ mapa pro lapky
-  /** cesty lapků: zavřená brána a palisáda se dají projít, ale stojí to čas na prosekání */
+  /** cesty lapků: otevřenou bránou se projde, zavřená a palisáda stojí čas na prosekání */
   sync() {
-    const N = this.g.nav; if (this.ver === N.ver) return; this.ver = N.ver; const c = this.fc = N.cost.slice(), W = this.g.world, hard = new Uint8Array(NN * NN); this.wall = new Map();
+    const N = this.g.nav; if (this.ver === N.ver) return; this.ver = N.ver; for (const f of this.foes || []) f.rp = null; const c = this.fc = N.cost.slice(), W = this.g.world, hard = new Uint8Array(NN * NN); this.wall = new Map();
     for (const s of N.sol) if (!(s.b && WALL[s.b.id] && s.b.def.line)) N.fill(s, .75, k => { hard[k] = 1; });
-    const T = hp => hp / (CHOP * Math.min(4, this.n)) * RUN / 2, put = (b, s, m) => N.fill(s, m, k => { if (hard[k] && b.def.line) return; const [x, z] = N.at(k); if (W.H(x, z) < .55 || W.slope(x, z, 1) > .95) return; c[k] = T(b.hp); this.wall.set(k, b); });
-    for (const b of this.g.blds) { if (!WALL[b.id] || b.br || (b.pr < 1 && !b.burnt)) continue; b.hp ??= b.mh = WALL[b.id]; if (b.def.line) { for (const q of N.sol) if (q.b === b) put(b, q, .75); } else put(b, { x: b.x, z: b.z, ry: b.ry, w: (b.proto.gate || [2.6])[0], d: 1.6 }, .75); }
+    const T = hp => hp / (CHOP * Math.min(4, this.n)) * RUN / 2, put = (b, s, m) => N.fill(s, m, k => { if (hard[k] && b.def.line) return; const [x, z] = N.at(k); if (W.H(x, z) < .55 || W.slope(x, z, 1) > .95) return; c[k] = T(b.hp) * (b.def.line ? SHY : 1); this.wall.set(k, b); });
+    for (const b of this.g.blds) { if (!WALL[b.id] || b.br || (b.pr < 1 && !b.burnt) || (GATE.has(b.id) && !barred(b))) continue; b.hp ??= b.mh = WALL[b.id]; if (b.def.line) { for (const q of N.sol) if (q.b === b) put(b, q, .75); } else put(b, barRect(b), .75); }
   }
-  /** cesta pro lapky; nerozhoduje, jestli je místo zavřené palisádou */
-  route(x, z, b) { const N = this.g.nav, c = N.cost; N.cost = this.fc; try { return N.path(x, z, b.x, b.z, true); } finally { N.cost = c; } }
+  /** Cesta pro lapky. Když se dá projít volně, třeba otevřenou bránou, jdou tudy. Sekat začnou, až když volný průchod není. */
+  route(x, z, b) { const N = this.g.nav, c = N.cost; if (N.link({ x, z }, b)) return N.path(x, z, b.x, b.z); N.cost = this.fc; try { return N.path(x, z, b.x, b.z, true); } finally { N.cost = c; } }
   static size(C) { return C.raidN ? clamp(Math.round(2 + C.rank * 1.6 + C.raidN * .6 + C.pop / 30), 3, 14) : 3; }
   /** najde na okraji místo, odkud se dá k sídlu dojít */
   static spot(C, n) {
@@ -44,7 +46,7 @@ export class Raid {
   /** Je opevnění zavřené? Od zásob se hledá cesta ven, která nevede přes zeď ani bránu. Vrací null, když žádná není. */
   static gap(C) {
     const g = C.g, N = g.nav, B = g.blds, W = B.filter(b => (b.def.line && (b.id === 'palisada' || b.id === 'hradba')) || b.id === 'pbrana' || b.id === 'brana'), G = B.filter(b => ['sklad', 'sypka', 'tabor'].includes(b.id) && C.done(b)); if (W.length < 5) return { few: 1 }; if (!G.length) return null;
-    const c = N.cost.slice(); for (const b of W) if (b.proto.gate && !b.def.line) N.fill({ x: b.x, z: b.z, ry: b.ry, w: b.proto.gate[0], d: 1.6 }, .75, k => { c[k] = 0; }); const cx = W.reduce((s, b) => s + b.x, 0) / W.length, cz = W.reduce((s, b) => s + b.z, 0) / W.length, far = Math.max(...W.map(b => Math.hypot(b.x - cx, b.z - cz))) + 14, from = new Int32Array(c.length), Q = [], ends = [];
+    const c = N.cost.slice(); for (const b of W) if (b.proto.gate && !b.def.line) N.fill(barRect(b), .75, k => { c[k] = 0; }); const cx = W.reduce((s, b) => s + b.x, 0) / W.length, cz = W.reduce((s, b) => s + b.z, 0) / W.length, far = Math.max(...W.map(b => Math.hypot(b.x - cx, b.z - cz))) + 14, from = new Int32Array(c.length), Q = [], ends = [];
     for (const b of G) {
       from.fill(-1); const e = g.people.exit(b), s = N.near(e.x, e.z); if (s < 0) continue; Q.length = 0; Q.push(s); from[s] = s; let hit = -1; for (let a = 0; a < Q.length && hit < 0; a++) { const k = Q[a], i = k % NN, j = (k / NN) | 0, [x, z] = N.at(k); if (Math.hypot(x - cx, z - cz) > far) { hit = k; break; } for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const u = i + di, v = j + dj, q = v * NN + u; if ((!di && !dj) || u < 0 || v < 0 || u >= NN || v >= NN || !c[q] || from[q] >= 0) continue; if (di && dj && (!c[j * NN + u] || !c[v * NN + i])) continue; from[q] = k; Q.push(q); } }
       if (hit < 0) continue; const P = []; for (let k = hit; ; k = from[k]) { P.push(k); if (from[k] === k) break; } // nejužší místo cesty blízko zdi
@@ -128,9 +130,11 @@ export class Raid {
   soldier(p, dt, L) {
     if (p.wait > 0) { p.wait -= dt; return; } const f = this.near(p, L, 1e9), d = f ? dist(p, f) : 1e9; const w0 = this.weap(p), W = WEAPON[w0]; if (d < (W.bow ? 1.9 : W.r) && !p.in) { p.rp = null; return this.swing(p, f, dt, w0); } p.sw = null; if (f && W.bow && !p.in && d < W.r) { p.rp = null; this.face(p, f.x, f.z, dt * 6); p.pose = 'bow'; p.arm = [23, 0]; p.cd -= dt; p.pull = clamp(1 - p.cd / W.t); if (p.cd <= 0) { p.cd = W.t * this.r.range(.92, 1.15); this.count(p.job, this.loose(p, f, aimed(.6, d, W.r, p.sk?.b || 0))); } return; } if (!p.mil) p.arm = hands(p.gear, d > 9);
     const N = this.g.nav, open = f && !p.in && d < 11 && N.time(p.x, p.z, f.x, f.z) < 1e6; if (open) { p.rp = [[f.x, f.z, null]]; p.pi = 0; p.far = 0; }
-    else if ((p.re = (p.re || 0) - dt) <= 0 || !p.rp) { if (this.budget <= 0) return; this.budget--; p.re = 2 + this.r(); const chase = f && (d < 95 || this.t > 45); let to = chase ? f : this.g.people.exit(p.job), s = [p.x, p.z], pre = []; if (p.in) { const D = this.g.people, a = D.door(p.in, 0), o = D.door(p.in, 1); pre = [[p.x, p.z, p.in], [a[0], a[1], p.in], [o[0], o[1], null]]; s = o; } if (!chase && !p.in && dist(p, to) < 5) { p.rp = null; p.pose = 'guard'; if (f) this.face(p, f.x, f.z, dt * 5); return; } const q = N.path(...s, to.x, to.z); if (!q && !pre.length) { p.rp = null; p.pose = 'guard'; return; } p.rp = [...pre, ...(q || []).map(e => [e[0], e[1], null])]; p.pi = 0; }
+    else if ((p.re = (p.re || 0) - dt) <= 0 || !p.rp) { if (this.budget <= 0) return; this.budget--; p.re = 2 + this.r(); const chase = f && (d < 95 || this.t > 45); let to = chase ? f : this.g.people.exit(p.job), s = [p.x, p.z], pre = []; if (p.in) { const D = this.g.people, a = D.door(p.in, 0), o = D.door(p.in, 1); pre = [[p.x, p.z, p.in], [a[0], a[1], p.in], [o[0], o[1], null]]; s = o; } if (!chase && !p.in && dist(p, to) < 5) { p.rp = null; p.pose = 'guard'; if (f) this.face(p, f.x, f.z, dt * 5); return; } const q = N.path(...s, to.x, to.z) || this.post(s); if (!q && !pre.length) { p.rp = null; p.pose = 'guard'; return; } p.rp = [...pre, ...(q || []).map(e => [e[0], e[1], null])]; p.pi = 0; }
     if (p.rp && this.walk(p, dt, 2.15 * p.k) === 'cil') { p.rp = null; p.pose = 'guard'; }
   }
+  /** k lapkům nevede cesta: vojáci se postaví za bránu nebo palisádu, do které se právě seká */
+  post(s) { const N = this.g.nav, b = this.g.blds.filter(b => b.hurtBy && !b.br).sort((a, c) => c.hurtBy - a.hurtBy)[0]; if (!b) return null; const o = { x: s[0], z: s[1] }; for (const m of [4.5, -4.5]) { const q = { x: b.x + Math.sin(b.ry) * m, z: b.z + Math.cos(b.ry) * m }; if (N.free(q.x, q.z) && N.link(o, q)) return N.path(...s, q.x, q.z); } return null; }
   count(b, ok) { const s = this.shots[b.uid] ||= [0, 0]; s[0]++; if (ok) s[1]++; }
   /** strážný na věži; z vyvýšeného místa dostřelí dál */
   shoot(p, dt, L) {
@@ -143,7 +147,7 @@ export class Raid {
   end() {
     this.over = true; const C = this.C, g = this.g, hurt = [], dead = []; for (const p of g.people.list.slice()) { if (p.down) { const sol = p.hp != null && this.guard(p); if (!this.test && this.r() < (sol ? .16 : .08) && C.pop > 6) dead.push(p); else { hurt.push(p); if (!this.test) p.hurt = Math.round(C.dayS * this.r.range(.8, 1.7)); } } if (p.war || p.hide || p.down) { p.hide = 0; this.free(p); } p.hitT = 0; if (this.test) { delete p.hp; delete p.kills; } else if (p.down || p.hp >= p.mx) delete p.hp; delete p.mx; p.down = 0; }
     this.gain = {}; if (!this.test) { for (const p of dead) C.back_(p); for (const f of this.foes) if (f.down) { const g = f.gear; for (const [k, y] of [[g.w, 1], ['stit', g.s], ['helma', g.h], ['kyrys', g.b], ['nohavice', g.l]]) if (y && MAKE[k] && this.r() < .4 && (C.arm[k] || 0) < ROOM) { C.arm[k] = (C.arm[k] || 0) + 1; this.gain[k] = (this.gain[k] || 0) + 1; } } }
-    if (dead.length) g.people.list = g.people.list.filter(p => !dead.includes(p)); for (const b of this.broken) { b.br = 0; if (this.test || !g.blds.includes(b)) continue; C.damage(b, b.def.line ? .8 : .25); } for (const b of g.blds) if (WALL[b.id]) { delete b.hp; delete b.mh; delete b.hurtBy; } if (this.broken.length) g.commit(); else g.changed(); C.raidEnd(this, hurt, dead);
+    if (dead.length) g.people.list = g.people.list.filter(p => !dead.includes(p)); for (const b of this.broken) { b.br = 0; if (this.test || !g.blds.includes(b)) continue; C.damage(b, b.def.line ? .8 : .25); } for (const b of g.blds) if (WALL[b.id]) { delete b.hp; delete b.mh; delete b.hurtBy; } const re = g.blds.filter(b => b.shut === 2); for (const b of re) delete b.shut; if (this.broken.length || re.length) g.commit(); else g.changed(); C.raidEnd(this, hurt, dead);
   }
 }
 

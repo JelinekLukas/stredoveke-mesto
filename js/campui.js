@@ -1,13 +1,15 @@
 // Panely hry Od osady k městu: přehled sídla, úkoly, potřeby lidí, události a obchod.
-import { RANK, SEASON, SD, RES, PRICE, cost, lvl, upCost, upRank } from './camp.js';
+import { RANK, SEASON, SD, RES, PRICE, PART, cost, lvl, upCost, upRank } from './camp.js';
 import { UP, upText } from './up.js';
-import { TOWER, SOLDIER } from './raid.js';
+import { TOWER, SOLDIER, WALL } from './raid.js';
+import { GATE } from './nav.js';
 import { WEAPON, ARMOR, MAKE, ITEM, ROOM, LIFE, FULL, TRADE, blows, soak, aimed, level, describe } from './arms.js';
 const $ = s => document.querySelector(s), el = (t, a = {}, ...k) => { const e = document.createElement(t); for (const q in a) q.startsWith('on') ? e.addEventListener(q.slice(2), a[q]) : q === 'text' ? e.textContent = a[q] : e.setAttribute(q, a[q]); e.append(...k); return e; };
 export const MARK = { drevo: '#b07a44', kamen: '#a9adb0', nastroje: '#6f9cc4', grose: '#e2b93b', obili: '#d9c56a' };
 /** cena jako řada barevných značek s čísly */
 export const priceTag = id => { const c = cost(id), k = Object.keys(c); return el('span', { class: 'cost', 'aria-label': k.length ? 'Cena: ' + k.map(q => `${RES[q]} ${c[q]}`).join(', ') : 'Zdarma' }, ...(k.length ? k.map(q => el('i', { style: `--m:${MARK[q]}`, title: RES[q], text: c[q] })) : [el('i', { class: 'free', text: 'zdarma' })])); };
 
+const MANY = { kopi: 'Kopí', mec: 'Meče', palcat: 'Palcáty', halapartna: 'Halapartny', luk: 'Luky', stit: 'Štíty', helma: 'Helmy', kyrys: 'Kyrysy', nohavice: 'Nohavice' };
 const Up = s => s[0].toUpperCase() + s.slice(1), pct = v => Math.round(v * 100) + ' %', kr = n => n === 1 ? '1 ránu' : n < 5 ? `${n} rány` : `${n} ran`, kus = n => n === 1 ? '1 ranou' : `${n} ranami`;
 const STOCK = { sklad: ['drevo', 'kamen', 'nastroje'], sypka: ['obili', 'mouka', 'chleb', 'maso', 'ryby', 'pivo'], tabor: ['drevo', 'kamen', 'nastroje', 'obili', 'mouka', 'chleb', 'maso', 'ryby', 'pivo'] };
 const ui_ = { k: '' }, bar = v => el('i', { class: v < .4 ? 'lo' : v < .7 ? 'mi' : '', style: `--v:${Math.round(v * 100)}%`, role: 'img', 'aria-label': `${Math.round(v * 100)} %` });
@@ -16,7 +18,7 @@ const MAKE_AT = new Set(['zbrojir', 'platner']);
 export class CampUI {
   constructor(ui) {
     this.ui = ui; this.g = ui.g; this.key = ''; this.open = !matchMedia('(max-width:820px)').matches; $('#gB').onclick = () => { this.open = !this.open; this.key = ''; this.draw(); };
-    $('#walls').onclick = () => { $('#menu').hidden = true; this.g.checkWalls(); }; $('#drill').onclick = () => { $('#menu').hidden = true; this.g.camp?.drill(); }; $('#raids').onclick = () => { const C = this.g.camp; if (!C) return; C.raids = !C.raids; if (!C.raids) C.rw = null; this.g.dirtySave = true; this.rset(); };
+    this.fitTop(); $('#walls').onclick = () => { $('#menu').hidden = true; this.g.checkWalls(); }; $('#drill').onclick = () => { $('#menu').hidden = true; this.g.camp?.drill(); }; $('#raids').onclick = () => { const C = this.g.camp; if (!C) return; C.raids = !C.raids; if (!C.raids) C.rw = null; this.g.dirtySave = true; this.rset(); };
     $('#play').onclick = () => { $('#menu').hidden = true; if (this.g.camp) return this.g.free(); this.start(); }; $('#again').onclick = () => ui.ask('Začít hru Od osady k městu znovu? Současná osada se přepíše, jakmile postavíš nový tábor.', () => this.g.campaign());
   }
   rset() { const C = this.g.camp; $('#raids').textContent = `Nájezdy: ${C?.raids ? 'zapnuté' : 'vypnuté'}`; $('#raids').setAttribute('aria-pressed', !!C?.raids); }
@@ -26,17 +28,19 @@ export class CampUI {
   resume() { this.ui.hint(`Vítej zpět. ${RANK[this.g.camp.rank]}, ${SEASON[this.g.camp.season].toLowerCase()}, ${this.g.camp.year}. rok.`); }
   welcome(had) { this.modal('Středověké město', 'Jak chceš hrát?\n\nOd osady k městu: začneš s osmi lidmi a čtyřmi stany. Staráš se o jídlo, teplo i spokojenost a vedeš sídlo od osady až ke královskému městu.\n\nVolné stavění: všechno je zdarma a hned hotové, stavíš podle sebe.', [['Od osady k městu', () => this.start()], [had ? 'Pokračovat ve volném stavění' : 'Volné stavění', () => { }]], () => this.g.constructor.pref('uvod', '1')); }
   intro() { this.open = !matchMedia('(max-width:820px)').matches; this.ui.hint('Vyber místo pro tábor a klikni. Hodí se rovina blízko lesa.'); }
-  tick() { this.draw(); this.raid(); }
+  /** panely pod horní lištou se posunou, když má lišta víc řádků */
+  fitTop() { const f = () => document.body.style.setProperty('--tt', Math.round($('#top').getBoundingClientRect().bottom + 8) + 'px'); new ResizeObserver(f).observe($('#top')); f(); }
+  tick() { this.draw(); this.raid(); this.arms(); }
   /** lišta během nájezdu */
   raid() {
-    const C = this.g.camp, R = C?.raid, B = $('#raid'), on = !!R && !R.over, k = on ? JSON.stringify([R.live().length, R.alarm, R.test, this.g.people.list.filter(p => p.war && !p.down).length]) : ''; if (k === this.rk) return; this.rk = k; B.hidden = !on; document.body.classList.toggle('raid', on); if (!on) return; document.body.style.setProperty('--rt', Math.round($('#top').getBoundingClientRect().bottom + 8) + 'px');
-    B.replaceChildren(el('p', {}, el('b', { text: R.test ? 'Zkušební nájezd' : 'Nájezd!' }), ` Lapků: ${R.live().length} z ${R.n}. Obránců: ${this.g.people.list.filter(p => p.war && !p.down).length}.`), el('button', { ...(R.alarm ? {} : { class: 'go' }), title: 'Lidé se schovají do tvrze, kostela nebo domů. Práce zatím stojí.', text: R.alarm ? 'Odvolat poplach' : 'Zvonit na poplach', onclick: () => { R.ring(!R.alarm); this.raid(); } }), el('button', { text: 'Ukázat lapky', onclick: () => { const f = R.live()[0]; if (f) this.look(f.x, f.z, 48); } }), el('button', { text: 'Dostřel věží', title: 'Ukáže okruhy všech věží a bran', onclick: () => { this.g.select(null); this.g.showTowers(); } }));
+    const C = this.g.camp, R = C?.raid, B = $('#raid'), on = !!R && !R.over, k = on ? JSON.stringify([R.live().length, R.alarm, R.test, this.g.gateList.map(b => b.shut || 0), this.g.people.list.filter(p => p.war && !p.down).length]) : ''; if (k === this.rk) return; this.rk = k; B.hidden = !on; document.body.classList.toggle('raid', on); if (!on) return; document.body.style.setProperty('--rt', Math.round($('#top').getBoundingClientRect().bottom + 8) + 'px');
+    B.replaceChildren(el('p', {}, el('b', { text: R.test ? 'Zkušební nájezd' : 'Nájezd!' }), ` Lapků: ${R.live().length} z ${R.n}. Obránců: ${this.g.people.list.filter(p => p.war && !p.down).length}.`), el('button', { ...(R.alarm ? {} : { class: 'go' }), title: 'Lidé se schovají do tvrze, kostela nebo domů. Práce zatím stojí.', text: R.alarm ? 'Odvolat poplach' : 'Zvonit na poplach', onclick: () => { R.ring(!R.alarm); this.raid(); } }), ...this.gates(), el('button', { text: 'Ukázat lapky', onclick: () => { const f = R.live()[0]; if (f) this.look(f.x, f.z, 48); } }), el('button', { text: 'Dostřel věží', title: 'Ukáže okruhy všech věží a bran', onclick: () => { this.g.select(null); this.g.showTowers(); } }));
   }
   look(x, z, d) { const g = this.g; g.follow = false; g.select(null); Object.assign(g.view, { x, z, dist: d }); }
   draw() {
-    const C = this.g.camp; if (!C) return; const S = this.g.sim.res, G = C.phase ? C.goalList() : [], tip = C.advice(), free = this.g.people.list.filter(p => !p.job && !p.bye).length, rep = Math.round(C.rep), h = Math.round(C.happy), k = JSON.stringify([C.rank, C.day, h, rep, G, tip, free, C.trade, C.req, C.need.map(n => Math.round(n.v * 20)), C.rw, C.rw && S.grose >= C.rw.pay, this.open, C.phase, C.req && S[C.req.k] >= C.req.n]); if (k === this.key) return; this.key = k;
-    $('#gN').textContent = RANK[C.rank]; $('#gS').textContent = `${SEASON[C.season]} ${C.dd + 1}/${SD}, ${C.year}. rok`; $('#gS').title = `${SEASON[C.season]}, den ${C.dd + 1} ze ${SD}`; $('#gH').textContent = `${h} %`; $('#gH').className = h < 35 ? 'bad' : ''; $('#gB').setAttribute('aria-expanded', this.open); const b = $('#gX'); b.hidden = !this.open; if (!this.open) return; const o = [el('p', { class: 'tip', text: tip })]; if (!C.phase) return b.replaceChildren(...o);
-    if (C.rw) { const w = C.rw, ok = S.grose >= w.pay; o.push(el('div', { class: 'req' }, el('p', { text: `Lapkové: asi ${w.n}, přijdou ${w.day > C.day ? 'zítra' : 'dnes'} kolem ${Math.floor(w.h)}. hodiny.` }), el('div', { class: 'btns', style: 'margin-top:6px' }, el('button', { text: 'Ukázat odkud', onclick: () => this.look(w.x, w.z, 110) }), this.check(), el('button', { text: 'Dostřel věží', onclick: () => { this.g.select(null); this.g.showTowers(); } }), el('button', { ...(ok ? {} : { disabled: '' }), text: `Výkupné ${w.pay} grošů`, onclick: () => { C.ransom(); this.draw(); } })))); }
+    const C = this.g.camp; if (!C) return; const S = this.g.sim.res, G = C.phase ? C.goalList() : [], tip = C.advice(), free = this.g.people.list.filter(p => !p.job && !p.bye).length, rep = Math.round(C.rep), h = Math.round(C.happy), k = JSON.stringify([C.rank, C.day, h, rep, G, tip, free, C.trade, C.req, C.need.map(n => Math.round(n.v * 20)), C.rw, C.rw && S.grose >= C.rw.pay, C.rw && this.g.gateList.map(b => b.shut || 0), this.open, C.phase, C.req && S[C.req.k] >= C.req.n]); if (k === this.key) return; this.key = k;
+    $('#gN').textContent = RANK[C.rank]; $('#gS').textContent = `Den ${C.day + 1}, ${SEASON[C.season]} ${C.dd + 1}/${SD}, ${C.year}. rok`; $('#gS').title = `${C.day + 1}. den od založení osady. ${SEASON[C.season]}, den ${C.dd + 1} ze ${SD}`; $('#gH').textContent = `${h} %`; $('#gH').className = h < 35 ? 'bad' : ''; $('#gB').setAttribute('aria-expanded', this.open); const b = $('#gX'); b.hidden = !this.open; if (!this.open) return; const o = [el('p', { class: 'tip', text: tip })]; if (!C.phase) return b.replaceChildren(...o);
+    if (C.rw) { const w = C.rw, ok = S.grose >= w.pay; o.push(el('div', { class: 'req' }, el('p', { text: `Lapkové: asi ${w.n}, přijdou ${w.day > C.day ? 'zítra' : 'dnes'} kolem ${Math.floor(w.h)}. hodiny.` }), el('div', { class: 'btns', style: 'margin-top:6px' }, el('button', { text: 'Ukázat odkud', onclick: () => this.look(w.x, w.z, 110) }), this.check(), ...this.gates(), el('button', { text: 'Dostřel věží', onclick: () => { this.g.select(null); this.g.showTowers(); } }), el('button', { ...(ok ? {} : { disabled: '' }), text: `Výkupné ${w.pay} grošů`, onclick: () => { C.ransom(); this.draw(); } })))); }
     if (C.trade) o.push(el('button', { class: 'go', text: 'Obchodovat s kupci', onclick: () => this.shop() }));
     if (C.req) { const q = C.req, ok = S[q.k] >= q.n; o.push(el('div', { class: 'req' }, el('p', { text: `Slib králi: ${RES[q.k]} ${q.n}. ${q.until - C.day > 0 ? `Zbývá dní: ${q.until - C.day}.` : 'Dnes je poslední den!'}` }), el('button', { ...(ok ? { class: 'go' } : { disabled: '' }), text: ok ? 'Odevzdat králi' : `Máš zatím ${Math.floor(S[q.k])}`, onclick: () => { C.give(); this.draw(); } }))); }
     if (G.length) o.push(el('h3', { text: ['Aby z osady byla ves', 'Aby ze vsi bylo městečko', 'Aby z městečka bylo město'][C.rank] }), el('ul', { class: 'gl' }, ...G.map(([t, a, n]) => el('li', { class: a >= n ? 'ok' : '' }, el('span', { text: t }), el('b', { text: a >= n && n === 1 ? 'hotovo' : `${a} / ${n}` })))));
@@ -56,8 +60,21 @@ export class CampUI {
     }; draw();
   }
   /** co je ve skladu, v sýpce nebo na táborovém voze */
+  /** zavírání a otevírání vybrané brány */
+  gate(b, U) {
+    const g = this.g, C = g.camp, n = C && b.shut ? C.shutOut() : 0, R = C?.raid && !C.raid.over, key = JSON.stringify(['z', b.uid, b.shut || 0, b.br, n, R, C?.rw ? 1 : 0]); if (key === this.uk && U.firstChild) return; this.uk = key; if (b.br) return U.replaceChildren();
+    U.replaceChildren(el('div', { class: 'up' }, el('h3', { text: b.shut ? 'Brána je zavřená' : 'Brána je otevřená' }), el('button', { class: 'go', text: b.shut ? 'Otevřít' : 'Zavřít', onclick: () => { g.bar([b], !b.shut); this.better(b); } })),
+      el('p', { text: b.shut ? 'Nikdo tudy neprojde, lidé si hledají jinou cestu.' + (C ? ' Lapkové ji musí prorazit.' : '') : 'Lidé tudy volně chodí.' + (C ? ' Při nájezdu tudy projdou i lapkové.' : '') }), ...(C ? [el('p', { class: 'dim', text: b.id === 'brana' ? 'Je to slabší místo: vrata prorazit jde, kamennou hradbu ne.' : `Je to slabší místo: vydrží ${WALL.pbrana} bodů, díl palisády ${WALL.palisada}.` })] : []), ...(n ? [el('p', { class: 'bad', text: `Domů se teď nedostane lidí: ${n}.` })] : []));
+  }
+  /** tlačítko pro všechny brány naráz; co se zavře takhle, po nájezdu se samo otevře */
+  gates() { const g = this.g, L = g.gateList, o = L.filter(b => !b.shut).length; return L.length ? [el('button', { ...(o ? { class: 'go' } : {}), title: o ? 'Zavře všechny brány. Po nájezdu se samy zase otevřou.' : 'Otevře všechny brány', text: o ? 'Zavřít brány' : 'Otevřít brány', onclick: () => { const n = g.bar(L, !!o, 2), out = o ? g.camp.shutOut() : 0; if (n) g.ui.hint(o ? 'Brány jsou zavřené.' + (out ? ` Venku zůstalo lidí: ${out}.` : '') : 'Brány jsou otevřené.', out ? 1 : 0); this.rk = this.key = ''; this.tick(); } })] : []; }
+  /** zbraně a zbroj v horní liště: tučně volné kusy, v závorce kolik jich lidé nosí */
+  arms() {
+    const C = this.g.camp, L = C?.phase ? C.arsenal().filter(([, a, w]) => a || w) : [], on = L.length > 0, k = JSON.stringify(L); if (k === this.ak) return; this.ak = k; const B = $('#arm'); B.hidden = !on; B.replaceChildren(...(on ? [el('div', { class: 'h' }, el('dt', { text: 'Zbrojnice' })), ...L.map(([k, a, w]) => el('div', { title: `Volné ve zbrojnici: ${a}. Nosí lidé: ${w}.` }, el('dt', { text: MANY[k] }), el('dd', { class: a ? '' : 'nul' }, `${a}`, ...(w ? [el('small', { text: ` (${w})` })] : []))))] : []));
+  }
   /** vylepšení vybrané stavby: stupeň, co přidá, cena a postup prací */
   better(b) {
+    if (b && GATE.has(b.id) && !(b.pr < 1)) return this.gate(b, $('#sU'));
     const g = this.g, C = g.camp, U = $('#sU'), u = b && UP[b.id]; if (!u || b.pr < 1 || b.fire) { if (U.firstChild) U.replaceChildren(); this.uk = ''; return; } const l = b.lv || 0, on = b.upg != null, no = C && !on && l < u.n ? C.upNo(b) : null, w = on ? C.crew(b) : 0, key = JSON.stringify([b.uid, l, on && Math.round(b.upg * 50), no, w, C?.rank]); if (key === this.uk && U.firstChild) return; this.uk = key;
     const o = [], top = (text, onclick, x = {}) => el('div', { class: 'up' }, el('h3', { text: `Stupeň ${l + 1} z ${u.n + 1}` }), ...(text ? [el('button', { text, onclick, ...x })] : []));
     if (!C) o.push(top(l < u.n ? 'Vylepšit' : 'Vrátit na první', () => { g.snapshot(); g.raise(b, l < u.n ? l + 1 : 0); g.dirtySave = true; }));
@@ -78,13 +95,21 @@ export class CampUI {
   /** životy, zbraň, zbroj a výcvik vybraného člověka nebo lapky */
   fighter(p) {
     const C = this.g.camp, M = $('#sM'); if (!C) return; const mil = p.foe || C.mil(p), g = p.gear, w = p.foe || mil ? g?.w : TRADE[p.job?.id], key = JSON.stringify([p.id, Math.ceil(p.hp ?? -1), p.down ? 1 : 0, g, w, p.sk && [Math.floor(p.sk.m), Math.floor(p.sk.b)], p.loot, p.kills, mil && !p.foe ? C.arm : 0, C.raid && !C.raid.over]); if (key === this.fk && M.firstChild) return; if (M.contains(document.activeElement) && document.activeElement.tagName === 'SELECT') return; this.fk = key; const o = [this.hp(p)], W = WEAPON[w], L = [];
-    if (mil && W) { L.push(['Zbraň', `${Up(W.n)}, síla rány ${W.d}`], ['Zbroj', describe(g).length ? Up(describe(g).join(', ')) + (soak(g, 'mec') ? `. Ubere z rány ${pct(soak(g, 'mec'))}` : '') : 'Žádná']); if (p.loot) L.push(['Kořist', `${Up(RES[p.loot[0]])} ${p.loot[1]}`]); const s = p.sk || C.skill(p); L.push(['Boj zblízka', `${Math.floor(s.m)} ze 100, ${level(s.m)}`], ['Střelba', `${Math.floor(s.b)} ze 100, ${level(s.b)}`]); if (p.kills) L.push(['Srazil k zemi', p.kills]); }
+    if (mil && W) { if (p.foe) L.push(['Zbraň', `${Up(W.n)}, síla rány ${W.d}`]); L.push(['Zbroj', p.foe ? (describe(g).length ? Up(describe(g).join(', ')) : 'Žádná') : `Ubere z rány ${pct(soak(g, 'mec'))}`]); if (p.foe && soak(g, 'mec')) L.push(['Ubere z rány', pct(soak(g, 'mec'))]); if (p.loot) L.push(['Kořist', `${Up(RES[p.loot[0]])} ${p.loot[1]}`]); const s = p.sk || C.skill(p); L.push(['Boj zblízka', `${Math.floor(s.m)} ze 100, ${level(s.m)}`], ['Střelba', `${Math.floor(s.b)} ze 100, ${level(s.b)}`]); if (p.kills) L.push(['Srazil k zemi', p.kills]); }
     if (L.length) o.push(el('dl', { class: 'gear' }, ...L.flatMap(([a, b]) => [el('dt', { text: a }), el('dd', { text: b })])));
     if (p.foe) o.push(el('p', { text: `Osadníka bez zbroje srazí na ${kr(blows(w, LIFE.folk, {}))}, vojáka v plné zbroji na ${kr(blows(w, LIFE.man, FULL))}.` }), ...(p.down ? [] : [el('p', { text: `Srazí ho ${kus(blows('mec', p.hp, g))} mečem nebo šípů: ${blows('luk', p.hp, g)}.` })]));
     else if (mil && W) o.push(el('p', { text: `Lapku bez zbroje srazí na ${kr(blows(w, LIFE.foe, {}))}. Úder lapky mečem vydrží ${blows('mec', LIFE.man, g)}krát.` }));
     else o.push(el('p', { text: C.raid && !C.raid.over && p.war ? `Brání se: ${W?.n || 'holé ruce'}.` : !p.fem && W ? `Když na něj lapka narazí, může se bránit: ${W.n}, síla rány ${W.d}.` : 'Před lapky se jde schovat.' }));
-    if (mil && !p.foe && SOLDIER.has(p.job.id) && !(C.raid && !C.raid.over)) { const S = el('select', { 'aria-label': 'Zbraň vojáka' }, ...['mec', 'halapartna', 'palcat', 'kopi', 'luk', 'kyj'].filter(k => k === g?.w || k === 'kyj' || C.arm[k] > 0).map(k => el('option', { value: k, ...(k === g?.w ? { selected: '' } : {}), text: `${Up(WEAPON[k].n)}${k === g?.w || k === 'kyj' ? '' : ` (ve zbrojnici ${C.arm[k]})`}` }))); S.onchange = () => { C.arms(p, S.value); p.gear.own = 1; S.blur(); this.fk = ''; this.fighter(p); }; o.push(el('label', { class: 'wp' }, 'Vyměnit zbraň', S)); }
+    if (mil && !p.foe && g) o.splice(1, 0, ...this.outfit(p));
     M.replaceChildren(...o);
+  }
+  /** co má voják na sobě a za co to jde vyměnit */
+  outfit(p) {
+    const C = this.g.camp, g = p.gear, A = C.arm, sol = SOLDIER.has(p.job.id), W = WEAPON[g.w], off = C.raid && !C.raid.over, redo = () => { this.fk = ''; this.ak = ''; this.fighter(p); this.arms(); }, row = (n, x, y) => el('tr', {}, el('td', {}, n, ...(x ? [el('small', { text: x })] : [])), el('td', {}, y));
+    if (off) return [el('h3', { text: 'Co má na sobě' }), el('p', { text: `${Up([W.n, ...describe(g)].join(', '))}. Během nájezdu se výstroj nemění.` })];
+    const S = el('select', { 'aria-label': 'Zbraň vojáka' }, ...['mec', 'halapartna', 'palcat', 'kopi', 'luk', 'kyj'].filter(k => k === g.w || k === 'kyj' || A[k] > 0).map(k => el('option', { value: k, ...(k === g.w ? { selected: '' } : {}), text: `${Up(WEAPON[k].n)}, rána ${WEAPON[k].d}${k === g.w || k === 'kyj' ? '' : ` (volné ${A[k]})`}` }))); S.onchange = () => { C.arms(p, S.value); p.gear.own = 1; S.blur(); redo(); };
+    const part = ([k, q]) => { const two = k === 's' && W.two, a = A[q] || 0; return row(ITEM[q], g[k] ? '' : two ? 'zbraň je obouruční' : a ? `volné: ${a}` : 'žádné volné', el('button', { ...(g[k] || (a && !two) ? {} : { disabled: '' }), 'aria-label': `${g[k] ? 'Sundat' : 'Dát'}: ${ITEM[q]}`, text: g[k] ? 'Sundat' : 'Dát', onclick: () => { C.wear1(p, k); redo(); } })); };
+    return [el('h3', { text: 'Co má na sobě' }), el('table', { class: 'st fit' }, el('tbody', {}, sol ? row('Zbraň', '', S) : row('Luk', 'patří ke stanovišti', ''), ...PART.filter(q => sol || q[0] !== 's').map(part))), ...(g.own || (g.no && Object.keys(g.no).length) ? [el('button', { class: 'wide', title: 'Vezme si nejlepší volnou zbraň a zbroj', text: 'Ať se vystrojí sám', onclick: () => { C.auto(p); redo(); } })] : [])];
   }
   /** věže, kasárny, zbrojířské dílny a hradby: co hráč potřebuje vědět a nastavit */
   fort(b, M) {

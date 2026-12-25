@@ -29,10 +29,15 @@ osada, ves, městečko a královské město.
 - Každý člověk má vlastní potřeby: jídlo, voda, teplo, bydlení, víra, pivo, trh, bezpečí a okolí. S hodností jich přibývá.
   Studna, kostel, krčma a trh působí jen na domy ve svém okruhu. Dřevěný kostelík pokryje 80 m, kamenný kostel 120 m.
 - Cesty a mosty stojí groše a zrychlují chůzi. Lidé si vybírají trasu podle skutečného času. Lávka je jen na úzkou vodu, most i na širokou. Na druhý břeh se bez mostu stavět nedá.
+- Ryby z chaty u vody jsou další zdroj jídla, v zimě je úlovek poloviční.
 - Od vsi výš přicházejí nájezdy lapků, den předem přijde varování. Brání se věžemi, palisádou, branami a vojáky z kasáren, nebo výkupným. V Nabídce jde nájezd vyzkoušet nanečisto nebo nájezdy vypnout.
+- Každý bojovník má životy, zbraň, zbroj a dovednost v boji zblízka a ve střelbě. Počet ran, které vydrží, plyne z výzbroje (`js/arms.js`).
+- Zbrojírna dělá zbraně a štíty, platnéř helmy, kyrysy a plátové nohavice. Kovář dělá jen nástroje. Vojáci v kasárnách cvičí a výzbroj si berou ze zbrojnice.
+- Věž střílí jen se strážným. Šance na zásah klesá se vzdáleností, roste s výcvikem a z kamenné věže je vyšší než z dřevěné.
+- Palisáda sahá kousek do vody. Tlačítko Zkontrolovat opevnění najde místo, kudy se dá projít bez sekání.
 - Král dává na výběr ze dvou žádostí. Pověst je podmínkou povýšení, nesplněný slib a nezaplacená daň ji srážejí.
 - Přicházejí i další události: kupci, poutníci, sucho, tuhá zima a požár, po kterém je potřeba materiál na opravu.
-- Sídlo může upadnout, ale hra natvrdo nekončí. Obrana před nájezdy zatím chybí.
+- Sídlo může upadnout, ale hra natvrdo nekončí.
 
 Kampaň a volné stavění mají oddělené uložené pozice. Ceny a pravidla jsou v `js/camp.js`.
 
@@ -60,7 +65,8 @@ Kampaň a volné stavění mají oddělené uložené pozice. Ceny a pravidla js
 | `js/weather.js` | padající sníh a plameny |
 | `js/kit.js`, `js/props.js` | stavební díly a drobné předměty |
 | `js/people.js`, `js/sim.js`, `js/nav.js` | lidé, výroba, hledání cesty |
-| `js/raid.js` | nájezd lapků: útočníci, obránci, šípy, škody |
+| `js/raid.js`, `js/arms.js` | nájezd lapků: útočníci, obránci, šípy, škody; zbraně, zbroj a počítání ran |
+| `js/sound.js` | zvuky skládané v prohlížeči ze šumu a tónů, bez nahrávek |
 | `js/world.js`, `js/veg.js`, `js/sky.js` | terén a jeho tvarování, porost, obloha a denní doba |
 | `js/mats.js`, `js/post.js` | materiály a závěrečné efekty obrazu |
 | `js/ui.js`, `js/save.js`, `js/demo.js` | ovládací prvky, ukládání, ukázkové městečko |
@@ -78,6 +84,8 @@ Ostatní testy potřebují Playwright s Chromiem a vypisují naměřené hodnoty
 - `node tests/pravidla.cjs` – sklady, ložiska, cesty, mosty, brána, práce, kupci, opravy a sliby (skončí chybou, když něco neprojde)
 - `node tests/cesty.cjs` – volba cesty podle času, lávky a mosty, svah u staveb, dosah kostelů, zásoby ve skladu a rychlosti (skončí chybou, když něco neprojde)
 - `node tests/najezd.cjs` – nájezd lapků: krádež, věže, palisáda, vojáci, poplach, léčení, opravy a výkupné (skončí chybou, když něco neprojde)
+- `node tests/zbrane.cjs` – zbraně, zbroj, výcvik, panely bojovníka a věže, rybář, palisáda ve vodě (`a` nebo `b` na konci = jen půlka; skončí chybou, když něco neprojde)
+- `node tests/zvuky.cjs` – hlasitost a délka každého zvuku, spouštění ve hře a ztlumení (skončí chybou, když něco neprojde)
 - `node tests/kampan.cjs 1 dobry 60 100` – automatický hráč projde kampaň: semínko, styl (`dobry`, `liny`, `nic`), nejvýš dnů, nejvýš sekund
 - `node tests/hospodarstvi.cjs` – tři dny výroby
 - `node tests/ulozeni.cjs` – střet uloženého a rozestavěného města

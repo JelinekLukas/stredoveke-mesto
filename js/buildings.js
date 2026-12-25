@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { Geo, V } from './kit.js';
 import * as F from './props.js';
 import { TAU, lerp } from './util.js';
+import { UP } from './up.js';
 
 export const PARTS = ['base', 'int0', 'up1', 'int1', 'roof'];
 export class Bld {
@@ -12,11 +13,18 @@ export class Bld {
   smoke(x, y, z, k = 1) { this.smokes.push({ x, y, z, k }); }
   spot(x, y, z, ry, pose, o = {}) { this.spots.push({ x, y, z, ry, pose, ...o }); }
 }
-export { PL, house, walls, laundry, merlons, crown, slit, flag, sign, CLOTHS };
+export { PL, house, walls, laundry, merlons, crown, slit, flag, sign, CLOTHS, dormers };
 const PL = .22, TH = { timber: .22, stone: .5, planks: .16, ashlar: .7 }, DH = 1.95;
 const SIDE = (w, d) => ({ f: [-w / 2, d / 2, 0, w], r: [w / 2, d / 2, Math.PI / 2, d], b: [w / 2, -d / 2, Math.PI, w], l: [-w / 2, -d / 2, -Math.PI / 2, d] });
 
 /** Obecný dům. o.fl = [{h, st, f:[otvory], r, b, l}], otvor: číslo x od středu = okno, {door:1,x}, {x,w,h,y,...} */
+/** vikýře na přední straně střechy; počátek je na vršku zdí */
+function dormers(g, w, d, h, L, n, shut, ch) {
+  const zf = d / 2 * .7, s = h / (d / 2), yb = (d / 2 - zf) * s, W = 1.35, H = .95, top = yb + H + .55, zb = Math.max(.05, d / 2 - top / s);
+  for (const x of n > 1 ? [-w * .24, w * .24] : [ch && ch[1] > 0 && Math.abs(ch[0]) < 1.4 ? w * .24 : 0]) { const l = zf - zb;
+    g.box(x, yb - .25, (zf + zb) / 2, W, H + .25, l, 'planks', 1, { skip: '-' }); g.push(x, yb + .12, zf); g.window({ x: 0, y: 0, w: .62, h: .66 }, .02, { shut: false }); g.pop();
+    g.at(x, yb + H, (zf + zb) / 2 + .1, Math.PI / 2, () => g.gable(l + .2, W, .62, L === 'thatch' ? 'shingles' : L, { gable: 'planks', ox: .16, oz: .2 })); }
+}
 function house(b, o) {
   const { base, int0, up1, int1, roof } = b.g, { w, d } = o; let y = PL; b.floors = o.fl.length;
   base.box(0, -2.2, 0, w + .22, 2.2 + PL, d + .22, 'rubble', .95); base.box(0, PL - .03, 0, w - .2, .05, d - .2, o.floor || 'planks', o.ft ?? .95, { grain: 'x' });
@@ -37,7 +45,7 @@ function house(b, o) {
     }
     y += fl.h; if (o.jet && k < o.fl.length - 1) { D_ += o.jet * 2; W_ += o.jetx ? o.jet * 2 : 0; }
   });
-  const R = o.roof; roof.push(0, y, 0); roof.gable(W_, D_, R.h, R.L, { gt: R.gt, gable: R.g, t: R.t, ox: R.ox, oz: R.oz, hatch: R.hatch, bt: R.bt }); roof.pop();
+  const R = o.roof; roof.push(0, y, 0); roof.gable(W_, D_, R.h, R.L, { gt: R.gt, gable: R.g, t: R.t, ox: R.ox, oz: R.oz, hatch: R.hatch, bt: R.bt }); if (b.lv && !o.grow) dormers(roof, W_, D_, R.h, R.L, b.lv, o.shut, o.ch); roof.pop();
   if (o.ch) { const [cx, cz, cw = .62, L = 'rubble'] = o.ch, top = y + R.h * (1 - Math.abs(cz) / (D_ / 2)) + 1.15; for (const [g, a, e] of o.fl.length > 1 ? [[int0, PL + (o.ch0 ?? 2.3), PL + o.fl[0].h], [up1, PL + o.fl[0].h, y], [roof, y, top]] : [[int0, PL + (o.ch0 ?? 2.3), y], [roof, y, top]]) if (e > a) g.box(cx, a, cz, cw, e - a, cw, L, .95); roof.box(cx, top - .05, cz, cw + .16, .12, cw + .16, 'ashlar', .9, { skip: '-' }); roof.box(cx, top + .04, cz, cw - .2, .1, cw - .2, 'plain', .06); { const q = V(cx, top + .2, cz).applyMatrix4(roof.M); b.smoke(q.x, q.y, q.z); } }
   return { y, W: W_, D: D_, f1: PL + o.fl[0].h + .04 };
 }
@@ -105,7 +113,7 @@ function kovar(b, v) {
   g.box(0, -2, 0, w + .2, 2.1, d + .2, 'rubble', .9); g.box(0, .08, 0, w, .05, d, 'cobble', .85); const th = .45, H = 3; const S = SIDE(w, d);
   for (const s of 'bl') { const [sx, sz, ry, len] = S[s]; g.at(sx, y, sz, ry, () => { g.push(0, 0, -th / 2); const q = [{ x: len * .4, w: .7, h: .8, y: 1.2 }]; g.wall(len, H, th, q, 'rubble', 'rubble'); g.window(q[0], th / 2, { stone: 1 }); g.pop(); }); }
   g.at(w / 2 - 2.6, y, -d / 2 + th, 0, () => { }); for (const [px, pz] of [[-w / 2 + .15, d / 2 - .15], [-1.4, d / 2 - .15], [1.5, d / 2 - .15], [w / 2 - .15, d / 2 - .15], [w / 2 - .15, 0]]) { g.box(px, y, pz, .26, H - .1, .26, 'timber'); g.box(px, .1, pz, .42, .3, .42, 'ashlar'); for (const s of [-1, 1]) if (Math.abs(px + s * .8) < w / 2) g.beam([px, H - .75, pz], [px + s * .7, H - .02, pz], .13, .13, 'timber'); } g.box(0, H - .12, d / 2 - .15, w, .26, .24, 'timber'); g.box(w / 2 - .15, H - .12, 0, .24, .26, d, 'timber');
-  roof.push(0, H + .12, 0); roof.gable(w, d, 3.2, 'shingles', { oz: .6, ox: .4, gable: 'planks', hatch: 1 }); roof.pop();
+  roof.push(0, H + .12, 0); roof.gable(w, d, 3.2, 'shingles', { oz: .6, ox: .4, gable: 'planks', hatch: 1 }); if (b.lv) dormers(roof, w, d, 3.2, 'shingles', b.lv); roof.pop();
   // výheň
   g.push(-2.7, y, -2.05); g.box(0, 0, 0, 2.2, .85, 1.35, 'rubble', 1); g.box(0, .85, .02, 1.5, .06, .95, 'plain', .06); for (let i = 0; i < 26; i++) { const a = i * 2.4, q = Math.sqrt(i / 26); g.blob(Math.cos(a) * q * .5, .93, Math.sin(a) * q * .32, .065, .05, .06, 'rock', .35, 5); if (i < 13) g.blob(Math.cos(a) * q * .3, .95, Math.sin(a) * q * .22, .055, .045, .05, 'plain', i % 3 ? '#ff5210' : '#ffa030', 6, { glow: 150, flag: 1 }); } g.poly([[-1, 1.9, .65], [1, 1.9, .65], [.45, 2.95, -.2], [-.45, 2.95, -.2]].map(a => V(...a)), 'brick', .85); g.poly([[1, 1.9, .65], [1, 1.9, -.6], [.45, 2.95, -.6], [.45, 2.95, -.2]].map(a => V(...a)), 'brick', .8); g.poly([[-1, 1.9, -.6], [-1, 1.9, .65], [-.45, 2.95, -.2], [-.45, 2.95, -.6]].map(a => V(...a)), 'brick', .8); g.box(0, 1.78, .1, 2.1, .13, 1.3, 'timber', .8, { skip: 't' }); for (const s of [-1, 1]) g.box(s * .95, .85, .58, .14, .95, .14, 'timber', .8); g.beam([.2, .95, .1], [.75, 1.0, .75], .035, .02, 'iron', 1.3); g.beam([-.05, .95, .05], [.2, .95, .1], .035, .02, 'plain', '#ff7a20', { glow: 160, flag: 1 });
   g.at(-1.55, .75, .1, Math.PI / 2, () => { g.poly([[-.35, .28, -.5], [.35, .28, -.5], [.1, .1, .55], [-.1, .1, .55]].reverse().map(a => V(...a)), 'planks', .9); g.blob(0, .06, -.12, .34, .2, .5, 'cloth', '#4a2f20', 10); g.box(0, -.75, -.4, .5, .7, .1, 'timber'); g.beam([0, .3, -.4], [0, .95, -1.0], .05, .05, 'timber'); }); g.pop(); const cx = -2.7, cz = -2.5; roof.box(cx, H, cz, .85, 3.9, .85, 'brick', .85); roof.box(cx, H + 3.85, cz, 1.02, .14, 1.02, 'ashlar', .9, { skip: '-' }); roof.box(cx, H + 3.95, cz, .6, .1, .6, 'plain', .05); g.box(cx, 2.95, cz, .8, .25, .8, 'brick', .8); b.smoke(cx, H + 4.2, cz - .7, 1.8); b.light(-2.7, 1.5, -2.2, { k: 2, fl: 1 });
@@ -232,9 +240,15 @@ export const DEFS = {
 };
 export const CATS = { domy: 'Domy', remesla: 'Řemesla a pole', mesto: 'Město', hrad: 'Hrad a vojsko', drobne: 'Drobnosti', krajina: 'Cesty a stromy', teren: 'Terén' };
 /** definice stavby; most má šířku podle délky zvolené ve variantě */
-export const defOf = (id, v = 0) => { const d = DEFS[id]; return d?.span ? (d.by ||= {})[v] ||= Object.assign(Object.create(d), { w: d.span[v] }) : d; };
+export const defOf = (id, v = 0, l = 0) => { const d = DEFS[id], u = l && UP[id]; if (u) return (d.up_ ||= [])[l] ||= Object.assign(Object.create(d), u.home ? { home: d.home + l } : {}, u.jobs ? { jobs: d.jobs + l } : {}); return d?.span ? (d.by ||= {})[v] ||= Object.assign(Object.create(d), { w: d.span[v] }) : d; };
 const cache = new Map();
 /** obdélník, na kterém stavba opravdu stojí, i s věcmi na dvorku: [x, z, šířka, hloubka] */
 function foot(g, d) { const q = [1e9, -1e9, 1e9, -1e9], a = g?.attributes.position.array || []; for (let i = 0; i < a.length; i += 3) if (a[i + 1] < .5) { q[0] = Math.min(q[0], a[i]); q[1] = Math.max(q[1], a[i]); q[2] = Math.min(q[2], a[i + 2]); q[3] = Math.max(q[3], a[i + 2]); } return q[0] > q[1] ? [0, 0, d.w, d.d] : [(q[0] + q[1]) / 2, (q[2] + q[3]) / 2, q[1] - q[0], q[3] - q[2]]; }
 /** Prototyp stavby (geometrie se počítá jen jednou pro každou variantu). */
-export function proto(id, v) { const k = id + ':' + v; if (cache.has(k)) return cache.get(k); const d = DEFS[id], b = new Bld(1 + v * 7 + id.length * 3 + id.charCodeAt(0)); d.make(b, v); const geo = {}; for (const p of PARTS) if (!b.g[p].empty()) geo[p] = b.g[p].build(); if (b.spin) b.spin.geo = b.spin.geo.build(); let h = 1; for (const g of Object.values(geo)) h = Math.max(h, g.boundingBox.max.y); const r = { ...b, g: null, r: null, geo, id, v, def: defOf(id, v), h, foot: d.pads || [foot(geo.base, d)] }; cache.set(k, r); return r; }
+/** drobnosti, které na dvoře přibudou s vylepšením, na místě, kde nikdo nestojí a nechodí */
+function better(b, d, l) {
+  const g = b.g.base, R = g.r, L = [], free = (x, z) => !b.solid.some(([X, Z, w, h]) => Math.abs(x - X) < w / 2 + .75 && Math.abs(z - Z) < h / 2 + .7) && !b.spots.some(s => Math.hypot(s.x - x, s.z - z) < 1.15) && !(b.door && Math.abs(x - b.door[2]) < 1.5 && z > Math.min(b.door[1], b.door[3]) - 1);
+  for (let x = -d.w / 2 + .8; x <= d.w / 2 - .8; x += .5) for (let z = -d.d / 2 + .8; z <= d.d / 2 - .8; z += .5) if (free(x, z)) L.push([x, z, z + Math.abs(x) * .3]); L.sort((a, c) => c[2] - a[2]);
+  for (let i = 0; i < l && L.length; i++) { const [x, z] = L[0], s = i & 1; for (let k = L.length - 1; k >= 0; k--) if (Math.hypot(L[k][0] - x, L[k][1] - z) < 1.9) L.splice(k, 1); if (s) { F.barrel(g, x - .3, 0, z, .9); F.barrel(g, x + .4, 0, z + .1, .82); } else { g.at(x, 0, z, R.range(-.3, .3), () => { g.box(-.35, 0, 0, .75, .6, .65, 'planks', 1); g.box(.42, 0, .05, .6, .48, .55, 'planks', .9); g.box(-.3, .6, 0, .55, .42, .5, 'planks', 1.08); }); } }
+}
+export function proto(id, v, l = 0) { const k = id + ':' + v + ':' + l; if (cache.has(k)) return cache.get(k); const d = DEFS[id], b = new Bld(1 + v * 7 + id.length * 3 + id.charCodeAt(0)); b.lv = l; d.make(b, v); if (l) better(b, d, l); const geo = {}; for (const p of PARTS) if (!b.g[p].empty()) geo[p] = b.g[p].build(); if (b.spin) b.spin.geo = b.spin.geo.build(); let h = 1; for (const g of Object.values(geo)) h = Math.max(h, g.boundingBox.max.y); const r = { ...b, g: null, r: null, geo, id, v, def: defOf(id, v, l), h, foot: d.pads || [foot(geo.base, d)] }; cache.set(k, r); return r; }

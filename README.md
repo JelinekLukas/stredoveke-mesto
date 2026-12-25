@@ -21,9 +21,10 @@ Potom otevři <http://localhost:8000>. Město se ukládá do prohlížeče, zál
 Hráč je lokátor: zakládá sídlo na louce s osmi lidmi, čtyřmi stany a vozem zásob a vede ho přes hodnosti
 osada, ves, městečko a královské město.
 
-- Stavby stojí dřevo, kámen, nástroje nebo groše a lidé je musí postavit. Kdo staví, ten nepracuje jinde.
+- Stavby stojí dřevo, kámen, nástroje nebo groše a lidé je musí postavit. Stavějí lidé bez práce. Kdo práci má, pomůže jen ve chvíli, kdy v ní nemá co dělat; sedlák od sklizně neodejde.
 - Roční období trvá tři herní dny, při běžné rychlosti asi 30 minut. V zimě nic neroste a topí se dřevem.
-- Suroviny se počítají, až když je lidé donesou: dřevo a kámen do skladu, jídlo do sýpky. Místa je omezeně.
+- Suroviny se počítají, až když je lidé donesou: dřevo a kámen do skladu, jídlo do sýpky. Místa je omezeně: sklad i sýpka pojmou 200 kusů od každého druhu.
+- Hotovou stavbu jde vylepšit (tlačítko v panelu stavby, čísla jsou v `js/up.js`): sklad a sýpka dostanou patro na dalších 150 kusů, domy podkroví pro dalšího obyvatele, statek, dřevorubec, kameník, hajný a rybář dalšího pracovníka a dílny rychlejší výrobu. Provoz při tom běží dál.
 - Kameníci těží na ložiskách, která se časem vyčerpají. Dřevorubci kácejí jen ve svém okruhu a les obnovuje hájovna.
 - Sklizeň závisí na půdě, mapu ukáže tlačítko Úrodnost.
 - Každý člověk má vlastní potřeby: jídlo, voda, teplo, bydlení, víra, pivo, trh, bezpečí a okolí. S hodností jich přibývá.
@@ -85,6 +86,7 @@ Ostatní testy potřebují Playwright s Chromiem a vypisují naměřené hodnoty
 - `node tests/cesty.cjs` – volba cesty podle času, lávky a mosty, svah u staveb, dosah kostelů, zásoby ve skladu a rychlosti (skončí chybou, když něco neprojde)
 - `node tests/najezd.cjs` – nájezd lapků: krádež, věže, palisáda, vojáci, poplach, léčení, opravy a výkupné (skončí chybou, když něco neprojde)
 - `node tests/zbrane.cjs` – zbraně, zbroj, výcvik, panely bojovníka a věže, rybář, palisáda ve vodě (`a` nebo `b` na konci = jen půlka; skončí chybou, když něco neprojde)
+- `node tests/vylepseni.cjs` – vylepšení staveb, větší sklady a kdo smí jít stavět (skončí chybou, když něco neprojde)
 - `node tests/zvuky.cjs` – hlasitost a délka každého zvuku, spouštění ve hře a ztlumení (skončí chybou, když něco neprojde)
 - `node tests/kampan.cjs 1 dobry 60 100` – automatický hráč projde kampaň: semínko, styl (`dobry`, `liny`, `nic`), nejvýš dnů, nejvýš sekund
 - `node tests/hospodarstvi.cjs` – tři dny výroby

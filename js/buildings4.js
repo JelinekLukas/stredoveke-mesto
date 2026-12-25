@@ -3,7 +3,7 @@ import { V } from './kit.js';
 import * as F from './props.js';
 import { TAU, lerp, clamp } from './util.js';
 import { DEFS, PL, house, walls, flag, sign, CLOTHS } from './buildings.js';
-import { armor } from './buildings2.js';
+import { armor, floors, goods } from './buildings2.js';
 
 const Y = PL + .02, A = 'ashlar', HP = Math.PI / 2, W = 'timber', P = 'planks', BK = 'bark';
 const push = (b, z) => { for (const g of Object.values(b.g)) g.push(0, 0, z); }, pop = b => { for (const g of Object.values(b.g)) g.pop(); };
@@ -12,7 +12,7 @@ function back(b, dz, fn) { const n = [b.lights.length, b.spots.length, b.solid.l
 
 function sypka(b, v) { // roubená sýpka na kamenné podezdívce, nahoře otvor s kladkou
   const { base, int0, up1, int1, roof } = b.g, w = 7.8, d = 6; back(b, -1, () => {
-    const H = house(b, { w, d, jet: .3, shut: '#6b5238', fl: [{ h: 2.5, st: v ? P : 'stone', f: [{ x: 0, w: 1.9, h: 2.1, y: 0, open: 1 }, { x: -2.8, w: .5, h: .45, y: 1.5 }, { x: 2.8, w: .5, h: .45, y: 1.5 }], b: [{ x: 0, w: .5, h: .45, y: 1.5 }] }, { h: 2.1, st: P, f: [{ x: 0, w: 1.2, h: 1.6, y: .1, open: 1 }], l: [{ x: 0, w: .5, h: .5, y: .9 }], r: [{ x: 0, w: .5, h: .5, y: .9 }] }], roof: { L: v ? 'shingles' : 'thatch', h: 3.7, g: P, hatch: 1 } }); walls(b, w, d);
+    const H = house(b, { w, d, grow: 1, jet: .3, shut: '#6b5238', fl: [{ h: 2.5, st: v ? P : 'stone', f: [{ x: 0, w: 1.9, h: 2.1, y: 0, open: 1 }, { x: -2.8, w: .5, h: .45, y: 1.5 }, { x: 2.8, w: .5, h: .45, y: 1.5 }], b: [{ x: 0, w: .5, h: .45, y: 1.5 }] }, { h: 2.1, st: P, f: [{ x: 0, w: 1.2, h: 1.6, y: .1, open: 1 }], l: [{ x: 0, w: .5, h: .5, y: .9 }], r: [{ x: 0, w: .5, h: .5, y: .9 }] }, ...floors(b, [-2.6, 2.6])], roof: { L: b.lv > 1 ? 'tiles' : v ? 'shingles' : 'thatch', h: 3.7, g: P, hatch: 1 } }); walls(b, w, d);
     for (const s of [-1, 1]) base.at(s, PL, d / 2 + .07, s > 0 ? -.35 : Math.PI + .35, () => { base.box(.48, 0, 0, .94, 2.05, .07, P, .95, { grain: 'y', skip: '-' }); for (const y of [.3, 1.6]) base.box(.46, y, .05, .88, .09, .02, 'iron', 1, { skip: '-' }); });
     const g = int0; for (const s of [-1, 1]) { g.box(s * 2.6, Y, -.9, 2, 1.05, 3.4, P, 1, { grain: 'z' }); g.box(s * 2.6, Y + .85, -.9, 1.8, .14, 3.2, 'straw', '#d9b45a'); g.blob(s * 2.6, Y + .95, -.9, .8, .32, 1.4, 'straw', '#dcb95f', 12); g.box(s * 1.58, Y, -.9, .1, 1.2, 3.5, W); } for (const [x, z, k] of [[-.5, -2.3, 1], [.1, -2.4, 1.05], [.6, -2.25, 1], [-.2, -1.7, .95]]) F.sack(g, x, Y, z, k); F.bucket(g, 1.1, Y, 1.6); F.basket(g, -1.1, Y, 1.7, 'apple'); F.broom(g, -3.3, Y, 2.2, .5); b.light(0, 1.6, 0, { in: 1, k: .7 }); b.spot(0, Y, -.7, Math.PI, 'stand'); b.spot(-.9, Y, .6, -1.2, 'fork');
     const k = int1, y = H.f1; for (let i = 0; i < 9; i++) F.sack(k, -2.8 + (i % 3) * .75, y, -2 + Math.floor(i / 3) * .8, 1); for (let i = 0; i < 4; i++) F.barrel(k, 2.9, y, -2 + i * .9, .9); F.shelf(k, 1, y + 1, -d / 2 + .05, 0, 1.6, 'pots', 2); F.herbs(k, -.4, y + 1.9, -1.4, 0, 1.6); F.ladder(int0, 1.25, Y, -2.2, 0, 2.6);

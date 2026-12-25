@@ -39,7 +39,7 @@ export const siteGeo = b => memo('s' + b.id + b.v, () => {
   return g.build();
 });
 /** lešení kolem rozestavěné stavby */
-export const scaffGeo = b => memo('l' + b.id + b.v, () => {
+export const scaffGeo = b => memo('l' + b.id + b.v + '^' + (b.lv || 0), () => {
   const g = new Geo(b.id.length * 5 + 1), [x, z, w, d] = body(b), H = clamp(b.proto.h * .72, 2.4, 10), W = w / 2 + 1, D = d / 2 + 1, lv = Math.max(1, Math.round(H / 2.1));
   for (const s of [-1, 1]) { const n = Math.max(1, Math.round(w / 2.8)), m = Math.max(1, Math.round(d / 2.8)); for (let i = 0; i <= n; i++) { const X = x + lerp(-W, W, i / n); g.beam([X, -.4, z + s * D], [X, H + .7, z + s * D], .1, .1, 'bark'); for (let l = 1; l <= lv; l++) g.beam([X, l * H / lv, z + s * D], [X, l * H / lv, z + s * (D - .85)], .07, .07, 'bark'); } for (let i = 1; i < m; i++) { const Z = z + lerp(-D, D, i / m); g.beam([x + s * W, -.4, Z], [x + s * W, H + .7, Z], .1, .1, 'bark'); }
     for (let l = 1; l <= lv; l++) { const y = l * H / lv; g.beam([x - W - .2, y, z + s * D], [x + W + .2, y, z + s * D], .08, .08, 'bark'); g.beam([x + s * W, y, z - D - .2], [x + s * W, y, z + D + .2], .08, .08, 'bark'); g.box(x, y + .04, z + s * (D - .42), w + 1.7, .05, .72, 'planks', 1, { grain: 'x', skip: '' }); }

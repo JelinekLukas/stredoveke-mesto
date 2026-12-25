@@ -1,5 +1,6 @@
 // Panely hry Od osady k městu: přehled sídla, úkoly, potřeby lidí, události a obchod.
-import { RANK, SEASON, SD, RES, PRICE, cost, lvl } from './camp.js';
+import { RANK, SEASON, SD, RES, PRICE, cost, lvl, upCost, upRank } from './camp.js';
+import { UP, upText } from './up.js';
 import { TOWER, SOLDIER } from './raid.js';
 import { WEAPON, ARMOR, MAKE, ITEM, ROOM, LIFE, FULL, TRADE, blows, soak, aimed, level, describe } from './arms.js';
 const $ = s => document.querySelector(s), el = (t, a = {}, ...k) => { const e = document.createElement(t); for (const q in a) q.startsWith('on') ? e.addEventListener(q.slice(2), a[q]) : q === 'text' ? e.textContent = a[q] : e.setAttribute(q, a[q]); e.append(...k); return e; };
@@ -55,7 +56,17 @@ export class CampUI {
     }; draw();
   }
   /** co je ve skladu, v sýpce nebo na táborovém voze */
+  /** vylepšení vybrané stavby: stupeň, co přidá, cena a postup prací */
+  better(b) {
+    const g = this.g, C = g.camp, U = $('#sU'), u = b && UP[b.id]; if (!u || b.pr < 1 || b.fire) { if (U.firstChild) U.replaceChildren(); this.uk = ''; return; } const l = b.lv || 0, on = b.upg != null, no = C && !on && l < u.n ? C.upNo(b) : null, w = on ? C.crew(b) : 0, key = JSON.stringify([b.uid, l, on && Math.round(b.upg * 50), no, w, C?.rank]); if (key === this.uk && U.firstChild) return; this.uk = key;
+    const o = [], top = (text, onclick, x = {}) => el('div', { class: 'up' }, el('h3', { text: `Stupeň ${l + 1} z ${u.n + 1}` }), ...(text ? [el('button', { text, onclick, ...x })] : []));
+    if (!C) o.push(top(l < u.n ? 'Vylepšit' : 'Vrátit na první', () => { g.snapshot(); g.raise(b, l < u.n ? l + 1 : 0); g.dirtySave = true; }));
+    else if (on) o.push(top('Zrušit', () => { C.upStop(b); this.better(b); }, { title: 'Zrušit vylepšení, část materiálu se vrátí' }), el('p', { text: `Vylepšuje se: ${Math.round(b.upg * 100)} %. ${w ? `Pracuje na tom lidí: ${w}.` : 'Čeká na volné ruce, staví se jen ve dne.'} Provoz běží dál.` }));
+    else if (l < u.n) { const r = upRank(b.id, l + 1) > C.rank; o.push(top('Vylepšit', () => { C.upgrade(b); this.better(b); }, no ? { disabled: '' } : { class: 'go' }), el('p', { text: upText(b.id) + (r ? '' : ` Cena: ${C.bill(upCost(b))}.`) })); if (no) o.push(el('p', { class: r ? '' : 'bad', text: no + '.' })); }
+    else o.push(top()); U.replaceChildren(...o);
+  }
   stock() {
+    this.better(this.g.selP ? null : this.g.sel);
     const g = this.g, C = g.camp, b = g.sel, M = $('#sM'), L = b && !(b.pr < 1) && STOCK[b.id]; if (!L) { if (b && C && C.done(b) && this.fort(b, M)) return; if (M.firstChild && !g.selP) M.replaceChildren(); this.sk = ''; return; }
     const S = g.sim.res, v = L.map(k => [k, Math.floor(S[k] || 0), C ? C.cap(k) : 0]), food = b.id !== 'sklad' && C?.pop ? Math.floor(C.days) : -1, key = JSON.stringify([b.uid, v, food]); if (key === this.sk && M.firstChild) return; this.sk = key;
     const n = id => g.blds.filter(q => q.id === id && !(q.pr < 1)).length, all = b.id === 'tabor' ? n('sklad') + n('sypka') + n('tabor') : n(b.id) + n('tabor');
@@ -97,7 +108,7 @@ export class CampUI {
   card(id, c) { const C = this.g.camp, L = C.locked(id); c.append(priceTag(id)); if (L) { c.classList.add('lock'); c.setAttribute('aria-disabled', 'true'); c.lastChild.replaceChildren(el('i', { class: 'free', text: L > 3 ? '' : RANK[lvl(id)] })); c.title = 'Odemkne se, až sídlo povýší: ' + RANK[L]; } }
   /** doplní panel vybrané stavby; vrací true, když se ještě staví */
   side(b) {
-    const C = this.g.camp, A = $('#sA'), L = $('#sL'); if (!C.done(b)) { const n = C.crew(b); L.replaceChildren(el('li', { text: `${b.burnt ? 'Opravuje se po požáru' : 'Staví se'}: ${Math.round(b.pr * 100)} %` }), el('li', b.owe ? { class: 'bad', text: `Na opravu chybí: ${C.bill(b.owe)}. Vezme se ze zásob, jakmile tam bude.` } : { text: n ? `Pracuje na ní lidí: ${n}` : 'Čeká na volné ruce. Staví se jen ve dne.' })); $('#sF').hidden = true; for (const x of [...A.children]) if (x.textContent === 'Jiný vzhled') x.remove(); return true; }
+    const C = this.g.camp, A = $('#sA'), L = $('#sL'); if (!C.done(b)) { const n = C.crew(b); L.replaceChildren(el('li', { text: `${b.burnt ? 'Opravuje se po požáru' : 'Staví se'}: ${Math.round(b.pr * 100)} %` }), el('li', b.owe ? { class: 'bad', text: `Na opravu chybí: ${C.bill(b.owe)}. Vezme se ze zásob, jakmile tam bude.` } : { text: n ? `Pracuje na ní lidí: ${n}` : 'Čeká na volné ruce. Stavějí lidé bez práce a ti, kdo ve své práci zrovna nemají co dělat. Staví se jen ve dne.' })); $('#sF').hidden = true; for (const x of [...A.children]) if (x.textContent === 'Jiný vzhled') x.remove(); return true; }
     if (b.def.jobs) { if (b.id === 'kasarny') $('#sP').replaceChildren(); A.prepend(el('button', { text: b.off ? 'Obnovit provoz' : 'Zastavit provoz', onclick: () => { b.off = !b.off; b.note = ''; this.g.changed(); } })); if (b.off) L.prepend(el('li', { class: 'bad', text: 'Provoz stojí, lidé pomáhají jinde.' })); else if (C.why(b)) L.prepend(el('li', { class: 'bad', text: C.why(b) })); }
     if (b.id === 'kamenik') { const q = C.quarry(b); if (q) L.append(el('li', { text: `Ložisko: zbývá kamene ${C.left(q)}.` })); } if (b.id === 'drevorubec' || b.id === 'hajovna') L.append(el('li', { text: C.spotInfo(b) })); if (b.id === 'krcma') L.append(el('li', { text: `Piva v zásobě: ${Math.floor(this.g.sim.res.pivo || 0)}.` })); if (['krcma', 'kostel', 'kostelik', 'studna', 'kasna', 'trznice', 'stanek', 'lazne', 'kriz'].includes(b.id)) L.append(el('li', { text: C.spotInfo(b) })); return false;
   }

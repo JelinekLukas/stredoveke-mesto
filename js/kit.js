@@ -122,7 +122,7 @@ export class Geo {
     const S = Math.hypot(r, h), step = L === 'tiles' ? .2 : .25, rows = Math.round(S / step), seg = o.seg || 24, s = SIZE[LAYER[L]], T = tintOf(o.t), fl = o.flare || 0;
     const prof = q => { const a = q / rows; return [r * a + fl * Math.pow(a, 5), h * (1 - a) - fl * .35 * Math.pow(a, 5)]; };
     for (let j = 0; j < rows; j++) { const [ra, ya] = prof(j), [rb, yb] = prof(j + 1), c = Math.max(1, Math.round(rb * TAU / s)); for (let i = 0; i < seg; i++) { const a = i / seg * TAU, b = (i + 1) / seg * TAU, p = (R, y, q, e) => V(Math.sin(q) * (R + e), y + e * .4, Math.cos(q) * (R + e)), k = V(Math.sin((a + b) / 2) * h, r, Math.cos((a + b) / 2) * h).normalize(), nn = q => V(Math.sin(q) * h, r, Math.cos(q) * h).normalize(); this.quad(p(rb, yb, a, .05), p(rb, yb, b, .05), p(ra, ya, b, 0), p(ra, ya, a, 0), L, T, { n: k, ns: o.flat ? null : [nn(a), nn(b), nn(b), nn(a)], uv: [[i / seg * c * s, (j + 1) * step], [(i + 1) / seg * c * s, (j + 1) * step], [(i + 1) / seg * c * s, j * step], [i / seg * c * s, j * step]] }); this.quad(p(rb, yb - .03, a, 0), p(rb, yb - .03, b, 0), p(rb, yb, b, .05), p(rb, yb, a, .05), L, .5); } }
-    this.lathe([[r + fl, -fl * .35 - .02], [r * .3, h * .55]].reverse().map(q => q), seg, 'planks', .55); this.at(0, h - .1, 0, 0, () => this.lathe([[.12, 0], [.05, .35], [.09, .45], [.02, .9], [0, .95]], 8, 'iron', 1.1)); return this;
+    this.lathe([[r + fl, -fl * .35 - .02], [r * .3, h * .55]].reverse().map(q => q), seg, 'planks', .55); this.at(0, h - .1, 0, 0, () => this.lathe([[.12, 0], [.05, .35], [.09, .45], [.02, .9], [0, .95]], 8, 'iron', 1.1), 0, 0, Math.min(1, .1 + r * .6)); return this;
   }
   empty() { return !this.p.length; }
   build() {

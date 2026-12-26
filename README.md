@@ -32,6 +32,7 @@ osada, ves, městečko a královské město.
 - Cesty a mosty stojí groše a zrychlují chůzi. Lidé si vybírají trasu podle skutečného času. Lávka je jen na úzkou vodu, most i na širokou. Na druhý břeh se bez mostu stavět nedá.
 - Ryby z chaty u vody jsou další zdroj jídla, v zimě je úlovek poloviční.
 - Od vsi výš přicházejí nájezdy lapků, den předem přijde varování. Brání se věžemi, palisádou, branami a vojáky z kasáren, nebo výkupným. V Nabídce jde nájezd vyzkoušet nanečisto nebo nájezdy vypnout.
+- Palisáda, hradba, brána i plot jdou po kliknutí otočit o 180°, jednotlivě nebo celý navazující úsek. Nová palisáda a hradba se samy natočí lícem ven od domů.
 - Každou bránu jde kliknutím zavřít. Lidé pak chodí jinou otevřenou bránou nebo volným místem. Lapkové jdou volným průchodem, když nějaký je, jinak prorážejí bránu; je slabší než palisáda a kamennou hradbu neprosekají vůbec. Na liště nájezdu jde zavřít všechny brány naráz, po boji se samy otevřou.
 - Každý bojovník má životy, zbraň, zbroj a dovednost v boji zblízka a ve střelbě. Počet ran, které vydrží, plyne z výzbroje (`js/arms.js`).
 - Zbrojírna dělá zbraně a štíty, platnéř helmy, kyrysy a plátové nohavice. Kovář dělá jen nástroje. Vojáci v kasárnách cvičí a výzbroj si berou ze zbrojnice. Co je ve zbrojnici volné a co lidé nosí, ukazuje horní lišta. V panelu vojáka jde každý kus vyměnit ručně.
@@ -48,7 +49,7 @@ osada, ves, městečko a královské město.
 
 - Každé ráno zestárne každý o rok. Dětství trvá do čtrnácti let, od šedesáti lidé odpočívají a umírají stářím mezi 62. a 76. rokem. Nemoci ve hře nejsou.
 - Svobodní dospělí se berou před kostelem a stěhují se k sobě. Dítě se narodí páru, který má jídlo, dobrou náladu a volnou postel. Tu si pro něj rodina drží.
-- Každý dům má tolik míst na spaní, kolik v něm může bydlet lidí; manželé mají společnou dvojlůžkovou postel. V noci leží všichni ve svém, jen stráže hlídají.
+- Každý dům má tolik míst na spaní, kolik v něm může bydlet lidí; manželé mají společnou dvojlůžkovou postel. V noci leží všichni ve svém, vojáci v kasárnách, jen stráže hlídají. Miminko má na posteli košík.
 - Děti nepracují, jedí polovinu, hrají si venku a při nájezdu utečou domů.
 - Do školy chodí dopoledne děti od šesti let do 110 metrů od ní, nejvýš dvanáct najednou. Kdo ji dochodí, pracuje celý život o 15 % rychleji.
 - Zemřelého pohřbí rodina na hřbitově. Bez hřbitova truchlí víc.
@@ -83,6 +84,8 @@ Kampaň a volné stavění mají oddělené uložené pozice. Ceny a pravidla js
 | `js/kit.js`, `js/props.js` | stavební díly a drobné předměty |
 | `js/family.js` | věk, páry, děti, škola, stáří, obřady, postele a kronika |
 | `js/buildings6.js` | škola |
+| `js/buildings7.js` | okrasné věci: květiny, keře, besídka, jezírko, májka a další |
+| `js/kam.js` | texty, kam a proč člověk jde |
 | `js/people.js`, `js/sim.js`, `js/nav.js` | lidé, výroba, hledání cesty |
 | `js/orders.js` | rozkazy vojákům, místo obrany a šik |
 | `js/foes.js` | druhy nepřátel a model beranidla |
@@ -111,6 +114,7 @@ Ostatní testy potřebují Playwright s Chromiem a vypisují naměřené hodnoty
 - `node tests/zbrane.cjs` – zbraně, zbroj, výcvik, panely bojovníka a věže, rybář, palisáda ve vodě (`a` nebo `b` na konci = jen půlka; skončí chybou, když něco neprojde)
 - `node tests/vylepseni.cjs` – vylepšení staveb, větší sklady a kdo smí jít stavět (skončí chybou, když něco neprojde)
 - `node tests/rodiny.cjs a|b` – a: každý má v noci svou postel, b: svatba, dítě, škola, stáří, pohřeb, panely a uložení (skončí chybou, když něco neprojde)
+- `node tests/detaily.cjs` – miminko v košíku, spaní a výcvik v kasárnách, kam kdo jde, otáčení palisády a okrasné věci (skončí chybou, když něco neprojde)
 - `node tests/zvuky.cjs` – hlasitost a délka každého zvuku, spouštění ve hře a ztlumení (skončí chybou, když něco neprojde)
 - `node tests/kampan.cjs 1 dobry 60 100` – automatický hráč projde kampaň: semínko, styl (`dobry`, `liny`, `nic`, `kral` = až do dostavby katedrály), nejvýš dnů, nejvýš sekund
 - `node tests/hospodarstvi.cjs` – tři dny výroby

@@ -13,7 +13,7 @@ export class Bld {
   smoke(x, y, z, k = 1) { this.smokes.push({ x, y, z, k }); }
   spot(x, y, z, ry, pose, o = {}) { this.spots.push({ x, y, z, ry, pose, ...o }); }
 }
-export { PL, house, walls, laundry, merlons, crown, slit, flag, sign, CLOTHS, dormers };
+export { PL, house, walls, laundry, merlons, crown, slit, flag, sign, CLOTHS, dormers, beds };
 const PL = .22, TH = { timber: .22, stone: .5, planks: .16, ashlar: .7 }, DH = 1.95;
 const SIDE = (w, d) => ({ f: [-w / 2, d / 2, 0, w], r: [w / 2, d / 2, Math.PI / 2, d], b: [w / 2, -d / 2, Math.PI, w], l: [-w / 2, -d / 2, -Math.PI / 2, d] });
 
@@ -49,6 +49,13 @@ function house(b, o) {
   if (o.ch) { const [cx, cz, cw = .62, L = 'rubble'] = o.ch, top = y + R.h * (1 - Math.abs(cz) / (D_ / 2)) + 1.15; for (const [g, a, e] of o.fl.length > 1 ? [[int0, PL + (o.ch0 ?? 2.3), PL + o.fl[0].h], [up1, PL + o.fl[0].h, y], [roof, y, top]] : [[int0, PL + (o.ch0 ?? 2.3), y], [roof, y, top]]) if (e > a) g.box(cx, a, cz, cw, e - a, cw, L, .95); roof.box(cx, top - .05, cz, cw + .16, .12, cw + .16, 'ashlar', .9, { skip: '-' }); roof.box(cx, top + .04, cz, cw - .2, .1, cw - .2, 'plain', .06); { const q = V(cx, top + .2, cz).applyMatrix4(roof.M); b.smoke(q.x, q.y, q.z); } }
   return { y, W: W_, D: D_, f1: PL + o.fl[0].h + .04 };
 }
+/** Postele pro n obyvatel (vylepšení přidá další). L = [x, z, natočení, šířka, barva]; na posteli od 1,25 m spí dva vedle sebe. Hlava je na straně −z. */
+function beds(b, g, y, n, L, o = {}) {
+  n += b.lv || 0; let k = 0; for (const [x, z, ry, w0, col] of L) {
+    if (k >= n) break; const two = w0 >= 1.25 && n - k > 1, w = two ? w0 : Math.min(w0, .95), c = Math.cos(ry), s = Math.sin(ry); F.bed(g, x, y, z, ry, w, col, two);
+    for (const e of two ? [-w * .25, w * .25] : [0]) { b.spot(x + e * c - .08 * s, y + .52, z - e * s - .08 * c + (o.dz || 0), ry, 'sleep', { ...(o.f ? { f: o.f } : {}), ...(two ? { two: 1 } : {}) }); k++; }
+  }
+}
 const walls = (b, w, d, x = 0, z = 0) => b.solid.push([x, z, w, d]);
 
 const CLOTHS = ['#7d2f2a', '#3d5a73', '#6a6a34', '#8a6a2e', '#5b3a55'];
@@ -61,9 +68,9 @@ function chalupa(b, v) {
   walls(b, w, d, 0, -1.6); const g = int0, y = PL + .02;
   F.hearth(g, b, -2.35 * m, y, -1.75, 0); b.light(-2.35 * m, 1.1, -1.55 - 1, { k: 1, fl: 1, in: 1 });
   F.table(g, -.9 * m, y, .7, 0, 1.7, .8); const ty = y + .76; F.loaf(g, -.7 * m, ty, .75, 1.15); F.loaf(g, -1.25 * m, ty, .6, .95, 1); F.plate(g, -.35 * m, ty, .85, 1); F.plate(g, -1.4 * m, ty, .9, 1); F.jug(g, -.95 * m, ty, .48); F.mug(g, -.35 * m, ty, .55); F.mug(g, -1.55 * m, ty, .62); F.candle(g, -1.02 * m, ty, .88); F.bench(g, -.9 * m, y, 1.4, 0, 1.5); F.stool(g, -.55 * m, y, .0); F.stool(g, -1.35 * m, y, .02);
-  F.bed(g, 2.55 * m, y, -1.2, 0, 1.15, CLOTHS[v]); F.chest(g, 2.55 * m, y, .45, m * -Math.PI / 2, .9); F.shelf(g, -.4 * m, 1.45, -d / 2 + .23, 0, 1.4); F.herbs(g, -.4 * m, 2.45, -1.9, 0, 1.3); F.barrel(g, 1.35 * m, y, -2.0, .8); F.basket(g, .6 * m, y, -2.05, v === 1 ? 'egg' : 'apple'); F.broom(g, 1.05 * m, y, 2.0, 2.8); F.sack(g, -2.9 * m, y, 1.9, .9); F.sack(g, -2.5 * m, y, 2.05, .8, 1); F.bucket(g, -1.35 * m, y, -1.95);
+  beds(b, g, y, 3, [[2.33 * m, -1.27, 0, 1.4, CLOTHS[v]], [2.05 * m, 1.8, -m * Math.PI / 2, .9, CLOTHS[(v + 1) % 5]], [.33 * m, -1.8, m * Math.PI / 2, .88, CLOTHS[(v + 2) % 5]]], { dz: -1.6 }); F.chest(g, 2.74 * m, y, .52, m * -Math.PI / 2, .9); F.shelf(g, -.4 * m, 1.45, -d / 2 + .23, 0, 1.4); F.herbs(g, -.4 * m, 2.45, -1.9, 0, 1.3); if (!b.lv) { F.barrel(g, 1.2 * m, y, -2.0, .8); F.basket(g, .5 * m, y, -2.05, v === 1 ? 'egg' : 'apple'); } F.broom(g, -.35 * m, y, 2.12, 2.8); F.sack(g, -2.9 * m, y, 1.9, .9); F.sack(g, -2.5 * m, y, 2.05, .8, 1); F.bucket(g, -1.35 * m, y, -1.95);
   g.box(.9 * m, y, .3, 1.7, .012, 1.1, 'cloth', '#8c5a44'); g.box(.9 * m, y + .002, .3, 1.4, .014, .8, 'cloth', '#b9a27a');
-  b.spot(-.9 * m, y, 1.4 - 1.6, Math.PI, 'sit'); b.spot(-.55 * m, y, -1.6, 0, 'sit'); b.spot(2.5 * m, y + .52, -1.3 - 1.6, 0, 'sleep'); b.spot(-1.5 * m, y, -.7 - 1.6, -2.4 * m, 'stand');
+  b.spot(-.9 * m, y, 1.4 - 1.6, Math.PI, 'sit'); b.spot(-.55 * m, y, -1.6, 0, 'sit'); b.spot(-1.5 * m, y, -.7 - 1.6, -2.4 * m, 'stand');
   // dvorek
   const q = base; q.push(0, 0, 1.6); const X = 5.6, Z0 = -5.2, Z1 = 5.2, D = .4 * m;
   F.wattle(q, -X, Z1, D - .9, Z1, 1); F.wattle(q, D + .9, Z1, X, Z1, 1); F.wattle(q, X, Z1, X, Z0, 1); F.wattle(q, X, Z0, -X, Z0, 1); F.wattle(q, -X, Z0, -X, Z1, 1);
@@ -82,8 +89,8 @@ function dum(b, v) {
   walls(b, w + .2, d + .2, 0, -.6); const g = int0, y = PL + .02;
   F.hearth(g, b, 2.3, y, -2.15, 0); b.light(2.3, 1.1, -2.4, { k: 1, fl: 1, in: 1 }); F.table(g, -1.6, y, .3, 0, 2.2, .95); const t = y + .76; F.loaf(g, -1.3, t, .3, 1.2); F.loaf(g, -2.1, t, .15, 1, 1); for (const [a, c] of [[-2.3, .55], [-1.6, .6], [-.85, .55], [-2, -.0], [-1.0, .0]]) { F.plate(g, a, t, c, 1); F.mug(g, a + .2, t, c); } F.candle(g, -1.65, t, .25, 1.3); F.jug(g, -.8, t, .28); F.bench(g, -1.6, y, 1.1, 0, 2); F.chair(g, -2.1, y, -.55, 0); F.chair(g, -1.1, y, -.55, 0);
   F.cupboard(g, -2.6, y, -2.3, 0, 1.1); F.shelf(g, -.9, 1.5, -d / 2 + .52, 0, 1.6); F.stairs(g, 2.65, y, .15, 0, 2.7, .85, 2.35); F.barrel(g, .75, y, -2.3, .85); F.barrel(g, 1.25, y, -2.35, .7); F.sack(g, -3.0, y, 2.2, .9); F.basket(g, -2.4, y, 2.3, 'onion'); F.herbs(g, .3, 2.6, -2.0, 0, 1.4); g.box(-1.6, y, .3, 3, .014, 2.4, 'cloth', '#7a3f35'); g.box(-1.6, y + .003, .3, 2.6, .014, 2, 'cloth', '#a88d62');
-  const k = int1, Y = H.f1; F.bed(k, -2.7, Y, -1.9, 0, 1.5, '#6d2a33'); for (const s of [-1, 1]) for (const e of [-1, 1]) k.box(-2.7 + s * .76, Y, -1.9 + e * .97, .08, 2.0, .08, 'timber'); k.box(-2.7, Y + 2, -1.9, 1.7, .06, 2.1, 'cloth', '#7a2f35', { skip: '-' }); k.box(-3.5, Y + .9, -1.9, .03, 1.1, 2, 'cloth', '#7a2f35'); F.bed(k, -.4, Y, -2.2, 0, .95, '#4a6170'); F.chest(k, -2.7, Y, -.45, 0, 1.1); F.cupboard(k, 1.0, Y, -2.95, 0, 1.2, 1.8); F.table(k, -.6, Y, 1.9, 0, 1.3, .7); F.candle(k, -.3, Y + .76, 1.9); k.box(-.7, Y + .76, 1.95, .34, .015, .26, 'cloth', '#e6dcc0'); k.box(-1.0, Y + .76, 1.75, .2, .06, .15, 'plain', '#5a2f22'); F.chair(k, -.6, Y, 1.3, 0); F.jug(k, .0, Y + .76, 2.1, '#59604a', .8); k.box(-1.2, Y, .2, 2.4, .014, 1.6, 'cloth', '#3f566b'); k.box(-1.2, Y + .003, .2, 2.05, .014, 1.25, 'cloth', '#b7a06f'); F.basket(k, 2.9, Y, -2.6, null, 1.3); k.box(1.35, Y, 1.35, .06, .95, 2.6, 'timber', .9, { grain: 'z' });
-  for (const [a, c, r2, p, f] of [[-1.6, 1.1, Math.PI, 'sit', 0], [-2.1, -.5, 0, 'sit', 0], [2.0, -1.2, Math.PI, 'stand', 0], [-2.7, -2, 0, 'sleep', 1], [-.4, -2.3, 0, 'sleep', 1], [-.6, 1.35, 0, 'sit', 1]]) b.spot(a, f ? Y + (p === 'sleep' ? .52 : 0) : y, c - .6, r2, p, { f });
+  const k = int1, Y = H.f1; beds(b, k, Y, 5, [[-2.7, -1.9, 0, 1.5, '#6d2a33'], [-.4, -2.2, 0, .95, '#4a6170'], [3.17, -2.25, 0, .92, '#6a6a34'], [-2.62, 2.84, Math.PI / 2, .9, '#8a6a2e'], [-3.24, 1.3, 0, .9, '#5b3a55']], { dz: -.6, f: 1 }); for (const s of [-1, 1]) for (const e of [-1, 1]) k.box(-2.7 + s * .76, Y, -1.9 + e * .97, .08, 2.0, .08, 'timber'); k.box(-2.7, Y + 2, -1.9, 1.7, .06, 2.1, 'cloth', '#7a2f35', { skip: '-' }); k.box(-3.5, Y + .9, -1.9, .03, 1.1, 2, 'cloth', '#7a2f35'); F.chest(k, -2.7, Y, -.5, 0, 1.1); F.cupboard(k, 1.0, Y, -2.95, 0, 1.2, 1.8); F.table(k, -.6, Y, 1.9, 0, 1.3, .7); F.candle(k, -.3, Y + .76, 1.9); k.box(-.7, Y + .76, 1.95, .34, .015, .26, 'cloth', '#e6dcc0'); k.box(-1.0, Y + .76, 1.75, .2, .06, .15, 'plain', '#5a2f22'); F.chair(k, -.6, Y, 1.3, 0); F.jug(k, .0, Y + .76, 2.1, '#59604a', .8); k.box(-1.2, Y, .2, 2.4, .014, 1.6, 'cloth', '#3f566b'); k.box(-1.2, Y + .003, .2, 2.05, .014, 1.25, 'cloth', '#b7a06f'); F.basket(k, 1.95, Y, -2.95, null, 1.2); k.box(1.35, Y, 1.35, .06, .95, 2.6, 'timber', .9, { grain: 'z' });
+  for (const [a, c, r2, p, f] of [[-1.6, 1.1, Math.PI, 'sit', 0], [-2.1, -.5, 0, 'sit', 0], [2.0, -1.2, Math.PI, 'stand', 0], [-.6, 1.35, 0, 'sit', 1]]) b.spot(a, f ? Y + (p === 'sleep' ? .52 : 0) : y, c - .6, r2, p, { f });
   const q = base; F.bench(q, 2.1, 0, 3.55, 0, 1.5); F.barrel(q, -3.2, 0, 3.55, .9); F.basket(q, -2.55, 0, 3.6, 'apple', 1.1); q.at(1.05, PL + 2.1, 3.12, 0, () => F.lantern(q, 0, .0, .14)); b.light(1.05, 2.5, 2.9, { k: .55 });
   for (const e of Object.values(b.g)) e.pop(); b.spot(2.1, 0, 3.0, 0, 'sit', { out: 1 }); b.door = [.2, 2.3, .2, 4.3]; b.yard = 90;
 }

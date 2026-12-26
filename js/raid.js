@@ -64,7 +64,7 @@ export class Raid {
   /** čím se člověk bije */
   weap(p) { return p.gear?.w || TRADE[p.job?.id] || (p.fem ? 'ruce' : 'lopata'); }
   /** troufne si na lapku i bez výzbroje? */
-  brave(p) { return !p.fem && !!TRADE[p.job?.id] && (p.id * 13) % 10 < 7; }
+  brave(p) { return p.cl === 1 && !p.fem && !!TRADE[p.job?.id] && (p.id * 13) % 10 < 7; }
   stop(p) { p.st = 'idle'; p.path = null; p.after = null; p.then = null; p.t = this.r() * .5; }
   guard(p) { return !!(p.job && (TOWER[p.job.id] || SOLDIER.has(p.job.id))); }
   ring(on) { this.alarm = on; for (const p of this.g.people.list) if (!this.guard(p) && !p.down && !p.bye) { if (!!p.hide !== on) { p.hide = on ? 1 : 0; if (on) p.ff = null; this.stop(p); } } }
@@ -83,7 +83,7 @@ export class Raid {
         if (p.down || p.bye || p.hurt || p.arr) continue; const id = p.job?.id; if (p.hp == null || p.mx == null) this.ready(p);
         if (p.war === 1 && p.mil) { const f = this.near(p, L, 17); if (!f || p.hp < p.mx * .4) { p.mil = 0; this.free(p); p.hide = 1; } } else if (p.war && !this.guard(p)) this.free(p); else if (!p.war && SOLDIER.has(id)) { p.gear ||= { w: 'kyj', f: 1 }; p.war = 1; p.ff = null; p.hide = 0; p.load = 0; if (p.cg) { this.C.put(p.cg[0], p.cg[1]); p.cg = null; } p.raw = null; p.site = null; this.stop(p); p.t = 1; p.rp = null; p.cd = 0; p.wait = this.r() * 1.5; p.arm = hands(p.gear, 1); } else if (!p.war && TOWER[id] && p.in === p.job && p.st !== 'walk') { p.war = 2; p.after = null; p.t = 1; p.cd = this.r() * 2; }
         else if (!p.war && !p.hide && !this.guard(p) && !p.in && !this.alarm && this.brave(p) && p.hp > p.mx * .6 && this.near(p, L, 10)) { p.war = 1; p.mil = 1; p.ff = null; p.load = 0; if (p.cg) { this.C.put(p.cg[0], p.cg[1]); p.cg = null; } p.raw = null; p.site = null; this.stop(p); p.t = 1; p.rp = null; p.wait = .2; p.arm = [0, WEAPON[this.weap(p)].tool]; }
-        else if (!p.war && !p.hide && !this.guard(p) && !p.in && this.near(p, L, 13)) { p.hide = 1; p.ff = null; this.stop(p); p.t = 0; }
+        else if (!p.war && !p.hide && !this.guard(p) && (p.cl === 0 ? p.ag >= 2 && !this.over : !p.in && this.near(p, L, 13))) { p.hide = 1; p.ff = null; this.stop(p); p.t = 0; }
       }
       const dn = this.foes.filter(f => f.down).length; const late = this.foes.some(f => f.wait > 5); if (!this.fled && !late && (dn >= this.n * (this.pan && !this.pan.down ? .75 : .6) || this.t > this.max)) this.rout(dn >= this.n * .6, dn ? 'Lapkové utíkají!' : '');
     }
@@ -114,7 +114,7 @@ export class Raid {
   // ------------------------------------------------ lapka
   foe(f, dt) {
     if (f.ram) return; if (f.wait > 0) { f.wait -= dt; f.pose = 'stand'; f.arm = this.carry(f); return; } const w0 = f.gear.w, W = WEAPON[w0], rc = W.bow ? 1.8 : W.r; const m = this.near(f, this.men, f.load ? rc : 7); if (m && dist(f, m) < rc) { f.busy = 0; return this.swing(f, m, dt, w0); }
-    if (!f.load && !f.run) { const v = this.near(f, this.g.people.list.filter(p => !p.in && !p.down && !p.war && !p.bye), rc); if (v) return this.swing(f, v, dt, w0); if (W.bow && this.bowman(f, dt)) return; } f.sw = null; if (!f.load) f.arm = this.carry(f);
+    if (!f.load && !f.run) { const v = this.near(f, this.g.people.list.filter(p => !p.in && !p.down && !p.war && !p.bye && p.cl !== 0), rc); if (v) return this.swing(f, v, dt, w0); if (W.bow && this.bowman(f, dt)) return; } f.sw = null; if (!f.load) f.arm = this.carry(f);
     if (f.busy > 0) { f.busy -= dt; f.pose = f.lit ? 'thrust' : 'fork'; if (f.busy <= 0) { if (f.lit) this.torch(f); else this.grab(f); } return; }
     if (f.kind === 'pan' && !f.run && this.lead(f, dt)) return; if (this.escort(f)) { f.pose = 'guard'; return; }
     if (!f.rp) { if (this.budget <= 0) return; this.budget--; if (!(f.run ? this.home(f) : this.aim(f))) return; }
@@ -122,7 +122,7 @@ export class Raid {
   }
   /** lučištník mezi lapky: zastaví se a střílí po obráncích, i po strážných na věžích */
   bowman(f, dt) {
-    const R = WEAPON.luk.r; f.look1 = (f.look1 || 0) - dt; if (f.look1 <= 0) { f.look1 = .6; f.tg = this.near(f, this.g.people.list.filter(p => !p.down && !p.bye && (p.war || !p.in)), f.quiver === 0 ? 0 : R); } const q = f.tg; if (!q || q.down || dist(f, q) > R + 3) { f.tg = null; return false; }
+    const R = WEAPON.luk.r; f.look1 = (f.look1 || 0) - dt; if (f.look1 <= 0) { f.look1 = .6; f.tg = this.near(f, this.g.people.list.filter(p => !p.down && !p.bye && p.cl !== 0 && (p.war || !p.in)), f.quiver === 0 ? 0 : R); } const q = f.tg; if (!q || q.down || dist(f, q) > R + 3) { f.tg = null; return false; }
     f.quiver ??= 9; this.face(f, q.x, q.z, dt * 6); f.pose = 'bow'; f.arm = [23, 0]; f.cd -= dt; f.pull = clamp(1 - f.cd / WEAPON.luk.t); if (f.cd > 0) return true; f.cd = WEAPON.luk.t * this.r.range(.95, 1.25); f.quiver--; this.loose(f, q, aimed(.5, dist(f, q), R, f.sk.b) * (q.war === 2 ? .55 : 1)); if (!f.quiver) f.tg = null; return true;
   }
   carry(f) { return f.kind === 'zhar' && !f.out ? [0, 31] : hands(f.gear, 1); }

@@ -44,6 +44,18 @@ osada, ves, městečko a královské město.
 - Přicházejí i další události: kupci, poutníci, sucho, tuhá zima a požár, po kterém je potřeba materiál na opravu.
 - Sídlo může upadnout, ale hra natvrdo nekončí.
 
+### Život lidí
+
+- Každé ráno zestárne každý o rok. Dětství trvá do čtrnácti let, od šedesáti lidé odpočívají a umírají stářím mezi 62. a 76. rokem. Nemoci ve hře nejsou.
+- Svobodní dospělí se berou před kostelem a stěhují se k sobě. Dítě se narodí páru, který má jídlo, dobrou náladu a volnou postel. Tu si pro něj rodina drží.
+- Každý dům má tolik míst na spaní, kolik v něm může bydlet lidí; manželé mají společnou dvojlůžkovou postel. V noci leží všichni ve svém, jen stráže hlídají.
+- Děti nepracují, jedí polovinu, hrají si venku a při nájezdu utečou domů.
+- Do školy chodí dopoledne děti od šesti let do 110 metrů od ní, nejvýš dvanáct najednou. Kdo ji dochodí, pracuje celý život o 15 % rychleji.
+- Zemřelého pohřbí rodina na hřbitově. Bez hřbitova truchlí víc.
+- Panel člověka ukazuje věk, rodinu a co má za sebou, na příbuzné se dá kliknout. Kronika v levém panelu zapisuje rodiny i události sídla.
+
+Čísla jsou na začátku `js/family.js`.
+
 Kampaň a volné stavění mají oddělené uložené pozice. Ceny a pravidla jsou v `js/camp.js`.
 
 ## Ovládání
@@ -69,6 +81,8 @@ Kampaň a volné stavění mají oddělené uložené pozice. Ceny a pravidla js
 | `js/info.js` | popisy, k čemu je která stavba |
 | `js/weather.js` | padající sníh a plameny |
 | `js/kit.js`, `js/props.js` | stavební díly a drobné předměty |
+| `js/family.js` | věk, páry, děti, škola, stáří, obřady, postele a kronika |
+| `js/buildings6.js` | škola |
 | `js/people.js`, `js/sim.js`, `js/nav.js` | lidé, výroba, hledání cesty |
 | `js/orders.js` | rozkazy vojákům, místo obrany a šik |
 | `js/foes.js` | druhy nepřátel a model beranidla |
@@ -82,7 +96,7 @@ Kampaň a volné stavění mají oddělené uložené pozice. Ceny a pravidla js
 
 ## Testy
 
-`npm test` vytvoří každou budovu ve všech podobách a hledá vadnou geometrii (Node 22.15 nebo novější).
+`npm test` vytvoří každou budovu ve všech podobách, hledá vadnou geometrii a kontroluje, že domy mají tolik postelí, kolik v nich bydlí lidí (Node 22.15 nebo novější).
 
 Ostatní testy potřebují Playwright s Chromiem a vypisují naměřené hodnoty ke kontrole:
 
@@ -96,6 +110,7 @@ Ostatní testy potřebují Playwright s Chromiem a vypisují naměřené hodnoty
 - `node tests/rozkazy.cjs a|b|c` – a: rozkazy vojákům, b: žháři, beranidlo a náčelník, c: katedrála, obléhání a konec kampaně (skončí chybou, když něco neprojde)
 - `node tests/zbrane.cjs` – zbraně, zbroj, výcvik, panely bojovníka a věže, rybář, palisáda ve vodě (`a` nebo `b` na konci = jen půlka; skončí chybou, když něco neprojde)
 - `node tests/vylepseni.cjs` – vylepšení staveb, větší sklady a kdo smí jít stavět (skončí chybou, když něco neprojde)
+- `node tests/rodiny.cjs a|b` – a: každý má v noci svou postel, b: svatba, dítě, škola, stáří, pohřeb, panely a uložení (skončí chybou, když něco neprojde)
 - `node tests/zvuky.cjs` – hlasitost a délka každého zvuku, spouštění ve hře a ztlumení (skončí chybou, když něco neprojde)
 - `node tests/kampan.cjs 1 dobry 60 100` – automatický hráč projde kampaň: semínko, styl (`dobry`, `liny`, `nic`, `kral` = až do dostavby katedrály), nejvýš dnů, nejvýš sekund
 - `node tests/hospodarstvi.cjs` – tři dny výroby

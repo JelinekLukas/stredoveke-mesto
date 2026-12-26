@@ -17,7 +17,7 @@ window.rich=()=>Object.assign(game.sim.res,{drevo:200,kamen:200,nastroje:30,gros
 window.sim=(n,h)=>{for(let i=0;i<n;i++){if(h!=null)game.hour=h;game.sim.speed=1;game.sim.update(.1);C().update(.1,game.hour);game.people.update(.1,game.hour,.1)}};
 // odehraje celý nájezd a vrátí, jak dopadl
 window.fight=(o={},each)=>{const c=C(),S=game.sim.res,m=c.raidEnd;let out=null;c.raidEnd=(R,h,d)=>{out={t:Math.round(R.t),n:R.n,down:R.foes.filter(f=>f.down).length,away:R.away,stolen:{...R.stolen},hurt:h.length,dead:d.length,broken:R.broken.length}};const at=o.at||c.constructor&&null;o.go();c.raidEnd=(R,h,d)=>{out={t:Math.round(R.t),n:R.n,down:R.foes.filter(f=>f.down).length,away:R.away,stolen:{...R.stolen},hurt:h.length,dead:d.length,broken:R.broken.length};m.call(c,R,h,d)};let ms=0;for(let i=0;i<5000&&!out;i++){const t=performance.now();sim(1,11);ms=Math.max(ms,performance.now()-t);each?.(c.raid,i)}c.raidEnd=m;return{...out,ms:Math.round(ms),msg:c.dialog?.text}}});
-await prep();await p.click('#menuB');await p.click('#play');await F();
+await prep();await p.click('#menuB');await p.click('#play');await p.click('#evB button');await F();
 await E(()=>{put('tabor',-141,52);quiet();const C=game.camp;C.fireAt=-1;C.rank=2;C.raidN=1;C.cap=()=>9999;rich();window.errs=[put('sklad',-166,82),put('sypka',-146,86),put('srub',-126,77),put('srub',-114,77),put('srub',-102,77),put('srub',-126,32),put('srub',-112,32),put('srub',-100,32)];fin();C.come(12);quiet();sim(300,10)});
 console.log(await E(()=>JSON.stringify([errs,game.camp.pop,game.blds.map(b=>b.id).join()])));
 const C1=await E(()=>{const C=game.camp;delete C.cap;return{d:C.cap('drevo'),o:C.cap('obili')}});ok('nový sklad i sýpka pojmou 200 kusů',C1.d-75>=200&&C1.o===275,JSON.stringify(C1));

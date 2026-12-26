@@ -2,6 +2,7 @@
 import { RANK, SEASON, SD, RES, PRICE, PART, cost, lvl, upCost, upRank } from './camp.js';
 import { UP, upText } from './up.js';
 import { TOWER, SOLDIER, WALL } from './raid.js';
+import { LEVEL } from './udalosti.js';
 import { ORDER, holdAt } from './orders.js';
 import { KIND } from './foes.js';
 import { full, surOf, years, mateOf, kidsOf, ADULT, OLD } from './family.js';
@@ -22,10 +23,12 @@ export class CampUI {
   constructor(ui) {
     this.ui = ui; this.g = ui.g; this.key = ''; this.open = !matchMedia('(max-width:820px)').matches; $('#gB').onclick = () => { this.open = !this.open; this.key = ''; this.draw(); };
     this.fitTop(); $('#walls').onclick = () => { $('#menu').hidden = true; this.g.checkWalls(); }; $('#drill').onclick = () => { $('#menu').hidden = true; this.g.camp?.drill(); }; $('#raids').onclick = () => { const C = this.g.camp; if (!C) return; C.raids = !C.raids; if (!C.raids) C.rw = null; this.g.dirtySave = true; this.rset(); };
-    $('#play').onclick = () => { $('#menu').hidden = true; if (this.g.camp) return this.g.free(); this.start(); }; $('#again').onclick = () => ui.ask('Začít hru Od osady k městu znovu? Současná osada se přepíše, jakmile postavíš nový tábor.', () => this.g.campaign());
+    $('#play').onclick = () => { $('#menu').hidden = true; if (this.g.camp) return this.g.free(); this.start(); }; $('#again').onclick = () => ui.ask('Začít hru Od osady k městu znovu? Současná osada se přepíše, jakmile postavíš nový tábor.', () => this.level(d => this.g.campaign(d))); $('#diff').onclick = () => { const C = this.g.camp; if (!C || C.dialog) return; $('#menu').hidden = true; this.level(d => { C.diff = d; this.g.dirtySave = true; this.rset(); this.key = ''; this.ui.hint(`Obtížnost: ${LEVEL[d].n.toLowerCase()}. Platí od teď, zásoby zůstávají.`); }, C.diff); };
   }
-  rset() { const C = this.g.camp; $('#raids').textContent = `Nájezdy: ${C?.raids ? 'zapnuté' : 'vypnuté'}`; $('#raids').setAttribute('aria-pressed', !!C?.raids); }
-  start() { const d = this.ui.saved('osada'); d ? (this.g.save(), this.g.select(null), this.g.setTool(null), this.g.load(d), this.resume()) : this.g.campaign(); }
+  rset() { const C = this.g.camp; $('#diff').textContent = `Obtížnost: ${LEVEL[C?.diff || 0].n.toLowerCase()}`; $('#diff').hidden = !C; $('#raids').textContent = `Nájezdy: ${C?.raids ? 'zapnuté' : 'vypnuté'}`; $('#raids').setAttribute('aria-pressed', !!C?.raids); }
+  start() { const d = this.ui.saved('osada'); d ? (this.g.save(), this.g.select(null), this.g.setTool(null), this.g.load(d), this.resume()) : this.level(d => this.g.campaign(d)); }
+  /** výběr obtížnosti; now = která platí teď */
+  level(f, now) { const C = now == null ? null : this.g.camp; if (C) { C.dialog ||= { btns: [], shop: 1 }; } this.modal('Obtížnost', now == null ? 'Jak těžké to má být? Později ji můžeš změnit v nabídce.' : 'Změna platí hned. Osada a zásoby zůstanou, jak jsou.', [...LEVEL.map((l, i) => [l.n + (i === now ? ' (teď)' : ''), () => f(i), { sub: l.t, go: i === (now ?? 1) }]), ...(now == null ? [] : [['Zavřít', null, {}]])], () => { if (C?.dialog?.shop) C.dialog = null; C?.next(); }); }
   /** přepne obrazovku podle toho, co se právě hraje */
   mode() { const C = this.g.camp; document.body.classList.toggle('camp', !!C); $('#goal').hidden = !C; for (const s of ['#new', '#demo', '#hour', '#lock']) $(s).hidden = !!C; $('#again').hidden = $('#walls').hidden = $('#drill').hidden = $('#raids').hidden = !C; this.rset(); $('#r-grose').parentNode.hidden = $('#r-pivo').parentNode.hidden = $('#fert').hidden = !C; $('#fert').setAttribute('aria-pressed', false); $('#play').textContent = C ? 'Přejít na volné stavění' : 'Hrát Od osady k městu'; this.key = ''; if (!C) this.close(); this.ui.open(this.ui.cat); this.draw(); }
   resume() { this.ui.hint(`Vítej zpět. ${RANK[this.g.camp.rank]}, ${SEASON[this.g.camp.season].toLowerCase()}, ${this.g.camp.year}. rok.`); }
@@ -64,9 +67,9 @@ export class CampUI {
     o.push(el('h3', { text: 'Co lidé potřebují' }), el('ul', { class: 'nd' }, ...C.need.map(n => el('li', { title: n.tip }, el('span', { text: n.name }), bar(n.v)))), el('p', { class: 'dim', title: `Děti do ${ADULT} let nepracují, staří od ${OLD} let odpočívají.`, text: `Volné ruce: ${free}. ${(([k, a, o]) => `Dětí: ${k}, dospělých: ${a}, starých: ${o}.`)(C.fam.count())}` }), el('p', { class: 'dim', title: 'Roste za splněné královy žádosti a za spokojené lidi. Klesá, když slib nedodržíš nebo nezaplatíš daň.', text: `Pověst u krále: ${rep} ze 100` })); b.replaceChildren(...o);
   }
   // ------------------------------------------------ okna
-  modal(title, text, btns, after) { const m = $('#ev'); $('#evN').textContent = title; $('#evT').replaceChildren(...text.split('\n\n').map(t => el('p', { text: t }))); $('#evX').replaceChildren(); $('#evB').replaceChildren(...btns.map(([t, f], i) => el('button', { ...(i ? {} : { class: 'go' }), text: t, onclick: () => { this.close(); after?.(i); f?.(i); } }))); m.hidden = $('#shade').hidden = false; $('#evB').firstChild.focus(); }
+  modal(title, text, btns, after) { const m = $('#ev'), hi = btns.findIndex(b => b[2]?.go), go = hi >= 0 ? hi : btns.some(b => b[2]) ? -1 : 0; $('#evN').textContent = title; $('#evT').replaceChildren(...text.split('\n\n').map(t => el('p', { text: t }))); $('#evX').replaceChildren(); $('#evB').replaceChildren(...btns.map(([t, f, o], i) => el('button', { ...(i === go ? { class: 'go' } : {}), ...(o?.off ? { disabled: '' } : {}), onclick: () => { this.close(); after?.(i); f?.(i); } }, ...(o ? [el('b', { text: t }), ...(o.sub ? [el('small', { text: o.sub })] : []), ...(o.off ? [el('small', { class: 'no', text: o.off })] : [])] : [t])))); $('#evB').classList.toggle('list', btns.some(b => b[2])); m.hidden = $('#shade').hidden = false; ($('#evB .go') || $('#evB button:not(:disabled)')).focus(); m.scrollTop = 0; }
   close() { $('#ev').hidden = $('#shade').hidden = true; this.busy = false; }
-  event(d, done) { this.modal(d.title, d.text, d.btns.map(([t]) => [t]), i => done(i)); }
+  event(d, done) { this.modal(d.title, d.text, d.btns.map(([t, , o]) => [t, null, o]), i => done(i)); }
   /** Obchod: výběr se jen skládá do košíku a platí až po stisku Hotovo. */
   shop() {
     const C = this.g.camp, S = this.g.sim.res, big = k => RES[k][0].toUpperCase() + RES[k].slice(1); let B = {}; C.dialog ||= { btns: [], shop: 1 };

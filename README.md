@@ -42,7 +42,9 @@ osada, ves, městečko a královské město.
 - Věž střílí jen se strážným. Šance na zásah klesá se vzdáleností, roste s výcvikem a z kamenné věže je vyšší než z dřevěné.
 - Palisáda sahá kousek do vody. Tlačítko Zkontrolovat opevnění najde místo, kudy se dá projít bez sekání.
 - Král dává na výběr ze dvou žádostí. Pověst je podmínkou povýšení, nesplněný slib a nezaplacená daň ji srážejí.
-- Přicházejí i další události: kupci, poutníci, sucho, tuhá zima a požár, po kterém je potřeba materiál na opravu.
+- Obtížnost je klidná, běžná nebo tvrdá. Mění zásoby na začátku, spotřebu jídla a dřeva, příchod nových lidí, velikost a četnost nájezdů, požáry a události. Jde změnit i během hry v nabídce.
+- U událostí se rozhoduješ a u každé volby je předem napsané, co stojí: uprchlíci, kupec s velkým plánem, král sbírá vojsko, krysy, slavnost, zloděj, vichřice, hlad u sousedů, sucho, tuhá zima a požár. Některé následky přijdou až za pár dní.
+- Vojáci poslaní králi čtyři dny chybí v obraně, pak se vrátí zkušenější. Někdo se ale vrátit nemusí.
 - Sídlo může upadnout, ale hra natvrdo nekončí.
 
 ### Život lidí
@@ -57,7 +59,7 @@ osada, ves, městečko a královské město.
 
 Čísla jsou na začátku `js/family.js`.
 
-Kampaň a volné stavění mají oddělené uložené pozice. Ceny a pravidla jsou v `js/camp.js`.
+Kampaň a volné stavění mají oddělené uložené pozice. Ceny a pravidla jsou v `js/camp.js`, obtížnosti a události v `js/udalosti.js`.
 
 ## Ovládání
 
@@ -79,6 +81,7 @@ Kampaň a volné stavění mají oddělené uložené pozice. Ceny a pravidla js
 | `js/main.js` | hlavní smyčka, kamera, stavění |
 | `js/camp.js`, `js/campui.js` | pravidla a panely hry Od osady k městu |
 | `js/buildings.js`, `js/buildings2.js`, `js/buildings3.js`, `js/buildings4.js` | všechny stavby, mosty, tábor, staveniště a lešení |
+| `js/udalosti.js` | obtížnosti a události s rozhodnutím |
 | `js/info.js` | popisy, k čemu je která stavba |
 | `js/weather.js` | padající sníh a plameny |
 | `js/kit.js`, `js/props.js` | stavební díly a drobné předměty |
@@ -109,6 +112,7 @@ Ostatní testy potřebují Playwright s Chromiem a vypisují naměřené hodnoty
 - `node tests/pravidla.cjs` – sklady, ložiska, cesty, mosty, brána, práce, kupci, opravy a sliby (skončí chybou, když něco neprojde)
 - `node tests/cesty.cjs` – volba cesty podle času, lávky a mosty, svah u staveb, dosah kostelů, zásoby ve skladu a rychlosti (skončí chybou, když něco neprojde)
 - `node tests/najezd.cjs` – nájezd lapků: krádež, věže, palisáda, vojáci, poplach, léčení, opravy a výkupné (skončí chybou, když něco neprojde)
+- `node tests/udalosti.cjs a` (pak `b` a `c`) – obtížnosti, každá volba u každé události, její cena a pozdější následky (skončí chybou, když něco neprojde)
 - `node tests/brany.cjs` – zavírání bran, cesty lidí a lapků, zbrojnice v liště a výstroj vojáka (skončí chybou, když něco neprojde)
 - `node tests/rozkazy.cjs a|b|c` – a: rozkazy vojákům, b: žháři, beranidlo a náčelník, c: katedrála, obléhání a konec kampaně (skončí chybou, když něco neprojde)
 - `node tests/zbrane.cjs` – zbraně, zbroj, výcvik, panely bojovníka a věže, rybář, palisáda ve vodě (`a` nebo `b` na konci = jen půlka; skončí chybou, když něco neprojde)
@@ -116,7 +120,7 @@ Ostatní testy potřebují Playwright s Chromiem a vypisují naměřené hodnoty
 - `node tests/rodiny.cjs a|b` – a: každý má v noci svou postel, b: svatba, dítě, škola, stáří, pohřeb, panely a uložení (skončí chybou, když něco neprojde)
 - `node tests/detaily.cjs` – miminko v košíku, spaní a výcvik v kasárnách, kam kdo jde, otáčení palisády a okrasné věci (skončí chybou, když něco neprojde)
 - `node tests/zvuky.cjs` – hlasitost a délka každého zvuku, spouštění ve hře a ztlumení (skončí chybou, když něco neprojde)
-- `node tests/kampan.cjs 1 dobry 60 100` – automatický hráč projde kampaň: semínko, styl (`dobry`, `liny`, `nic`, `kral` = až do dostavby katedrály), nejvýš dnů, nejvýš sekund
+- `node tests/kampan.cjs 1 dobry 60 100 0` – automatický hráč projde kampaň: semínko, styl (`dobry`, `liny`, `nic`, `kral` = až do dostavby katedrály), nejvýš dnů, nejvýš sekund, obtížnost 0 až 2
 - `node tests/hospodarstvi.cjs` – tři dny výroby
 - `node tests/ulozeni.cjs` – střet uloženého a rozestavěného města
 - `node tests/foto.cjs zabery.json` – snímky z hry

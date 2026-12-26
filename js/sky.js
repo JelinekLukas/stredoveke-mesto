@@ -19,6 +19,7 @@ const K = [
   [24, C('#0a1330', .30), C('#1b2742', .32), C('#8fa8e0'), 1.15, 1.75],
 ];
 
+const _g = new THREE.Color();
 export class Sky {
   constructor(renderer, scene, shadowSize) {
     this.scene = scene;
@@ -53,11 +54,12 @@ void main(){ vec3 d=normalize(vD); float y=max(d.y,0.); float mu=max(dot(d,uSunD
   set(hour) {
     this.hour = hour; const i = Math.max(0, K.findIndex(k => k[0] > hour) - 1), a = K[i], b = K[i + 1], t = (hour - a[0]) / (b[0] - a[0]), u = this.u;
     u.uZen.value.lerpColors(a[1], b[1], t); u.uHor.value.lerpColors(a[2], b[2], t); u.uSunC.value.lerpColors(a[3], b[3], t);
+    const gl = this.gloom || 0; if (gl) { const h = u.uHor.value, L = (h.r * .3 + h.g * .5 + h.b * .2) * (1 - gl * .42); u.uZen.value.lerp(_g.setRGB(.72 * L, .8 * L, .92 * L), gl * .92); h.lerp(_g.setRGB(.9 * L, .96 * L, L), gl * .92); u.uSunC.value.multiplyScalar(1 - gl * .82); } G.uCloud.value = .5 + gl * 1.5;
     const day = hour > 5.3 && hour < 20.6, p = day ? (hour - 5.3) / 15.3 : ((hour + 24 - 20.6) % 24) / 8.7;
     const el = Math.sin(p * Math.PI) * (day ? .98 : .8) + .035, az = lerp(-1.75, 1.75, p) + .55;
     const D = u.uSunDir.value.set(Math.sin(az) * -Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).normalize();
     const edge = day ? sstep(0, .03, p) * sstep(1, .97, p) : sstep(0, .08, p) * sstep(1, .92, p);
-    this.sun.color.copy(u.uSunC.value); this.sun.intensity = lerp(a[4], b[4], t) * edge;
+    this.sun.color.copy(u.uSunC.value).multiplyScalar(1 / (1 - gl * .82)); this.sun.intensity = lerp(a[4], b[4], t) * edge * (1 - gl * .72);
     this.ambient = lerp(a[5], b[5], t);
     const n = 1 - sstep(5.2, 6.6, hour) * sstep(20.6, 19, hour); G.uNight.value = n; u.uStars.value = sstep(.75, 1, n);
     G.uLit.value = hour > 18 ? lerp(.85, .15, sstep(20.5, 24, hour)) : hour < 4.5 ? .07 : .5;

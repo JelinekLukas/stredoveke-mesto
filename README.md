@@ -44,6 +44,7 @@ osada, ves, městečko a královské město.
 - Král dává na výběr ze dvou žádostí. Pověst je podmínkou povýšení, nesplněný slib a nezaplacená daň ji srážejí.
 - Obtížnost je klidná, běžná nebo tvrdá. Mění zásoby na začátku, spotřebu jídla a dřeva, příchod nových lidí, velikost a četnost nájezdů, požáry a události. Jde změnit i během hry v nabídce.
 - U událostí se rozhoduješ a u každé volby je předem napsané, co stojí: uprchlíci, kupec s velkým plánem, král sbírá vojsko, krysy, slavnost, zloděj, vichřice, hlad u sousedů, sucho, tuhá zima a požár. Některé následky přijdou až za pár dní.
+- Události jsou vidět v krajině: uprchlíci s ranci čekají u brány, kupec přijede s koňským vozem, u sýpky pobíhají krysy, slavnost má oheň, muzikanty a tanec, vojáci odcházejí společně s královským poslem a vichřice přinese šero a déšť. Tlačítko v okně události ukáže místo zblízka. Občas i jen tak zaprší.
 - Vojáci poslaní králi čtyři dny chybí v obraně, pak se vrátí zkušenější. Někdo se ale vrátit nemusí.
 - Sídlo může upadnout, ale hra natvrdo nekončí.
 
@@ -83,7 +84,8 @@ Kampaň a volné stavění mají oddělené uložené pozice. Ceny a pravidla js
 | `js/buildings.js`, `js/buildings2.js`, `js/buildings3.js`, `js/buildings4.js` | všechny stavby, mosty, tábor, staveniště a lešení |
 | `js/udalosti.js` | obtížnosti a události s rozhodnutím |
 | `js/info.js` | popisy, k čemu je která stavba |
-| `js/weather.js` | padající sníh a plameny |
+| `js/weather.js` | sníh, déšť a plameny |
+| `js/deje.js` | co je u událostí vidět: hosté, vozy, krysy, slavnost a počasí |
 | `js/kit.js`, `js/props.js` | stavební díly a drobné předměty |
 | `js/family.js` | věk, páry, děti, škola, stáří, obřady, postele a kronika |
 | `js/buildings6.js` | škola |
@@ -113,6 +115,7 @@ Ostatní testy potřebují Playwright s Chromiem a vypisují naměřené hodnoty
 - `node tests/cesty.cjs` – volba cesty podle času, lávky a mosty, svah u staveb, dosah kostelů, zásoby ve skladu a rychlosti (skončí chybou, když něco neprojde)
 - `node tests/najezd.cjs` – nájezd lapků: krádež, věže, palisáda, vojáci, poplach, léčení, opravy a výkupné (skončí chybou, když něco neprojde)
 - `node tests/udalosti.cjs a` (pak `b` a `c`) – obtížnosti, každá volba u každé události, její cena a pozdější následky (skončí chybou, když něco neprojde)
+- `node tests/deje.cjs a|b` – a: hosté u brány, vozy, krysy a pohled na místo, b: slavnost, odchod vojáků a počasí (skončí chybou, když něco neprojde)
 - `node tests/brany.cjs` – zavírání bran, cesty lidí a lapků, zbrojnice v liště a výstroj vojáka (skončí chybou, když něco neprojde)
 - `node tests/rozkazy.cjs a|b|c` – a: rozkazy vojákům, b: žháři, beranidlo a náčelník, c: katedrála, obléhání a konec kampaně (skončí chybou, když něco neprojde)
 - `node tests/zbrane.cjs` – zbraně, zbroj, výcvik, panely bojovníka a věže, rybář, palisáda ve vodě (`a` nebo `b` na konci = jen půlka; skončí chybou, když něco neprojde)

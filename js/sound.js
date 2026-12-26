@@ -15,6 +15,9 @@ const hiss = (c, o, t, type, f, f2, q, v, a, d) => { const s = c.createBufferSou
 const metal = (c, o, t, f, v, d, p = [1, 1.51, 2.32, 3.37, 4.61]) => p.forEach((k, i) => tone(c, o, t, f * k, f * k * .997, v / (1 + i * .7), .002, d / (1 + i * .55), i < 2 ? 'triangle' : 'sine'));
 const R = (a, b) => a + Math.random() * (b - a);
 
+/** lidová melodie v půltónech pro píšťalu na slavnosti */
+const TUNE = [0, 4, 7, 4, 5, 9, 7, 7, 5, 2, 5, 2, 4, 7, 4, 4, 0, 4, 7, 12, 11, 9, 7, 7, 5, 4, 2, -1, 0, 4, 0, 0];
+let ti = 0;
 export const BANK = {
   luk: (c, o, t) => { tone(c, o, t, R(190, 230), 95, .5, .002, .16, 'triangle'); hiss(c, o, t, 'bandpass', 2600, 900, 1.2, .35, .004, .16); },
   sip: (c, o, t) => { hiss(c, o, t, 'lowpass', 1500, 300, 1, .5, .002, .06); tone(c, o, t, R(280, 340), 150, .35, .001, .08, 'triangle'); },
@@ -43,6 +46,8 @@ export const BANK = {
   mince: (c, o, t) => { for (let i = 0; i < 3; i++) metal(c, o, t + i * .06, R(2300, 3100), .11, .14, [1, 1.62]); },
   stavba: (c, o, t) => { BANK.tluk(c, o, t); BANK.drevo(c, o, t + .1); BANK.tluk(c, o, t + .24); },
   klik: (c, o, t) => { tone(c, o, t, 620, 430, .2, .001, .035, 'triangle'); hiss(c, o, t, 'bandpass', 2200, 1700, 1, .1, .001, .018); },
+  pistala: (c, o, t) => { const f = 587 * 2 ** (TUNE[ti++ % TUNE.length] / 12); tone(c, o, t, f, f, .13, .02, .2, 'triangle'); tone(c, o, t, f * 2, f * 2, .03, .02, .14); },
+  buben: (c, o, t) => { tone(c, o, t, 128, 78, .5, .002, .16); hiss(c, o, t, 'bandpass', 700, 380, 1, .16, .001, .05); },
   ne: (c, o, t) => tone(c, o, t, 190, 150, .3, .004, .13, 'triangle'),
   ptak: (c, o, t) => { const f = R(2300, 4300), n = 2 + Math.floor(Math.random() * 5), up = Math.random() < .5 ? 1.25 : .8; for (let i = 0; i < n; i++) tone(c, o, t + i * R(.09, .15), f * R(.94, 1.06), f * up * R(.94, 1.06), .16, .012, R(.05, .1)); },
   sova: (c, o, t) => [[0, .22], [.36, .12], [.55, .5]].forEach(([d, l]) => tone(c, o, t + d, 372, 348, .2, .05, l)),
@@ -68,7 +73,7 @@ export class Sound {
   wire(c) {
     const m = this.m = c.createGain(), k = c.createDynamicsCompressor(); k.threshold.value = -16; k.ratio.value = 5; m.gain.value = this.vol; m.connect(k).connect(c.destination);
     const bed = (type, f, q, lfo, dep) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = nb(c); s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = 0; if (lfo) { const l = c.createOscillator(), d = c.createGain(); l.frequency.value = lfo; d.gain.value = dep; l.connect(d).connect(b.frequency); l.start(); } s.connect(b).connect(g).connect(m); s.start(0, Math.random()); return g.gain; };
-    this.wind = bed('lowpass', 330, .6, .09, 130); this.water = bed('bandpass', 850, .5, .23, 190); this.fire = bed('bandpass', 520, .6, 3.1, 160);
+    this.wind = bed('lowpass', 330, .6, .09, 130); this.water = bed('bandpass', 850, .5, .23, 190); this.fire = bed('bandpass', 520, .6, 3.1, 160); this.rain = bed('highpass', 1900, .3);
   }
   set(on, vol) { this.on = on; if (vol != null) this.vol = clamp(vol); Save.pref('snd', on ? '1' : '0'); Save.pref('vol', this.vol); if (on) this.start(); if (this.c) { on ? this.c.resume() : this.c.suspend(); this.m.gain.setTargetAtTime(this.vol, this.c.currentTime, .05); } }
   /** zvuk bez místa: tlačítka, hlášení */
@@ -90,10 +95,10 @@ export class Sound {
   update(dt) {
     const g = this.g, c = this.c; if (!this.on || (this.scan -= dt) > 0) return; this.scan = .3; const h = g.hour, n = G.uNight.value, w = g.camp?.season === 3 ? 1 : 0, far = g.cur?.dist || 60, near = clamp(1.25 - far / 150), T = g.tgt || g.view, W = g.world;
     if (c && c.state === 'running') {
-      const t = c.currentTime; this.wind.setTargetAtTime(lerp(.05, .16, clamp(far / 220)) * (1 + w * .5), t, .8); let k = 0; if (near > .05) for (let i = 0; i < 24; i++) { const a = i * TAU / 8, r = 6 + (i >> 3) * 16; if (W.H(T.x + Math.sin(a) * r, T.z + Math.cos(a) * r) < -.15) k += [.09, .045, .02][i >> 3]; } this.water.setTargetAtTime(Math.min(.24, k * .4) * near * (w ? .45 : 1), t, .7);
+      const t = c.currentTime; const D = g.deje, st = D?.storm || 0; this.wind.setTargetAtTime(lerp(.05, .16, clamp(far / 220)) * (1 + w * .5 + st * 2.4), t, .8); this.rain.setTargetAtTime((D?.rain || 0) * .075 * (.5 + near * .5), t, .8); let k = 0; if (near > .05) for (let i = 0; i < 24; i++) { const a = i * TAU / 8, r = 6 + (i >> 3) * 16; if (W.H(T.x + Math.sin(a) * r, T.z + Math.cos(a) * r) < -.15) k += [.09, .045, .02][i >> 3]; } this.water.setTargetAtTime(Math.min(.24, k * .4) * near * (w ? .45 : 1), t, .7);
       let f = 0; for (const b of g.blds) if (b.fire) f = Math.max(f, 1 / (1 + Math.hypot(b.x - T.x, b.z - T.z) / 30)); this.fire.setTargetAtTime(f * .5 * near, t, .5); this.k = { k, near, f };
     }
-    if ((this.bt -= .3) > 0) return; const day = n < .35, a = Math.random() * TAU, q = R(12, 55), x = T.x + Math.sin(a) * q, z = T.z + Math.cos(a) * q, fight = g.camp?.raid && !g.camp.raid.over; this.bt = fight ? 4 : day ? R(1, w ? 14 : 4.5) : w ? R(9, 20) : R(.35, 1.1); if (fight) return;
+    if ((this.bt -= .3) > 0) return; const day = n < .35, a = Math.random() * TAU, q = R(12, 55), x = T.x + Math.sin(a) * q, z = T.z + Math.cos(a) * q, fight = g.camp?.raid && !g.camp.raid.over; this.bt = fight ? 4 : day ? R(1, w ? 14 : 4.5) : w ? R(9, 20) : R(.35, 1.1); if (fight || g.deje?.rain > .3) return;
     if (!day) { if (Math.random() < (w ? .5 : .03)) this.at('sova', x, z, .5); else if (!w) this.at('cvrcek', x, z, .6); return; }
     if (h > 4.8 && h < 6.6 && Math.random() < .3 && g.blds.some(b => b.id === 'statek' || b.id === 'dobytek')) return this.at('kohout', x, z, .6); const O = Math.random() < .12 && g.blds.find(b => b.id === 'ovce'); if (O) this.at('ovce', O.x, O.z, .5); else this.at('ptak', x, z, h < 9 ? .8 : .55);
   }

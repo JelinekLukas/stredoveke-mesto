@@ -9,6 +9,15 @@ export class Snow {
   }
   update(tgt, dist, k) { this.k.value = k; this.m.visible = k > .02; this.R.value = Math.min(70, Math.max(16, dist * .7)); this.c.value.copy(tgt); this.c.value.y += this.R.value * .35; }
 }
+/** Déšť: šikmé čárky kolem místa pohledu. S vichřicí letí skoro vodorovně. */
+export class Rain {
+  constructor(scene, n = 2600) {
+    const g = new THREE.InstancedBufferGeometry(), a = new Float32Array(n * 3), r = rng(8); for (let i = 0; i < a.length; i++) a[i] = r(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('off', new THREE.InstancedBufferAttribute(a, 3)); g.instanceCount = n; this.n = n; this.g = g;
+    const V3 = () => ({ value: new THREE.Vector3() }); this.u = { uK: { value: 0 }, uR: { value: 40 }, uC: V3(), uO: V3(), uV: V3(), uNight: G.uNight };
+    this.m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: this.u, vertexShader: `attribute vec3 off; uniform float uK,uR; uniform vec3 uC,uO,uV; varying float vA; varying float vY; void main(){ vec3 s=vec3(2.*uR,1.3*uR,2.*uR); vec3 p=off*s+uO; p=mod(p-uC+s*.5,s)-s*.5+uC; vec3 d=normalize(uV); vec3 to=cameraPosition-p; float l=length(to); vec3 r=normalize(cross(d,to)); p+=r*position.x*max(.006,l*.0009)+d*position.y*(.55+uR*.012)*(.7+.6*off.x); vY=position.y; vA=uK*smoothstep(1.5,4.,l)*(1.-smoothstep(uR*.7,uR,length(p.xz-uC.xz)))*.42; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`, fragmentShader: `varying float vA,vY; uniform float uNight; void main(){ float a=vA*sin(vY*3.1416); if(a<.01) discard; gl_FragColor=vec4(mix(vec3(.62,.68,.74),vec3(.16,.19,.25),uNight),a); }` })); this.m.frustumCulled = false; this.m.renderOrder = 6; this.m.visible = false; scene.add(this.m);
+  }
+  update(dt, tgt, dist, k, storm) { this.m.visible = k > .02; if (!this.m.visible) return; const u = this.u; u.uK.value = Math.min(1, k * 1.3); u.uR.value = Math.min(80, Math.max(15, dist * .75)); u.uC.value.copy(tgt); u.uC.value.y += u.uR.value * .35; u.uV.value.set(1.6 + storm * 15, -21, .8 + storm * 6); u.uO.value.addScaledVector(u.uV.value, dt); this.g.instanceCount = Math.round(this.n * (.45 + .55 * Math.min(1, k))); }
+}
 /** Požár střechy: měkké plameny otočené ke kameře. Tvar dělá šum v shaderu. */
 export class Flames {
   constructor(scene, n = 160) {

@@ -5,7 +5,8 @@ const HOME = { n: 1, home: 1 }, HAND = { n: 2, jobs: 1 }, SHOP = { n: 2, fast: .
 export const UP = {
   sklad: { n: 2, store: 150 }, sypka: { n: 2, store: 150 }, srub: HOME, chalupa: HOME, kamenka: HOME, dum: HOME, kupec: HOME,
   statek: HAND, drevorubec: HAND, kamenik: HAND, rybar: HAND, hajovna: HAND,
+  katedrala: { n: 3, names: ['Základy', 'Zdi a okna', 'Klenba a střecha', 'Věže a zvony'], cost: [{ drevo: 150, kamen: 280, nastroje: 12, grose: 220 }, { drevo: 300, kamen: 160, nastroje: 18, grose: 320 }, { drevo: 170, kamen: 320, nastroje: 24, grose: 480 }] },
   mlyn: SHOP, pekar: SHOP, kovar: SHOP, reznik: SHOP, pivovar: SHOP, zbrojir: SHOP, platner: SHOP,
 };
 /** co přidá další stupeň, slovy */
-export const upText = id => { const u = UP[id]; return u.store ? `Přistaví patro. Vejde se o ${u.store} kusů víc od každého druhu.` : u.home ? 'Přidá podkroví pro jednoho dalšího obyvatele.' : u.jobs ? 'Přidá místo pro jednoho dalšího pracovníka.' : `Lepší vybavení: výroba půjde o ${u.fast * 100} % rychleji.`; };
+export const upText = id => { const u = UP[id]; return u.names ? '' : u.store ? `Přistaví patro. Vejde se o ${u.store} kusů víc od každého druhu.` : u.home ? 'Přidá podkroví pro jednoho dalšího obyvatele.' : u.jobs ? 'Přidá místo pro jednoho dalšího pracovníka.' : `Lepší vybavení: výroba půjde o ${u.fast * 100} % rychleji.`; };

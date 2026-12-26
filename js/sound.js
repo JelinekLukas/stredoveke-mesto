@@ -27,6 +27,7 @@ export const BANK = {
   pad: (c, o, t) => { tone(c, o, t, 84, 40, .9, .004, .28); hiss(c, o, t, 'lowpass', 420, 140, .7, .7, .01, .26); hiss(c, o, t + .12, 'lowpass', 700, 200, .7, .3, .01, .16); },
   drevo: (c, o, t) => { tone(c, o, t, R(230, 290), 135, .55, .001, .09, 'triangle'); hiss(c, o, t, 'bandpass', R(1000, 1400), 520, 1.4, .6, .001, .07); },
   vrata: (c, o, t) => { hiss(c, o, t, 'bandpass', 420, 760, 5, .45, .1, .45); tone(c, o, t + .5, 105, 52, .8, .002, .24); hiss(c, o, t + .5, 'lowpass', 800, 220, .8, .6, .002, .16); metal(c, o, t + .62, R(560, 640), .14, .25); },
+  beran: (c, o, t) => { tone(c, o, t, 92, 38, 1, .002, .42); hiss(c, o, t, 'lowpass', 900, 160, .8, .8, .002, .24); tone(c, o, t + .02, R(210, 240), 120, .5, .001, .16, 'triangle'); hiss(c, o, t + .1, 'bandpass', 1500, 600, 1.2, .3, .01, .2); },
   tluk: (c, o, t) => { tone(c, o, t, R(420, 520), 300, .4, .001, .06, 'triangle'); hiss(c, o, t, 'bandpass', 1700, 900, 1.6, .35, .001, .04); },
   kladivo: (c, o, t) => { metal(c, o, t, R(1050, 1130), .24, .55, [1, 2.76, 5.4]); hiss(c, o, t, 'highpass', 3000, 3000, .7, .2, .001, .03); },
   kamen: (c, o, t) => { metal(c, o, t, R(1900, 2300), .14, .09, [1, 1.43]); hiss(c, o, t, 'bandpass', 2600, 1600, 1.6, .55, .001, .05); },

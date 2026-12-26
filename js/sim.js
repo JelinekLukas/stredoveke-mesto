@@ -2,7 +2,7 @@
 import { clamp } from './util.js';
 export class Sim {
   constructor() { this.res = { obili: 0, mouka: 0, chleb: 6, drevo: 0, nastroje: 0, zver: 0, maso: 0, ryby: 0, kamen: 0 }; this.speed = 1; this.b = []; this.places = []; this.forest = null; this.cropT = 0; this.growK = 1; this.crop = 3; this.bake = 4; this.timber = 4; this.stone = 1; this.time = 0; this.camp = null; }
-  sync(b) { this.b = b; this.places = b.filter(q => ['studna', 'stanek', 'lavicka', 'ohniste', 'kriz', 'pranyr', 'pekar', 'krcma', 'krcma', 'kostel', 'kostelik', 'lazne', 'trznice', 'radnice', 'kasna', 'socha', 'hrbitov', 'zvonice', 'ohniste'].includes(q.id)); for (const f of b) if (f.def.field) { f.growth ??= .35 + ((f.x * 7.3 + f.z * 3.1) % 1 + 1) % 1 * .6; f.cut ??= 0; } this.cropsDirty = true; }
+  sync(b) { this.b = b; this.places = b.filter(q => ['studna', 'stanek', 'lavicka', 'ohniste', 'kriz', 'pranyr', 'pekar', 'krcma', 'krcma', 'kostel', 'kostelik', 'katedrala', 'lazne', 'trznice', 'radnice', 'kasna', 'socha', 'hrbitov', 'zvonice', 'ohniste'].includes(q.id)); for (const f of b) if (f.def.field) { f.growth ??= .35 + ((f.x * 7.3 + f.z * 3.1) % 1 + 1) % 1 * .6; f.cut ??= 0; } this.cropsDirty = true; }
   fields() { return this.b.filter(f => f.def.field); }
   wrap(f) { return { b: f, pt: r => { const u = f.cut > 0 || f.growth >= 1 ? (f.cut - .5) * f.def.w + .6 : r.range(-.42, .42) * f.def.w, v = r.range(-.42, .42) * f.def.d, c = Math.cos(f.ry), s = Math.sin(f.ry); return [f.x + u * c + v * s, f.z - u * s + v * c]; } }; }
   get far() { return this.camp ? 90 : 130; }

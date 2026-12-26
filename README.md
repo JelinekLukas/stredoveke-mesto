@@ -35,6 +35,9 @@ osada, ves, městečko a královské město.
 - Každou bránu jde kliknutím zavřít. Lidé pak chodí jinou otevřenou bránou nebo volným místem. Lapkové jdou volným průchodem, když nějaký je, jinak prorážejí bránu; je slabší než palisáda a kamennou hradbu neprosekají vůbec. Na liště nájezdu jde zavřít všechny brány naráz, po boji se samy otevřou.
 - Každý bojovník má životy, zbraň, zbroj a dovednost v boji zblízka a ve střelbě. Počet ran, které vydrží, plyne z výzbroje (`js/arms.js`).
 - Zbrojírna dělá zbraně a štíty, platnéř helmy, kyrysy a plátové nohavice. Kovář dělá jen nástroje. Vojáci v kasárnách cvičí a výzbroj si berou ze zbrojnice. Co je ve zbrojnici volné a co lidé nosí, ukazuje horní lišta. V panelu vojáka jde každý kus vyměnit ručně.
+- Vojáci poslouchají rozkazy: ať jdou sami, brání místo, zaútočí, nebo se stáhnou ke kasárnám. Rozkaz platí pro všechny, nebo jen pro vojáka, na kterého se předtím klikne. Místo obrany (brána, zeď nebo bod v krajině) zůstane i pro další nájezdy.
+- S pozdějšími nájezdy přicházejí žháři s pochodněmi, beranidlo a náčelník, po jehož smrti ostatní utečou. Varování den předem řekne, kdo jde.
+- Po povýšení na královské město chce král katedrálu na čtyři etapy. Když dostane střechu, přitáhne vojsko Havrana z Lomu ve dvou vlnách; dokud ho město neodrazí, vrací se. Pak se král přestěhuje a hra jde dál.
 - Věž střílí jen se strážným. Šance na zásah klesá se vzdáleností, roste s výcvikem a z kamenné věže je vyšší než z dřevěné.
 - Palisáda sahá kousek do vody. Tlačítko Zkontrolovat opevnění najde místo, kudy se dá projít bez sekání.
 - Král dává na výběr ze dvou žádostí. Pověst je podmínkou povýšení, nesplněný slib a nezaplacená daň ji srážejí.
@@ -67,6 +70,9 @@ Kampaň a volné stavění mají oddělené uložené pozice. Ceny a pravidla js
 | `js/weather.js` | padající sníh a plameny |
 | `js/kit.js`, `js/props.js` | stavební díly a drobné předměty |
 | `js/people.js`, `js/sim.js`, `js/nav.js` | lidé, výroba, hledání cesty |
+| `js/orders.js` | rozkazy vojákům, místo obrany a šik |
+| `js/foes.js` | druhy nepřátel a model beranidla |
+| `js/buildings5.js` | katedrála ve čtyřech etapách |
 | `js/raid.js`, `js/arms.js` | nájezd lapků: útočníci, obránci, šípy, škody; zbraně, zbroj a počítání ran |
 | `js/sound.js` | zvuky skládané v prohlížeči ze šumu a tónů, bez nahrávek |
 | `js/world.js`, `js/veg.js`, `js/sky.js` | terén a jeho tvarování, porost, obloha a denní doba |
@@ -87,10 +93,11 @@ Ostatní testy potřebují Playwright s Chromiem a vypisují naměřené hodnoty
 - `node tests/cesty.cjs` – volba cesty podle času, lávky a mosty, svah u staveb, dosah kostelů, zásoby ve skladu a rychlosti (skončí chybou, když něco neprojde)
 - `node tests/najezd.cjs` – nájezd lapků: krádež, věže, palisáda, vojáci, poplach, léčení, opravy a výkupné (skončí chybou, když něco neprojde)
 - `node tests/brany.cjs` – zavírání bran, cesty lidí a lapků, zbrojnice v liště a výstroj vojáka (skončí chybou, když něco neprojde)
+- `node tests/rozkazy.cjs a|b|c` – a: rozkazy vojákům, b: žháři, beranidlo a náčelník, c: katedrála, obléhání a konec kampaně (skončí chybou, když něco neprojde)
 - `node tests/zbrane.cjs` – zbraně, zbroj, výcvik, panely bojovníka a věže, rybář, palisáda ve vodě (`a` nebo `b` na konci = jen půlka; skončí chybou, když něco neprojde)
 - `node tests/vylepseni.cjs` – vylepšení staveb, větší sklady a kdo smí jít stavět (skončí chybou, když něco neprojde)
 - `node tests/zvuky.cjs` – hlasitost a délka každého zvuku, spouštění ve hře a ztlumení (skončí chybou, když něco neprojde)
-- `node tests/kampan.cjs 1 dobry 60 100` – automatický hráč projde kampaň: semínko, styl (`dobry`, `liny`, `nic`), nejvýš dnů, nejvýš sekund
+- `node tests/kampan.cjs 1 dobry 60 100` – automatický hráč projde kampaň: semínko, styl (`dobry`, `liny`, `nic`, `kral` = až do dostavby katedrály), nejvýš dnů, nejvýš sekund
 - `node tests/hospodarstvi.cjs` – tři dny výroby
 - `node tests/ulozeni.cjs` – střet uloženého a rozestavěného města
 - `node tests/foto.cjs zabery.json` – snímky z hry

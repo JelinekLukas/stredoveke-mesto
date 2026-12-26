@@ -3,7 +3,7 @@ import { registerHooks } from 'node:module';
 const three = new URL('../vendor/three.module.min.js', import.meta.url).href;
 registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: three, shortCircuit: true } : next(s, c) });
 const { proto, DEFS } = await import('../js/buildings.js');
-for (const f of ['2', '3', '4']) await import(`../js/buildings${f}.js`);
+for (const f of ['2', '3', '4', '5']) await import(`../js/buildings${f}.js`);
 const { UP } = await import('../js/up.js');
 let n = 0, bad = 0;
 for (const id in DEFS) for (let v = 0; v < DEFS[id].v; v++) for (let l = 0; l <= (UP[id]?.n || 0); l++) {

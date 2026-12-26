@@ -13,16 +13,16 @@ function placed(b, x, z, ry, fn) {
   for (const l of b.lights.slice(n[0])) [l.x, l.z] = T(l.x, l.z); for (const q of b.spots.slice(n[1])) { [q.x, q.z] = T(q.x, q.z); q.ry += ry; } for (const q of b.solid.slice(n[2])) { [q[0], q[1]] = T(q[0], q[1]); if (Math.abs(s) > .5) [q[2], q[3]] = [q[3], q[2]]; }
 }
 const two = (g, q, L, t, o) => { const p = vs(q); g.poly(p, L, t, o); g.poly([...p].reverse(), L, t, o); };
-const banner = (g, x, y, z, ry, w, h, c, c2) => g.at(x, y, z, ry, () => { two(g, [[-w / 2, -h, 0], [0, -h - w * .4, 0], [w / 2, -h, 0], [w / 2, 0, 0], [-w / 2, 0, 0]], 'cloth', c); g.box(0, -h * .95, .012, w * .16, h * .9, .012, 'cloth', c2); g.box(0, -h * .5, .014, w * .8, w * .16, .012, 'cloth', c2); g.beam([-w / 2 - .1, .02, 0], [w / 2 + .1, .02, 0], .05, .05, W); });
+export const banner = (g, x, y, z, ry, w, h, c, c2) => g.at(x, y, z, ry, () => { two(g, [[-w / 2, -h, 0], [0, -h - w * .4, 0], [w / 2, -h, 0], [w / 2, 0, 0], [-w / 2, 0, 0]], 'cloth', c); g.box(0, -h * .95, .012, w * .16, h * .9, .012, 'cloth', c2); g.box(0, -h * .5, .014, w * .8, w * .16, .012, 'cloth', c2); g.beam([-w / 2 - .1, .02, 0], [w / 2 + .1, .02, 0], .05, .05, W); });
 /** lomené okno na líci zdi (líc = z) */
-const gothic = (g, x, y, z, ry, w, h) => g.at(x, y, z, ry, () => {
+export const gothic = (g, x, y, z, ry, w, h) => g.at(x, y, z, ry, () => {
   const r = w * 1.05, sp = h - w * .92, pts = [[-w / 2, 0], [w / 2, 0], [w / 2, sp]], n = 5; for (let i = 1; i <= n; i++) { const a = i / n * 1.02; pts.push([w / 2 - r + Math.cos(a) * r, sp + Math.sin(a) * r]); } for (let i = n - 1; i >= 0; i--) { const a = i / n * 1.02; pts.push([-w / 2 + r - Math.cos(a) * r, sp + Math.sin(a) * r]); }
   const q = pts.map(p => [clamp(p[0], -w / 2, w / 2), p[1]]); g.poly(vs(q.map(p => [p[0], p[1], .02])), 'glass', 1.1, { glow: 255, flag: 2 });
   for (let i = 1; i < q.length; i++) { const a = q[i], c = q[(i + 1) % q.length]; if (Math.hypot(a[0] - c[0], a[1] - c[1]) > .02) g.beam([a[0], a[1], .05], [c[0], c[1], .05], .17, .16, A, 1.12); } g.box(0, -.14, .08, w + .4, .15, .3, A, 1.1, { skip: '-' }); g.box(0, 0, .05, .06, h * .93, .08, A, 1.05); g.box(0, sp * .55, .05, w, .05, .06, A, 1.05);
 });
 const bell = (g, x, y, z, s = 1) => g.at(x, y, z, 0, () => { const c = '#8c6a30'; g.lathe([[.5, 0], [.48, .06], [.36, .22], [.29, .5], [.24, .68], [.1, .78], [0, .8]], 16, 'plain', c); g.lathe([[.27, .5], [.34, .22], [.47, .02]].reverse().map(q => [q[0] - .02, q[1]]).reverse(), 16, 'plain', '#3a2c14'); g.beam([0, .75, 0], [0, 1.0, 0], .1, .1, 'iron'); g.beam([0, .5, 0], [0, -.05, 0], .04, .04, 'iron'); g.blob(0, -.05, 0, .07, .08, .07, 'iron', 1); g.beam([-.9, 1.02, 0], [.9, 1.02, 0], .16, .18, W); }, 0, 0, s);
 /** hranolová věžička: zdi, zvonové patro s otvory a jehlan */
-function belfry(g, up, x, z, w, h, L, o = {}) {
+export function belfry(g, up, x, z, w, h, L, o = {}) {
   g.box(x, -3, z, w + .5, 3.4, w + .5, L, .95); g.box(x, .3, z, w, h - .3, w, L, 1); for (const y of [h * .36, h * .7, h]) g.box(x, y, z, w + .24, .18, w + .24, A, 1.1, { skip: '-' });
   if (L !== P) for (const a of [-1, 1]) for (const c of [-1, 1]) for (let q = 0; q < h - .3; q += .42) g.box(x + a * (w / 2 - .2), q + .4, z + c * (w / 2 - .2), (q / .42 & 1) ? .5 : .46, .38, (q / .42 & 1) ? .46 : .5, A, g.r.range(1, 1.14), { skip: 'bt' });
   const H = o.bh || 2.6, y = h + .18, k = up; k.box(x, y - .1, z, w, .12, w, P, .9); for (const a of [-1, 1]) for (const c of [-1, 1]) k.box(x + a * (w / 2 - .35), y, z + c * (w / 2 - .35), .7, H, .7, o.wood ? W : L, 1); for (const [a, c] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { k.at(x + a * (w / 2 - .35), y, z + c * (w / 2 - .35), a ? HP : 0, () => { k.box(0, 0, 0, w - 1.3, .8, .4, o.wood ? P : L, 1); k.box(0, H - .5, 0, w - 1.3, .5, .5, o.wood ? W : L, 1); }); } k.box(x, y + H, z, w + .3, .2, w + .3, o.wood ? W : A, 1.1, { skip: '-' });

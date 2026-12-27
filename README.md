@@ -42,7 +42,7 @@ osada, ves, městečko a královské město.
 - Věž střílí jen se strážným. Šance na zásah klesá se vzdáleností, roste s výcvikem a z kamenné věže je vyšší než z dřevěné.
 - Palisáda sahá kousek do vody. Tlačítko Zkontrolovat opevnění najde místo, kudy se dá projít bez sekání.
 - Král dává na výběr ze dvou žádostí. Pověst je podmínkou povýšení, nesplněný slib a nezaplacená daň ji srážejí.
-- Obtížnost je klidná, běžná nebo tvrdá. Mění zásoby na začátku, spotřebu jídla a dřeva, příchod nových lidí, velikost a četnost nájezdů, požáry a události. Jde změnit i během hry v nabídce.
+- Obtížnost je klidná, běžná nebo tvrdá. Mění zásoby na začátku, spotřebu jídla a dřeva, příchod nových lidí, velikost a četnost nájezdů, požáry a události. Jde změnit i během hry v nabídce. Osada nesmí uváznout: když není dřevorubec, lidé nasbírají chrastí, a když není muž, jde kácet žena.
 - U událostí se rozhoduješ a u každé volby je předem napsané, co stojí: uprchlíci, kupec s velkým plánem, král sbírá vojsko, krysy, slavnost, zloděj, vichřice, hlad u sousedů, sucho, tuhá zima a požár. Některé následky přijdou až za pár dní.
 - Události jsou vidět v krajině: uprchlíci s ranci čekají u brány, kupec přijede s koňským vozem, u sýpky pobíhají krysy, slavnost má oheň, muzikanty a tanec, vojáci odcházejí společně s královským poslem a vichřice přinese šero a déšť. Tlačítko v okně události ukáže místo zblízka. Občas i jen tak zaprší.
 - Vojáci poslaní králi čtyři dny chybí v obraně, pak se vrátí zkušenější. Někdo se ale vrátit nemusí.
@@ -123,7 +123,7 @@ Ostatní testy potřebují Playwright s Chromiem a vypisují naměřené hodnoty
 - `node tests/rodiny.cjs a|b` – a: každý má v noci svou postel, b: svatba, dítě, škola, stáří, pohřeb, panely a uložení (skončí chybou, když něco neprojde)
 - `node tests/detaily.cjs` – miminko v košíku, spaní a výcvik v kasárnách, kam kdo jde, otáčení palisády a okrasné věci (skončí chybou, když něco neprojde)
 - `node tests/zvuky.cjs` – hlasitost a délka každého zvuku, spouštění ve hře a ztlumení (skončí chybou, když něco neprojde)
-- `node tests/kampan.cjs 1 dobry 60 100 0` – automatický hráč projde kampaň: semínko, styl (`dobry`, `liny`, `nic`, `kral` = až do dostavby katedrály), nejvýš dnů, nejvýš sekund, obtížnost 0 až 2
+- `node tests/kampan.cjs 1 dobry 60 100 0` – automatický hráč projde kampaň a vypíše, proč lidé odcházejí a umírají a z čeho se mění pověst: semínko, styl (`dobry`, `liny`, `nic`, `kral` = až do dostavby katedrály), nejvýš dnů, nejvýš sekund, obtížnost 0 až 2
 - `node tests/hospodarstvi.cjs` – tři dny výroby
 - `node tests/ulozeni.cjs` – střet uloženého a rozestavěného města
 - `node tests/foto.cjs zabery.json` – snímky z hry

@@ -72,8 +72,8 @@ export class CampUI {
   close() { this.unpeek(); $('#ev').hidden = $('#shade').hidden = true; this.busy = false; }
   event(d, done) { this.modal(d.title, d.text, d.btns.map(([t, , o]) => [t, null, o]), i => done(i)); if (d.sc?.at) $('#evX').replaceChildren(el('button', { id: 'evL', text: 'Podívat se na místo', onclick: () => this.peek(d) })); }
   /** schová okno a ukáže, čeho se událost týká; hra zatím stojí */
-  peek(d) { const g = this.g, a = d.sc.at; g.select(null); g.setTool(null); this.view0 = { ...g.view }; Object.assign(g.view, { x: a.x, z: a.z, dist: a.d || 12, pitch: a.d ? .42 : .3, yaw: g.deje.angle(a, a.d || 12) }); this.look = 1; document.body.classList.add('look'); $('#ev').hidden = $('#shade').hidden = true; $('#evS').hidden = false; $('#evSt').textContent = d.title; $('#evSb').focus(); }
-  unpeek(back) { if (!this.look) return; this.look = 0; document.body.classList.remove('look'); $('#evS').hidden = true; if (!back) return; Object.assign(this.g.view, this.view0); $('#ev').hidden = $('#shade').hidden = false; ($('#evB .go') || $('#evB button:not(:disabled)')).focus(); }
+  peek(d) { const g = this.g, a = d.sc.at; g.select(null); g.setTool(null); this.view0 = { ...g.view }; Object.assign(g.view, { x: a.x, z: a.z, dist: a.d || 12, pitch: a.d ? .42 : .3, yaw: g.deje.angle(a, a.d || 12) }); this.peekOn = 1; document.body.classList.add('look'); $('#ev').hidden = $('#shade').hidden = true; $('#evS').hidden = false; $('#evSt').textContent = d.title; $('#evSb').focus(); }
+  unpeek(back) { if (!this.peekOn) return; this.peekOn = 0; document.body.classList.remove('look'); $('#evS').hidden = true; if (!back) return; Object.assign(this.g.view, this.view0); $('#ev').hidden = $('#shade').hidden = false; ($('#evB .go') || $('#evB button:not(:disabled)')).focus(); }
   /** Obchod: výběr se jen skládá do košíku a platí až po stisku Hotovo. */
   shop() {
     const C = this.g.camp, S = this.g.sim.res, big = k => RES[k][0].toUpperCase() + RES[k].slice(1); let B = {}; C.dialog ||= { btns: [], shop: 1 };

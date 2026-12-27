@@ -5,7 +5,7 @@ import { clamp } from './util.js';
 
 export const KIND = {
   zhar: { n: 'Žhář', many: 'žháři', t: 'Nese pochodeň a zapaluje domy a dílny. Hoří rychle, ale studna do 65 m a lidé s vědry oheň uhasí. Během poplachu nehasí nikdo.', w: 'Někteří nesou pochodně a budou zapalovat domy. Když je klid a studna blízko, lidé oheň uhasí. V poplachu ale nehasí nikdo.' },
-  beran: { n: 'Lapka u beranidla', many: 'beranidlo', t: 'Tlačí beranidlo k bráně. Střecha je před šípy zčásti chrání. Jakmile se k nim dostane voják, beranidlo pustí a jdou se bít.', w: 'Vezou beranidlo a brána pod ním povolí za chvilku. Výpad vojáků je donutí ho pustit.' },
+  beran: { n: 'Lapka u beranidla', many: 'beranidlo', t: 'Tlačí beranidlo k bráně. Střecha je před šípy zčásti chrání. Jakmile se k nim dostane voják, beranidlo pustí a jdou se bít.', w: 'Vezou beranidlo a brána pod ním povolí za chvilku. Výpad vojáků je donutí ho pustit, padací most u kamenné brány je zdrží.' },
   pan: { n: 'Náčelník', many: 'náčelník', t: 'Drží se vzadu a ostatní se vedle něj bijí líp. Když padne, zbytek uteče. Při obléhání čeká před městem, dokud mu nezačnou docházet lidé.', w: 'Vede je náčelník v plné zbroji. Když padne, ostatní utečou.' },
 };
 export const RAM = { hit: 90, t: 2.4, men: [[-.52, .35], [.52, .35], [-.52, -1.55], [.52, -1.55]], v: [0, 0, .95, 1.2, 1.45], roof: .45 };
@@ -14,7 +14,8 @@ export const RAM = { hit: 90, t: 2.4, men: [[-.52, .35], [.52, .35], [-.52, -1.5
 export function mixOf(C, n, siege) {
   const l = C.raidN + C.rank * 1.5, r = C.r, wall = C.g.blds.filter(b => (b.id === 'palisada' || b.id === 'hradba') && C.done(b)).length >= 8 && C.g.gateList.length > 0, m = {};
   if (siege) return { v: 1, z: 3, ...(wall ? { r: 1 } : {}) };
-  if (l >= 4.5 && n >= 6 && r() < .75) m.v = 1; if (wall && n >= 6 && (C.rank >= 2 ? r() < [.45, .7, .85][C.diff ?? 1] : l >= 6 && r() < .4)) m.r = 1; // od městečka chodí s beranidlem často if (l >= 3.5 && n >= 5 && r() < .7) m.z = n >= 10 ? 2 : 1; return m;
+  // od městečka chodí s beranidlem často
+  if (l >= 4.5 && n >= 6 && r() < .75) m.v = 1; if (wall && n >= 6 && (C.rank >= 2 ? r() < [.45, .7, .85][C.diff ?? 1] : l >= 6 && r() < .4)) m.r = 1; if (l >= 3.5 && n >= 5 && r() < .7) m.z = n >= 10 ? 2 : 1; return m;
 }
 /** role i-tého útočníka */
 export const kindOf = (m, i) => { if (!m) return ''; if (m.v && i-- === 0) return 'pan'; if (m.r) { if (i < 4) return 'beran'; i -= 4; } return i < (m.z || 0) ? 'zhar' : ''; };

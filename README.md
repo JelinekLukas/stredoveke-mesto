@@ -30,6 +30,7 @@ osada, ves, městečko a královské město.
 - Každý člověk má vlastní potřeby: jídlo, voda, teplo, bydlení, víra, pivo, trh, bezpečí a okolí. S hodností jich přibývá.
   Studna, kostel, krčma a trh působí jen na domy ve svém okruhu. Dřevěný kostelík pokryje 80 m, kamenný kostel 120 m.
 - Kdo má chuť na pivo, zajde odpoledne nebo večer do krčmy, sedne si a vypije ho.
+- Jednou za pár dní se lidé jdou vykoupat do veřejných lázní. Lazebnice jim myje záda a pracují tam jen ženy.
 - Cesty a mosty stojí groše a zrychlují chůzi. Lidé si vybírají trasu podle skutečného času. Lávka je jen na úzkou vodu, most i na širokou. Na druhý břeh se bez mostu stavět nedá.
 - Ryby z chaty u vody jsou další zdroj jídla, v zimě je úlovek poloviční.
 - Od vsi výš přicházejí nájezdy lapků, den předem přijde varování. Brání se věžemi, palisádou, branami a vojáky z kasáren, nebo výkupným. V Nabídce jde nájezd vyzkoušet nanečisto nebo nájezdy vypnout.

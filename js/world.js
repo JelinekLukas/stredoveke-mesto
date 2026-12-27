@@ -1,6 +1,7 @@
 // Krajina: výškové pole, řeka, hory, cesty (splat mapa) a voda.
 import * as THREE from 'three';
 import { G, patch, LAYER, NOISE } from './mats.js';
+import { carve } from './most.js';
 import { fbm2, ridged2, noise2, sstep, clamp, lerp } from './util.js';
 
 export const HALF = 320, CELL = 2, NI = HALF * 2 / CELL, OUT = 80, N = NI + 1 + OUT * 2, SPL = 1280;
@@ -77,7 +78,7 @@ export class World {
   rebuild(p) { const R = padR(p) + 4; this.region(p.x - R, p.z - R, p.x + R, p.z + R); }
   /** přepočítá výsledný terén v obdélníku: krajina + zarovnané plochy pod stavbami */
   region(x0, z0, x1, z1) {
-    const i0 = cell(x0), i1 = cell(x1), j0 = cell(z0), j1 = cell(z1), near = []; for (const q of this.pads.values()) { const r = padR(q); if (q.x + r > x0 && q.x - r < x1 && q.z + r > z0 && q.z - r < z1) near.push({ x: q.x, z: q.z, y: q.y, r2: r * r, q: q.r, co: Math.cos(q.ry), si: Math.sin(q.ry) }); }
+    const i0 = cell(x0), i1 = cell(x1), j0 = cell(z0), j1 = cell(z1), near = []; for (const q of this.pads.values()) { const r = padR(q); if (q.x + r > x0 && q.x - r < x1 && q.z + r > z0 && q.z - r < z1) near.push({ x: q.x, z: q.z, y: q.y, m: q.m, r2: r * r, q: q.r, co: Math.cos(q.ry), si: Math.sin(q.ry) }); }
     const pos = this.geo.attributes.position.array;
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       const x = ax[i], z = ax[j], b = this.base[j * N + i]; let sw = 0, sh = 0;
@@ -86,7 +87,7 @@ export class World {
         for (const [px, pz, w, l] of q.q) d = Math.min(d, Math.hypot(Math.max(0, Math.abs(lx - px) - w / 2), Math.max(0, Math.abs(lz - pz) - l / 2))); if (d >= SKIRT) continue;
         const e = Math.max(0, d - 1.1), k = e / (1 - (e / (SKIRT - 1.1)) ** 2), f = b - q.y, t = clamp(f, -.75 * k, .62 * k), w = 1 / (d + .12) ** 4; sw += w; sh += w * (q.y + t);
       }
-      const h = sw > 0 ? sh / sw : b; this.h[j * N + i] = h; pos[(j * N + i) * 3 + 1] = h;
+      let h = sw > 0 ? sh / sw : b; for (const q of near) if (q.m) { const dx = x - q.x, dz = z - q.z, k = carve(dx * q.co - dz * q.si, dx * q.si + dz * q.co); if (k > 0) h = Math.min(h, lerp(h, q.y - 2.1, k)); } this.h[j * N + i] = h; pos[(j * N + i) * 3 + 1] = h;
     }
     const a = Math.max(0, j0 - 1), b = Math.min(N - 1, j1 + 1); this.normals(Math.max(0, i0 - 1), a, Math.min(N - 1, i1 + 1), b);
     for (const k of ['position', 'normal']) this.geo.attributes[k].addUpdateRange(a * N * 3, (b - a + 1) * N * 3); this.dirtyR = true;

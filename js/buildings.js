@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Geo, V } from './kit.js';
 import * as F from './props.js';
 import { TAU, lerp } from './util.js';
-import { UP } from './up.js';
+import { UP } from './up.js'; import { moatParts, DITCH } from './most.js';
 
 export const PARTS = ['base', 'int0', 'up1', 'int1', 'roof'];
 export class Bld {
@@ -209,7 +209,7 @@ function brana(b, v) {
   const wl = (s) => { up1.at(-W / 2, h0, s * T / 2, s > 0 ? 0 : 0, () => { if (s > 0) { up1.push(0, 0, -.35); const q = [{ x: 1.1, w: .5, h: 1, y: 1 }, { x: 2.9, w: .5, h: 1, y: 1 }]; up1.wall(W, H - h0, .7, q, A, A, { u0: -W / 2 }); q.forEach(k => up1.window(k, .35, { stone: 1 })); up1.pop(); } else { up1.push(W, 0, .35, Math.PI); const q = [{ x: 2, w: 1, h: 1.9, y: .1 }]; up1.wall(W, H - h0, .7, q, A, A, {}); up1.door(q[0], .35, { stone: 1, open: .3 }); up1.pop(); } }); }; wl(1); wl(-1); up1.box(0, h0 - .05, 0, W, .1, T, 'planks', .95, { grain: 'x' }); up1.box(0, h0 - .3, -T / 2 - .5, W + .2, .2, 1.1, 'planks', .95, { skip: '' }); roof.box(0, H - .05, 0, W + .1, .2, T, A, 1, { skip: '' }); roof.push(-W / 2, H + .1, T / 2 - .25); merlons(roof, W, 0, 0); roof.pop(); roof.push(W / 2, H + .1, -T / 2 + .25, Math.PI); merlons(roof, W, 0, 0); roof.pop();
   // erb, pochodně, naviják
   g.at(0, h0 + .15, T / 2 + .06, 0, () => { up1.at(0, h0 - .1, T / 2 + .06, 0, () => { up1.poly([[-.42, .3, 0], [0, -.15, 0], [.42, .3, 0], [.42, .95, 0], [-.42, .95, 0]].map(a => V(...a)), 'cloth', '#8f2a24'); up1.box(0, .02, .015, .13, .9, .02, 'cloth', '#d9b24a'); up1.box(0, .5, .02, .8, .13, .02, 'cloth', '#d9b24a'); }); }); for (const e of [-1, 1]) { F.torch(g, e * 1.85, 2.3, T / 2 + .02, 0); b.light(e * 1.85, 2.9, T / 2 + .7, { k: .8, fl: 1 }); } const k = int1; k.push(0, h0 + .06, 0); k.at(-1.1, .9, 1.5, 0, () => k.cyl(.14, .14, 2.2, 10, 'timber', 1), 0, -Math.PI / 2); for (const e of [-1.05, 1.05]) k.box(e, 0, 1.5, .12, 1.1, .5, 'timber'); F.table(k, -.6, 0, -.7, 0, 1.2, .7); F.candle(k, -.6, .76, -.7); F.mug(k, -.3, .76, -.6); F.stool(k, -.6, 0, -.1); F.chest(k, 1.3, 0, -.6, -Math.PI / 2, .9); F.barrel(k, 1.4, 0, -1.7, .8); k.pop();
-  b.solid.push([-(W / 2 + R - .2), 0, 2 * R + .8, T], [(W / 2 + R - .2), 0, 2 * R + .8, T]); b.spot(-2.35, 0, 4.0, 0, 'guard', { out: 1 }); b.spot(2.35, 0, 4.0, 0, 'guard', { out: 1 }); b.door = [0, 3.4, 0, 5.0]; b.gate = [2.6, 10]; b.yard = 0; b.snap = 1; b.roadThrough = 1;
+  b.solid.push([-(W / 2 + R - .2), 0, 2 * R + .8, T], [(W / 2 + R - .2), 0, 2 * R + .8, T]); b.spot(-2.35, 0, 4.0, 0, 'guard', { out: 1 }); b.spot(2.35, 0, 4.0, 0, 'guard', { out: 1 }); b.door = [0, 3.4, 0, 5.0]; b.gate = [2.6, 10]; b.yard = 0; b.snap = 1; b.roadThrough = 1; if (b.lv) moatParts(b);
 }
 function crownAt(g, o, R, H) { g.push(...o); crown(g, R, H, 8); g.pop(); }
 // ------------------------------------------------------------ drobnosti
@@ -241,7 +241,7 @@ export const DEFS = {
   pole: { n: 'Pole s obilím', c: 'remesla', w: 18, d: 12, v: 1, field: 1, make: b => { }, t: 'Obilí samo roste. Ke sklizni potřebuje statek.' },
   hradba: { n: 'Kamenná hradba', c: 'hrad', w: 4, d: 2.4, v: 1, line: 4, make: hradba, t: 'Klikni na začátek a na konec. Cimbuří se samo natočí ven od domů, v panelu ho jde otočit.' },
   vez: { n: 'Kruhová věž', c: 'hrad', w: 8.2, d: 8.2, v: 2, jobs: 1, job: 'strážný', make: vez, t: 'Postav ji na konce hradeb. Druhá varianta má kuželovou střechu.' },
-  brana: { n: 'Brána', c: 'hrad', w: 12.6, d: 7, v: 2, jobs: 2, job: 'strážný', make: brana, t: 'Průjezd s mříží a dvěma věžemi. Klikni na ni a můžeš ji zavřít.' },
+  brana: { n: 'Brána', c: 'hrad', w: 12.6, d: 7, v: 2, jobs: 2, job: 'strážný', make: brana, t: 'Průjezd s mříží a dvěma věžemi. Klikni na ni a můžeš ji zavřít, nebo k ní přistavět padací most.' },
   palisada: { n: 'Palisáda', c: 'hrad', w: 4, d: 1, v: 1, line: 4, make: palisada, t: 'Dřevěné opevnění pro začátek. Trámy se samy natočí dovnitř k domům, v panelu je jde otočit.' },
   studna: { n: 'Studna', c: 'drobne', w: 3.2, d: 3.2, v: 1, make: P1.studna }, stanek: { n: 'Tržní stánek', c: 'drobne', w: 3.8, d: 3.4, v: 3, jobs: 1, job: 'trhovec', make: P1.stanek }, vuz: { n: 'Vůz', c: 'drobne', w: 2, d: 4.4, v: 4, make: P1.vuz },
   plot: { n: 'Proutěný plot', c: 'drobne', w: 3, d: .4, v: 1, line: 3, tilt: 1, make: plot }, ohrada: { n: 'Laťová ohrada', c: 'drobne', w: 3, d: .4, v: 1, line: 3, tilt: 1, make: plotLat }, lucerna: { n: 'Lucerna', c: 'okrasa', w: 1, d: 1, v: 1, make: P1.lucerna }, ohniste: { n: 'Ohniště', c: 'drobne', w: 3.4, d: 3.4, v: 1, make: P1.ohniste }, lavicka: { n: 'Lavička', c: 'okrasa', w: 1.8, d: .6, v: 1, make: P1.lavicka },
@@ -262,4 +262,4 @@ function better(b, d, l) {
   for (let i = 0; i < l && L.length; i++) { const [x, z] = L[0], s = i & 1; for (let k = L.length - 1; k >= 0; k--) if (Math.hypot(L[k][0] - x, L[k][1] - z) < 1.9) L.splice(k, 1); if (s) { F.barrel(g, x - .3, 0, z, .9); F.barrel(g, x + .4, 0, z + .1, .82); } else { g.at(x, 0, z, R.range(-.3, .3), () => { g.box(-.35, 0, 0, .75, .6, .65, 'planks', 1); g.box(.42, 0, .05, .6, .48, .55, 'planks', .9); g.box(-.3, .6, 0, .55, .42, .5, 'planks', 1.08); }); } }
 }
 /** s = zavřená brána */
-export function proto(id, v, l = 0, s = 0) { const k = id + ':' + v + ':' + l + (s ? ':z' : ''); if (cache.has(k)) return cache.get(k); const d = DEFS[id], b = new Bld(1 + v * 7 + id.length * 3 + id.charCodeAt(0)); b.lv = l; b.shut = s; d.make(b, v); if (l && !UP[id].names) better(b, d, l); const geo = {}; for (const p of PARTS) if (!b.g[p].empty()) geo[p] = b.g[p].build(); if (b.spin) b.spin.geo = b.spin.geo.build(); let h = 1; for (const g of Object.values(geo)) h = Math.max(h, g.boundingBox.max.y); const r = { ...b, g: null, r: null, geo, id, v, def: defOf(id, v, l), h, foot: d.pads || [foot(geo.base, d)] }; cache.set(k, r); return r; }
+export function proto(id, v, l = 0, s = 0) { const k = id + ':' + v + ':' + l + (s ? ':z' : ''); if (cache.has(k)) return cache.get(k); const d = DEFS[id], b = new Bld(1 + v * 7 + id.length * 3 + id.charCodeAt(0)); b.lv = l; b.shut = s; d.make(b, v); if (l && !UP[id].names && !UP[id].bridge) better(b, d, l); const geo = {}; for (const p of PARTS) if (!b.g[p].empty()) geo[p] = b.g[p].build(); if (b.spin) b.spin.geo = b.spin.geo.build(); let h = 1; for (const g of Object.values(geo)) h = Math.max(h, g.boundingBox.max.y); const r = { ...b, g: null, r: null, geo, id, v, def: defOf(id, v, l), h, foot: d.pads || (b.deck ? [proto(id, v).foot[0], [0, DITCH.z + .6, DITCH.w + 1, DITCH.d + 1.6]] : [foot(geo.base, d)]), moat: b.deck }; cache.set(k, r); return r; }

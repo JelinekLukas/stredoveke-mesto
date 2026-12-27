@@ -29,6 +29,7 @@ osada, ves, městečko a královské město.
 - Sklizeň závisí na půdě, mapu ukáže tlačítko Úrodnost.
 - Každý člověk má vlastní potřeby: jídlo, voda, teplo, bydlení, víra, pivo, trh, bezpečí a okolí. S hodností jich přibývá.
   Studna, kostel, krčma a trh působí jen na domy ve svém okruhu. Dřevěný kostelík pokryje 80 m, kamenný kostel 120 m.
+- Kdo má chuť na pivo, zajde odpoledne nebo večer do krčmy, sedne si a vypije ho.
 - Cesty a mosty stojí groše a zrychlují chůzi. Lidé si vybírají trasu podle skutečného času. Lávka je jen na úzkou vodu, most i na širokou. Na druhý břeh se bez mostu stavět nedá.
 - Ryby z chaty u vody jsou další zdroj jídla, v zimě je úlovek poloviční.
 - Od vsi výš přicházejí nájezdy lapků, den předem přijde varování. Brání se věžemi, palisádou, branami a vojáky z kasáren, nebo výkupným. V Nabídce jde nájezd vyzkoušet nanečisto nebo nájezdy vypnout.
@@ -38,6 +39,8 @@ osada, ves, městečko a královské město.
 - Zbrojírna dělá zbraně a štíty, platnéř helmy, kyrysy a plátové nohavice. Kovář dělá jen nástroje. Vojáci v kasárnách cvičí a výzbroj si berou ze zbrojnice. Co je ve zbrojnici volné a co lidé nosí, ukazuje horní lišta. V panelu vojáka jde každý kus vyměnit ručně.
 - Vojáci poslouchají rozkazy: ať jdou sami, brání místo, zaútočí, nebo se stáhnou ke kasárnám. Rozkaz platí pro všechny, nebo jen pro vojáka, na kterého se předtím klikne. Místo obrany (brána, zeď nebo bod v krajině) zůstane i pro další nájezdy.
 - S pozdějšími nájezdy přicházejí žháři s pochodněmi, beranidlo a náčelník, po jehož smrti ostatní utečou. Varování den předem řekne, kdo jde.
+- Beranidlo vozí lapkové od městečka výš, když má sídlo opevnění s bránou: na klidné obtížnosti asi v polovině větších nájezdů, na tvrdé skoro pokaždé.
+- Kamenná brána jde vylepšit na padací most s příkopem. Zavřením se most zvedne a útočníci musí příkop nejdřív zasypat (`js/most.js`). Příkop je jen před bránou, ne kolem celých hradeb.
 - Po povýšení na královské město chce král katedrálu na čtyři etapy. Když dostane střechu, přitáhne vojsko Havrana z Lomu ve dvou vlnách; dokud ho město neodrazí, vrací se. Pak se král přestěhuje a hra jde dál.
 - Věž střílí jen se strážným. Šance na zásah klesá se vzdáleností, roste s výcvikem a z kamenné věže je vyšší než z dřevěné.
 - Palisáda sahá kousek do vody. Tlačítko Zkontrolovat opevnění najde místo, kudy se dá projít bez sekání.
@@ -47,6 +50,7 @@ osada, ves, městečko a královské město.
 - Události jsou vidět v krajině: uprchlíci s ranci čekají u brány, kupec přijede s koňským vozem, u sýpky pobíhají krysy, slavnost má oheň, muzikanty a tanec, vojáci odcházejí společně s královským poslem a vichřice přinese šero a déšť. Tlačítko v okně události ukáže místo zblízka. Občas i jen tak zaprší.
 - Vojáci poslaní králi čtyři dny chybí v obraně, pak se vrátí zkušenější. Někdo se ale vrátit nemusí.
 - Sídlo může upadnout, ale hra natvrdo nekončí.
+- Rada v levém panelu říká vždycky jeden konkrétní další krok (`js/rady.js`). Tlačítko Ukázat najede kamerou na věc, o které mluví, nebo rovnou vybere stavbu a najde pro ni nejbližší volné místo. Kdo se drží jen rad, dostane se k městečku na všech obtížnostech; hlídá to `tests/rady.cjs`.
 
 ### Život lidí
 
@@ -94,6 +98,8 @@ Kampaň a volné stavění mají oddělené uložené pozice. Ceny a pravidla js
 | `js/kam.js` | texty, kam a proč člověk jde |
 | `js/people.js`, `js/sim.js`, `js/nav.js` | lidé, výroba, hledání cesty |
 | `js/orders.js` | rozkazy vojákům, místo obrany a šik |
+| `js/rady.js` | rady hráči a hledání volného místa pro tlačítko Ukázat |
+| `js/most.js` | padací most a příkop |
 | `js/foes.js` | druhy nepřátel a model beranidla |
 | `js/buildings5.js` | katedrála ve čtyřech etapách |
 | `js/raid.js`, `js/arms.js` | nájezd lapků: útočníci, obránci, šípy, škody; zbraně, zbroj a počítání ran |
@@ -127,6 +133,11 @@ Ostatní testy potřebují Playwright s Chromiem a vypisují naměřené hodnoty
 - `node tests/zvuky.cjs` – hlasitost a délka každého zvuku, spouštění ve hře a ztlumení (skončí chybou, když něco neprojde)
 - `node tests/kampan.cjs 1 dobry 60 100 0` – automatický hráč projde kampaň a vypíše, proč lidé odcházejí a umírají a z čeho se mění pověst: semínko, styl (`dobry`, `liny`, `nic`, `kral` = až do dostavby katedrály), nejvýš dnů, nejvýš sekund, obtížnost 0 až 2
 - `node tests/hospodarstvi.cjs` – tři dny výroby
+- `node tests/rady.cjs 1 0 60 55 log` – hráč, který dělá jen to, co mu radí hra: semínko, obtížnost 0–2, nejvýš dnů, nejvýš sekund, výpis (skončí chybou, když se nedostane k městečku)
+- `node tests/ukazat.cjs` – tlačítko Ukázat vybere správnou stavbu a místo, kde může stát (skončí chybou, když něco neprojde)
+- `node tests/most.cjs` – padací most, příkop, chůze, zvedání a zasypání při nájezdu (skončí chybou, když něco neprojde)
+- `node tests/pohyby.cjs` – kácení z boku, kopání jamky, stráž na věži a posezení v krčmě (skončí chybou, když něco neprojde)
+- `node tests/nahoda.cjs 1 volne 50` – náhodný hráč zkouší nesmysly a hledá pády: semínko, `volne` nebo cokoli jiného pro kampaň, sekundy (skončí chybou, když něco spadne)
 - `node tests/ulozeni.cjs` – střet uloženého a rozestavěného města
 - `node tests/foto.cjs zabery.json` – snímky z hry
 

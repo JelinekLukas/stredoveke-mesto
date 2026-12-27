@@ -6,7 +6,7 @@ import { rng, TAU, lerp, clamp } from './util.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), WOOD = new Set(['timber', 'planks', 'bark']);
 const _c = new THREE.Color();
 /** odstín: '#rrggbb' (vůči světlé textuře), číslo (jas) nebo pole */
-const tintOf = t => { if (t == null) return [1, 1, 1]; if (typeof t === 'number') return [t, t, t]; if (typeof t === 'string') { _c.set(t); return [_c.r * 1.38, _c.g * 1.38, _c.b * 1.38]; } return t; };
+export const tintOf = t => { if (t == null) return [1, 1, 1]; if (typeof t === 'number') return [t, t, t]; if (typeof t === 'string') { _c.set(t); return [_c.r * 1.38, _c.g * 1.38, _c.b * 1.38]; } return t; };
 
 export class Geo {
   constructor(seed = 1) { this.p = []; this.n = []; this.u = []; this.t = []; this.m = []; this.i = []; this.M = new THREE.Matrix4(); this.st = []; this.r = rng(seed); this.fl = 0; }

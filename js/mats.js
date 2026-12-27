@@ -99,28 +99,30 @@ export function kitMaterial({ ghost = false, limbs = '', key = 'kit' } = {}) {
   m.userData.u = u;
   return patch(m, {
     key: key + (ghost ? 'g' : ''), uniforms: u,
-    vPars: `attribute vec2 tuv; attribute vec3 tint; attribute vec4 mat; varying vec2 vT; varying vec3 vC; flat varying vec4 vM; varying float vLY; flat varying float vSeed;\n` + (limbs?.pars || ''),
+    vPars: `${limbs ? '\n#define tuv uv\n' : 'attribute vec2 tuv; '}attribute vec3 tint; attribute vec4 mat; varying vec2 vT; varying vec3 vC; flat varying vec4 vM; varying float vLY; flat varying float vSeed;\n` + (limbs?.pars || ''),
     vNormal: limbs?.normal || '',
     vBegin: `vT=tuv; vC=tint*2.; vM=mat; vLY=position.y; vSeed=0.;
 #ifdef USE_INSTANCING
  vSeed=fract(sin(dot(floor(instanceMatrix[3].xz*4.),vec2(12.9898,78.233)))*43758.5453);
 #endif
 ` + (limbs?.begin || `if(mat.z>2.5){ float g3=smoothstep(-.25,.45,sin(uTime*.45+mat.y*.7+vSeed*40.)); transformed.y-=mat.w/250.*g3*(.96+.04*sin(uTime*5.+mat.y)); }`),
-    fPars: `uniform highp sampler2DArray tCol,tNrm; uniform float uLit; varying vec2 vT; varying vec3 vC; flat varying vec4 vM; varying float vLY; flat varying float vSeed;` + (ghost ? 'uniform vec3 uGhost;' : '') + TBN,
+    fPars: `uniform highp sampler2DArray tCol,tNrm; uniform float uLit; varying vec2 vT; varying vec3 vC; flat varying vec4 vM; varying float vLY; flat varying float vSeed;` + (ghost ? 'uniform vec3 uGhost;' : '') + (limbs?.fpars || '') + TBN,
     fMap: `int LA=int(vM.x+.5); vec3 tc=vec3(vT,vM.x); vec3 al=texture(tCol,tc).rgb*vC;
- ${limbs ? `if(LA==${LAYER.iron}){ vec3 st=vC*vec3(.115,.122,.13); al=mix(al,st*(.8+.4*dot(al,vec3(1.))/max(.001,dot(vC*vec3(.36),vec3(1.)))),.86); }` : `vec2 mq=vWPos.xz+vWPos.y*.7; float mac=fbm(mq*.55);
+ ${limbs ? `if(LA==${LAYER.iron}){ vec3 st=vC*vec3(.115,.122,.13); al=mix(al,st*(.8+.4*dot(al,vec3(1.))/max(.001,dot(vC*vec3(.36),vec3(1.)))),.86); }
+ ${limbs.face}` : `vec2 mq=vWPos.xz+vWPos.y*.7; float mac=fbm(mq*.55);
  if(LA==${LAYER.plaster}){ vec3 pc=vSeed<.3?vec3(1.06,1.03,.98):vSeed<.55?vec3(1.04,.94,.78):vSeed<.75?vec3(1.05,.88,.76):vec3(.93,.95,.9); al*=pc; }
  al*=.82+.36*mac;
  al*=mix(1.,.97+.1*(vSeed-.5),step(${LAYER.thatch}.-.5,vM.x)*step(vM.x,${LAYER.shingles}.+.5)*2.);
  float gr=smoothstep(1.1,0.,vLY+(mac-.5)*1.3)*step(vM.z,.5); al=mix(al,al*vec3(.60,.55,.46)+vec3(.012,.012,.004),gr*.75);
  if(uSnow>.01){ float roofL=step(${LAYER.thatch}.-.5,vM.x)*step(vM.x,${LAYER.shingles}.+.5); bool wallL=LA==${LAYER.ashlar}||LA==${LAYER.rubble}||LA==${LAYER.wicker}||LA==${LAYER.straw}||LA==${LAYER.rock}; if(roofL>.5||wallL){ vec3 wn=inverseTransformDirection(normalize(vNormal),viewMatrix); float sn=smoothstep(.12,.55,wn.y+(mac-.5)*.5)*smoothstep(0.,.75,uSnow+(mac-.5)*.5); al=mix(al,vec3(.56,.61,.69)*(.86+.28*mac),sn*(roofL>.5?.93:.8)); } }`}
  diffuseColor.rgb=al;`,
-    fRough: `vec4 nr_=texture(tNrm,tc); roughnessFactor=nr_.b; if(LA==${LAYER.iron}) metalnessFactor_=.75;`,
-    fNormal: `{ vec3 mn=vec3(nr_.xy*2.-1.,0.); mn.y=-mn.y; mn.z=sqrt(max(0.,1.-dot(mn.xy,mn.xy))); normal=normalize(tbnOf(-vViewPosition,normal,vT)*mn); }`,
+    fRough: `vec4 nr_=texture(tNrm,tc); roughnessFactor=nr_.b; if(LA==${LAYER.iron}) metalnessFactor_=.75;${limbs ? ` if(vK.x>6.5&&LA==${LAYER.iron}){ roughnessFactor=.27+.12*vn(vP.xy*18.+vP.zz*11.); metalnessFactor_=.88; } else if(vK.x>5.5){ roughnessFactor=.46; metalnessFactor_=LA==${LAYER.iron}?.55:.2; } else if(vK.x>4.5) roughnessFactor=.12; else if(vK.x>3.5) roughnessFactor=.52; else if(vK.x>2.5) roughnessFactor=.58;` : ''}`,
+    fNormal: `{ vec3 mn=vec3(nr_.xy*2.-1.,0.); mn.y=-mn.y;${limbs ? ' if(vK.x>2.5) mn.xy*=vK.x>6.5?.06:vK.x>4.5?0.:vK.x>3.5?.5:.3;' : ''} mn.z=sqrt(max(0.,1.-dot(mn.xy,mn.xy))); normal=normalize(tbnOf(-vViewPosition,normal,vT)*mn); }`,
     fEmis: `if(vM.y>.5){ float gl=vM.y/255.;
   if(vM.z>.5&&vM.z<1.5){ float fl=.75+.25*sin(uTime*11.+vWPos.x*7.)*sin(uTime*7.3+vWPos.z*9.); totalEmissiveRadiance+=al*gl*fl*9.; }
   else if(vM.z>1.5&&vM.z<2.5){ float r=h21(vec2(floor(vM.w),floor(vSeed*997.))); float on=step(r,uLit)*uNight; float fl=.9+.1*sin(uTime*5.+r*40.);
     totalEmissiveRadiance+=vec3(1.,.50,.17)*gl*on*fl*2.1*(.35+al*5.); } }`,
+    fLight: limbs ? 'if(vK.x>2.5&&vK.x<3.5) reflectedLight.indirectDiffuse+=reflectedLight.directDiffuse*vec3(.10,.02,.0)+diffuseColor.rgb*vec3(.035,.012,.006);' : '',
     fEnd: ghost ? `gl_FragColor=vec4(mix(gl_FragColor.rgb,uGhost,.42),.82);` : '',
   });
 }

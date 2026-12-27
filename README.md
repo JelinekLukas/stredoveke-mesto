@@ -99,6 +99,7 @@ Kampaň a volné stavění mají oddělené uložené pozice. Ceny a pravidla js
 | `js/buildings7.js` | okrasné věci: květiny, keře, besídka, jezírko, májka a další |
 | `js/kam.js` | texty, kam a proč člověk jde |
 | `js/people.js`, `js/sim.js`, `js/nav.js` | lidé, výroba, hledání cesty |
+| `js/telo.js` | těla, obličeje, vlasy a oblečení postav; vyrobené skriptem v `tools/postavy/`, ručně se neupravuje |
 | `js/orders.js` | rozkazy vojákům, místo obrany a šik |
 | `js/rady.js` | rady hráči a hledání volného místa pro tlačítko Ukázat |
 | `js/most.js` | padací most a příkop |
@@ -109,7 +110,7 @@ Kampaň a volné stavění mají oddělené uložené pozice. Ceny a pravidla js
 | `js/world.js`, `js/veg.js`, `js/sky.js` | terén a jeho tvarování, porost, obloha a denní doba |
 | `js/mats.js`, `js/post.js` | materiály a závěrečné efekty obrazu |
 | `js/ui.js`, `js/save.js`, `js/demo.js` | ovládací prvky, ukládání, ukázkové městečko |
-| `tools/` | výroba textur (Python, OpenCV, NumPy) |
+| `tools/` | výroba textur a postav (Python) |
 
 ## Testy
 
@@ -125,7 +126,7 @@ Ostatní testy potřebují Playwright s Chromiem a vypisují naměřené hodnoty
 - `node tests/najezd.cjs` – nájezd lapků: krádež, věže, palisáda, vojáci, poplach, léčení, opravy a výkupné (skončí chybou, když něco neprojde)
 - `node tests/udalosti.cjs a` (pak `b` a `c`) – obtížnosti, každá volba u každé události, její cena a pozdější následky (skončí chybou, když něco neprojde)
 - `node tests/deje.cjs a|b` – a: hosté u brány, vozy, krysy a pohled na místo, b: slavnost, odchod vojáků a počasí (skončí chybou, když něco neprojde)
-- `node tests/rychlost.cjs` – vynechané kreslení nesmí změnit obraz a musí ušetřit aspoň polovinu práce (skončí chybou, když něco neprojde)
+- `node tests/rychlost.cjs` – vynechané kreslení nesmí změnit obraz a smí kreslit nejvýš 1,95 milionu trojúhelníků (skončí chybou, když něco neprojde)
 - `node tests/brany.cjs` – zavírání bran, cesty lidí a lapků, zbrojnice v liště a výstroj vojáka (skončí chybou, když něco neprojde)
 - `node tests/rozkazy.cjs a|b|c` – a: rozkazy vojákům, b: žháři, beranidlo a náčelník, c: katedrála, obléhání a konec kampaně (skončí chybou, když něco neprojde)
 - `node tests/zbrane.cjs` – zbraně, zbroj, výcvik, panely bojovníka a věže, rybář, palisáda ve vodě (`a` nebo `b` na konci = jen půlka; skončí chybou, když něco neprojde)
@@ -149,5 +150,11 @@ Ostatní testy potřebují Playwright s Chromiem a vypisují naměřené hodnoty
 `tools/bake.py` spočítá základní textury do `textures/`. Ty se zkopírují do `tools/baked/` a
 `tools/pack_photo.py` podle jejich barev převede fotografie z [Poly Haven](https://polyhaven.com/) (CC0).
 Názvy použitých fotografií jsou na začátku skriptu.
+
+## Postavy
+
+Těla vycházejí ze sítě lidského těla z projektu [MakeHuman](https://github.com/makehumancommunity/makehuman) (data CC0).
+`tools/postavy/stahni.sh` stáhne podklady a vyrobí z nich `js/telo.js`: tělo, ruce, vlasy, vousy, oblečení a kyrys
+ve třech stupních podrobnosti. Barvy, látku, oči, vrásky a kroužky na zbroji kreslí `js/people.js` a `js/mats.js`.
 
 Licence knihovny Three.js je ve `vendor/LICENSE`.

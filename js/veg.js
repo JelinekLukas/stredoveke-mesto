@@ -1,5 +1,6 @@
 // Vegetace: stromy (dvě úrovně detailu), tráva kolem kamery, obilí.
 import * as THREE from 'three';
+import { send } from './cull.js';
 import { G, patch, depthMat, LAYER } from './mats.js';
 import { rng, TAU, lerp, clamp, sstep, fbm2 } from './util.js';
 import { HALF, CELL, NI, EDGE, riverX, baseHeight } from './world.js';
@@ -53,7 +54,7 @@ export class Forest {
   constructor(scene, world, q) {
     this.world = world; this.trees = []; this.q = q; const mat = foliageMaterial(), dm = foliageDepth(); this.kinds = [];
     const mk = [s => broadleaf(3, s, OAK), s => broadleaf(8, s, BIR), s => spruce(5, s), s => bush(4, s), s => broadleaf(12, s, { ...OAK, leaf: 11, R: 4.2, h: 10 })];
-    for (const f of mk) this.kinds.push([true, false].map(hi => { const g = f(hi), cap = hi ? 1400 : 9000, m = new THREE.InstancedMesh(g, mat, cap); m.count = 0; m.customDepthMaterial = dm; m.castShadow = true; m.receiveShadow = hi; m.frustumCulled = false; scene.add(m); return m; }));
+    for (const f of mk) { const G = [f(true), f(false)]; this.kinds.push([true, false, false].map((hi, l) => { const g = G[Math.min(l, 1)], cap = hi ? 1400 : 9000, m = new THREE.InstancedMesh(g, mat, cap); m.count = 0; m.customDepthMaterial = dm; m.castShadow = l < 2; m.receiveShadow = hi; m.frustumCulled = false; scene.add(m); return m; })); }
     this.geo = this.kinds.map(k => k[0].geometry); this.mat = mat; this.last = V(1e9, 0, 0); this.M = new THREE.Matrix4(); this.far = []; this.seedFar();
   }
   /** lesy mimo stavební oblast – jen kulisa, neukládají se */
@@ -62,13 +63,19 @@ export class Forest {
     const r = rng(42), out = []; for (let gx = -HALF + 3; gx < HALF - 3; gx += 4.6) for (let gz = -HALF + 3; gz < HALF - 3; gz += 4.6) { const x = gx + r.range(-2, 2), z = gz + r.range(-2, 2), h = world.H(x, z); if (h < 1.5) continue; const R = Math.hypot(x, z), castle = Math.hypot(x + 118, z + 112); let f = fbm2(x / 75 + 4, z / 75 + 4) + sstep(150, 300, R) * .30 - sstep(170, 90, R) * .55; if (castle < 60) f -= 1; if (f < .10 * (2 - density)) { if (r() < .012 && castle > 62) out.push({ x, z, sp: r.pick([0, 1, 3, 3]), s: r.range(.7, 1.15), a: r() * TAU }); continue; } if (r() > .62) continue; if (world.slope(x, z) > .8) continue; const c = fbm2(x / 60 + 20, z / 60) + sstep(180, 300, R) * .15; const sp = r() < .10 ? 3 : c > .1 ? 2 : c > -.12 ? r.pick([0, 0, 1]) : r.pick([0, 1, 4]); out.push({ x, z, sp, s: r.range(.72, 1.25), a: r() * TAU }); } return out;
   }
   set(list) { this.trees = list; for (const t of list) { t.y = this.world.H(t.x, t.z); t.g ??= 1; } this.dirty = true; }
-  update(cam, force) {
-    if (!force && !this.dirty && cam.distanceToSquared(this.last) < 36) return; this.last.copy(cam); this.dirty = false; const near = this.q.treeLod, c = this.kinds.map(() => [0, 0]), M = this.M, q = new THREE.Quaternion(), e = new THREE.Euler(), p = V(), s = V();
-    const put = t => { const d = Math.hypot(t.x - cam.x, t.z - cam.z, t.y + 5 - cam.y), l = d < near && c[t.sp][0] < 1400 ? 0 : 1, m = this.kinds[t.sp][l]; if (c[t.sp][l] >= 9000) return; const k = t.s * t.g; e.set(t.fall || 0, t.a, 0, 'YXZ'); M.compose(p.set(t.x, t.y, t.z), q.setFromEuler(e), s.set(k, k * (.92 + ((t.a * 7) % 1) * .2), k)); m.setMatrixAt(c[t.sp][l]++, M); };
+  /** Tři skupiny od každého druhu: blízké, daleké a daleké bez stínu. Strom mimo záběr se nekreslí, pokud do něj nevrhá stín. */
+  update(cam, V) {
+    if (!this.dirty && this.ver === V.ver) return; this.ver = V.ver; this.dirty = false; const near = this.q.treeLod ** 2, c = this.kinds.map(() => [0, 0, 0]), K = this.kinds, M = this.M;
+    const put = t => {
+      const k = t.s * t.g, h = 13 * k; if (!V.sees(t.x, t.y + h * .5, t.z, h * .75 + 1, h)) return; const n = c[t.sp], d = (t.x - cam.x) ** 2 + (t.z - cam.z) ** 2 + (t.y + 5 - cam.y) ** 2, l = d < near && n[0] < 1400 ? 0 : V.shade(t.x, t.y, t.z, 16) ? 1 : 2; if (n[l] >= 9000) return;
+      if (!t.m || t.mk !== k || t.mf !== t.fall || t.my !== t.y) { t.mk = k; t.mf = t.fall; t.my = t.y; _e.set(t.fall || 0, t.a, 0, 'YXZ'); M.compose(_p.set(t.x, t.y, t.z), _q.setFromEuler(_e), _s.set(k, k * (.92 + ((t.a * 7) % 1) * .2), k)); t.m = new Float32Array(M.elements); }
+      K[t.sp][l].instanceMatrix.array.set(t.m, n[l]++ * 16);
+    };
     for (const t of this.trees) if (!t.hide) put(t); for (const t of this.far) put(t);
-    this.kinds.forEach((k, i) => k.forEach((m, l) => { m.count = c[i][l]; m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; }));
+    K.forEach((k, i) => k.forEach((m, l) => { m.count = c[i][l]; m.visible = m.count > 0; if (m.count) send(m.instanceMatrix, m.count); }));
   }
 }
+const _e = new THREE.Euler(), _q = new THREE.Quaternion(), _p = V(), _s = V();
 
 /** Trsy trávy, které se v shaderu „přelévají“ kolem místa pohledu. */
 export class Grass {

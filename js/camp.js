@@ -7,7 +7,7 @@ import { clamp, lerp, rng, TAU } from './util.js';
 import { Raid, SOLDIER, TOWER } from './raid.js';
 import { mixOf, mixText } from './foes.js';
 import { UP, STORE } from './up.js';
-import { Family, full } from './family.js';
+import { WOMEN, Family, full } from './family.js';
 import { LEVEL, daily, sucho, zima, pozar, take } from './udalosti.js';
 import { WEAPON, MAKE, ITEM, GOAL, ROOM, LIFE, level } from './arms.js';
 
@@ -195,7 +195,7 @@ export class Camp {
   /** volná místa podle důležitosti; pins = kolik jich hráč obsadil ručně */
   jobs(blds, pins = new Map()) { const l = []; let np = 0; for (const b of blds) if (this.done(b) && !b.off && b.def.jobs) { const k = pins.get(b) || 0; np += k; const low = this.days < 2.5 ? 0 : 14, stop = /^(full|norock|notree|nofield)/.test(b.note || '') || (this.season === 3 && b.id === 'hajovna'); for (let i = k; i < this.slots(b); i++) l.push([i * (b.id === 'statek' ? low : b.id === 'drevorubec' ? 20 : 40) + (PRI.indexOf(b.id) + 1 || 30) + (stop ? 200 : 0), b]); } l.sort((a, b) => a[0] - b[0]); return l.slice(0, Math.max(0, Math.round(this.hands * .88) - np)).map(q => q[1]); }
   /** hráč dosadí člověka na místo */
-  assign(p, b) { if (this.slots(b) <= this.g.people.list.filter(q => q.pin === b.uid).length) b.lim = Math.min(b.def.jobs, this.slots(b) + 1); if (b.lim >= b.def.jobs && b.id !== 'kasarny') delete b.lim; p.pin = b.uid; b.off = false; this.g.changed(); }
+  assign(p, b) { if (WOMEN.has(b.id) && !p.fem) return this.g.ui.hint('Ve veřejných lázních pracují jen ženy.', 1); if (this.slots(b) <= this.g.people.list.filter(q => q.pin === b.uid).length) b.lim = Math.min(b.def.jobs, this.slots(b) + 1); if (b.lim >= b.def.jobs && b.id !== 'kasarny') delete b.lim; p.pin = b.uid; b.off = false; this.g.changed(); }
   /** hráč člověka uvolní a místo zavře, aby se hned neobsadilo znovu */
   release(p) { const b = p.job; p.pin = 0; if (b) b.lim = Math.max(0, this.g.people.list.filter(q => q.job === b).length - 1); this.g.changed(); }
   /** dospělí, kteří mohou pracovat */

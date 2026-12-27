@@ -90,6 +90,7 @@ Kampaň a volné stavění mají oddělené uložené pozice. Ceny a pravidla js
 | `js/info.js` | popisy, k čemu je která stavba |
 | `js/weather.js` | sníh, déšť a plameny |
 | `js/cull.js` | co je v záběru kamery nebo do něj vrhá stín; ostatní se nekreslí |
+| `js/ruce.js` | pohyby rukou: kde má být která dlaň na nářadí, nákladu nebo korbelu |
 | `js/deje.js` | co je u událostí vidět: hosté, vozy, krysy, slavnost a počasí |
 | `js/kit.js`, `js/props.js` | stavební díly a drobné předměty |
 | `js/family.js` | věk, páry, děti, škola, stáří, obřady, postele a kronika |
@@ -137,6 +138,7 @@ Ostatní testy potřebují Playwright s Chromiem a vypisují naměřené hodnoty
 - `node tests/ukazat.cjs` – tlačítko Ukázat vybere správnou stavbu a místo, kde může stát (skončí chybou, když něco neprojde)
 - `node tests/most.cjs` – padací most, příkop, chůze, zvedání a zasypání při nájezdu (skončí chybou, když něco neprojde)
 - `node tests/pohyby.cjs` – kácení z boku, kopání jamky, stráž na věži a posezení v krčmě (skončí chybou, když něco neprojde)
+- `node tests/ruce.cjs` – dlaně na nářadí a nákladu, korbel na desce stolu, hlavy v postelích, lázně a dům, který zůstane odkrytý po kliknutí na člověka uvnitř (skončí chybou, když něco neprojde)
 - `node tests/nahoda.cjs 1 volne 50` – náhodný hráč zkouší nesmysly a hledá pády: semínko, `volne` nebo cokoli jiného pro kampaň, sekundy (skončí chybou, když něco spadne)
 - `node tests/ulozeni.cjs` – střet uloženého a rozestavěného města
 - `node tests/foto.cjs zabery.json` – snímky z hry

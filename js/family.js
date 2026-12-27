@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { Geo } from './kit.js';
 import { clamp, TAU } from './util.js';
 
+/** kde pracují jen ženy */
+export const WOMEN = new Set(['lazne']);
 /** Každé ráno zestárne člověk o rok. Dospělý je od ADULT, od OLD už nepracuje. */
 export const ADULT = 14, OLD = 60, BABY = 2, PUPIL = 6, WED = [17, 48], MOTHER = [17, 42], KIDS = 4, CLASS = 12, WALK = 110;
 const frac = v => v - Math.floor(v), hash = (id, n) => frac(Math.sin(id * 91.7 + n * 47.3) * 24634.6345);

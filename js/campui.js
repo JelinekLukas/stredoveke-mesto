@@ -8,7 +8,7 @@ import { LEVEL } from './udalosti.js';
 import { ORDER, holdAt } from './orders.js';
 import { KIND } from './foes.js';
 import { room } from './rady.js';
-import { full, surOf, years, mateOf, kidsOf, ADULT, OLD } from './family.js';
+import { WOMEN, full, surOf, years, mateOf, kidsOf, ADULT, OLD } from './family.js';
 import { GATE } from './nav.js';
 import { WEAPON, ARMOR, MAKE, ITEM, ROOM, LIFE, FULL, TRADE, blows, soak, aimed, level, describe } from './arms.js';
 const $ = s => document.querySelector(s), el = (t, a = {}, ...k) => { const e = document.createElement(t); for (const q in a) q.startsWith('on') ? e.addEventListener(q.slice(2), a[q]) : q === 'text' ? e.textContent = a[q] : e.setAttribute(q, a[q]); e.append(...k); return e; };
@@ -198,7 +198,7 @@ export class CampUI {
   workers(b, W, P) {
     const g = this.g, C = g.camp, ui = this.ui, n = b.def.jobs; P.push(el('h3', { text: `Pracuje tu ${W.length} z ${n}` }), el('ul', {}, ...W.map(q => ui.who(q, b.def.job + (q.pin === b.uid ? ', dosazen tebou' : ''), C && el('button', { class: 'x', title: 'Uvolnit z práce', 'aria-label': `Uvolnit: ${q.name}`, text: '×', onclick: () => C.release(q) })))));
     if (!C || W.length >= n || b.off) return; if (!ui.choose) { P.push(el('button', { class: 'add', text: 'Dosadit člověka', onclick: () => { ui.choose = true; ui.select(b); } })); return; }
-    const L = g.people.list.filter(q => !q.bye && q.cl === 1 && q.job !== b && q.home).sort((a, c) => (a.job ? 1 : 0) - (c.job ? 1 : 0) || Math.hypot(a.home.x - b.x, a.home.z - b.z) - Math.hypot(c.home.x - b.x, c.home.z - b.z)).slice(0, 14); P.push(el('h3', { text: 'Koho dosadit?' }), el('ul', {}, ...L.map(q => el('li', { class: 'who' }, el('button', { class: 'nm', onclick: () => { ui.choose = false; C.assign(q, b); } }, el('b', { text: q.name }), el('span', { text: (q.job ? `teď ${q.job.def.job}` : 'bez práce') + (q.sk && (TOWER[b.id] || SOLDIER.has(b.id)) ? `, ${TOWER[b.id] ? `střelba ${Math.floor(q.sk.b)}` : `boj ${Math.floor(q.sk.m)}`}` : '') }))))), el('button', { class: 'add', text: 'Zpět', onclick: () => { ui.choose = false; ui.select(b); } }));
+    const L = g.people.list.filter(q => !q.bye && q.cl === 1 && q.job !== b && q.home && (q.fem || !WOMEN.has(b.id))).sort((a, c) => (a.job ? 1 : 0) - (c.job ? 1 : 0) || Math.hypot(a.home.x - b.x, a.home.z - b.z) - Math.hypot(c.home.x - b.x, c.home.z - b.z)).slice(0, 14); P.push(el('h3', { text: 'Koho dosadit?' }), ...(WOMEN.has(b.id) ? [el('p', { text: L.length ? 'Tady pracují jen ženy.' : 'Tady pracují jen ženy a teď tu žádná volná není.' })] : []), el('ul', {}, ...L.map(q => el('li', { class: 'who' }, el('button', { class: 'nm', onclick: () => { ui.choose = false; C.assign(q, b); } }, el('b', { text: q.name }), el('span', { text: (q.job ? `teď ${q.job.def.job}` : 'bez práce') + (q.sk && (TOWER[b.id] || SOLDIER.has(b.id)) ? `, ${TOWER[b.id] ? `střelba ${Math.floor(q.sk.b)}` : `boj ${Math.floor(q.sk.m)}`}` : '') }))))), el('button', { class: 'add', text: 'Zpět', onclick: () => { ui.choose = false; ui.select(b); } }));
   }
   /** ukazatele potřeb u vybraného člověka nebo domu, překreslí se jen při změně */
   live() {

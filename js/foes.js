@@ -14,7 +14,7 @@ export const RAM = { hit: 90, t: 2.4, men: [[-.52, .35], [.52, .35], [-.52, -1.5
 export function mixOf(C, n, siege) {
   const l = C.raidN + C.rank * 1.5, r = C.r, wall = C.g.blds.filter(b => (b.id === 'palisada' || b.id === 'hradba') && C.done(b)).length >= 8 && C.g.gateList.length > 0, m = {};
   if (siege) return { v: 1, z: 3, ...(wall ? { r: 1 } : {}) };
-  if (l >= 4.5 && n >= 6 && r() < .75) m.v = 1; if (wall && l >= 6 && n >= 9 && r() < .6) m.r = 1; if (l >= 3.5 && n >= 5 && r() < .7) m.z = n >= 10 ? 2 : 1; return m;
+  if (l >= 4.5 && n >= 6 && r() < .75) m.v = 1; if (wall && n >= 6 && (C.rank >= 2 ? r() < [.45, .7, .85][C.diff ?? 1] : l >= 6 && r() < .4)) m.r = 1; // od městečka chodí s beranidlem často if (l >= 3.5 && n >= 5 && r() < .7) m.z = n >= 10 ? 2 : 1; return m;
 }
 /** role i-tého útočníka */
 export const kindOf = (m, i) => { if (!m) return ''; if (m.v && i-- === 0) return 'pan'; if (m.r) { if (i < 4) return 'beran'; i -= 4; } return i < (m.z || 0) ? 'zhar' : ''; };

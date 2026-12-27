@@ -188,7 +188,7 @@ export class Raid {
   /** strážný na věži; z vyvýšeného místa dostřelí dál */
   shoot(p, dt, L) {
     const J = p.job, T = TOWER[J?.id]; if (!T) return; p.cd -= dt; let f = null, m = 1e9, R = 0; for (const q of L) { const d = dist(p, q), r = reachTo(J.id, J.y, q.y); if (d < r && d < m) { m = d; f = q; R = r; } } p.arm = [23, 0]; if (!f) { p.pose = 'guard'; p.cd = Math.max(p.cd, .6); return; }
-    p.pose = 'bow'; this.face(p, f.x, f.z, dt * 6); if (J.id === 'vez') { p.x = J.x + Math.sin(p.a) * 2.55; p.z = J.z + Math.cos(p.a) * 2.55; } p.pull = 1 - clamp(p.cd / T[1]); if (p.cd > 0) return; p.cd = T[1] * this.r.range(.9, 1.15); this.count(J, this.loose(p, f, aimed(T[2], m, R, p.sk?.b || 0)));
+    p.pose = 'bow'; this.face(p, f.x, f.z, dt * 6); { const r = { vez: 2.55, pvez: 1 }[J.id]; if (r) { p.x = J.x + Math.sin(p.a) * r; p.z = J.z + Math.cos(p.a) * r; } } p.pull = 1 - clamp(p.cd / T[1]); if (p.cd > 0) return; p.cd = T[1] * this.r.range(.9, 1.15); this.count(J, this.loose(p, f, aimed(T[2], m, R, p.sk?.b || 0)));
   }
   fly(dt) { for (const a of this.arrows) { const o = a.t; a.t += dt; if (a.t >= a.T && o < a.T) { if (a.f) { this.hit(a.f, 'luk', a.by); a.x = 1; } else { if (a.m && !a.m.down) this.say(a.m, 'vedle', 'miss'); this.snd('sip', a.b[0], a.b[2]); } } } this.arrows = this.arrows.filter(a => !a.x && a.t < a.T + 25); }
   // ------------------------------------------------ konec

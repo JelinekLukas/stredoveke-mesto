@@ -88,7 +88,7 @@ export class Sound {
   }
   /** ruce lidí u práce: volá se ve chvíli, kdy nástroj dopadne */
   beat(p) {
-    const j = p.job?.id, n = p.pose === 'hammer' ? p.tool === 11 ? 'tluk' : ['kovar', 'zbrojir', 'platner'].includes(j) ? 'kladivo' : j === 'kamenik' ? 'kamen' : 'tluk' : p.pose === 'chop' ? 'drevo' : p.pose === 'saw' ? 'pila' : p.pose === 'reap' ? 'srp' : p.pose === 'fish' ? 'zblunk' : 'hlina';
+    const j = p.job?.id, n = p.pose === 'hammer' ? p.tool === 11 ? 'tluk' : ['kovar', 'zbrojir', 'platner'].includes(j) ? 'kladivo' : j === 'kamenik' ? 'kamen' : 'tluk' : p.pose === 'chop' || p.pose === 'fell' ? 'drevo' : p.pose === 'saw' ? 'pila' : p.pose === 'reap' ? 'srp' : p.pose === 'fish' ? 'zblunk' : 'hlina';
     this.at(n, p.x, p.z, n === 'kladivo' ? .55 : .45);
   }
   /** okolí: vítr, voda, oheň, ptáci přes den, cvrčci a sova v noci */

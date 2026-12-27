@@ -1,4 +1,5 @@
 // Panely hry Od osady k městu: přehled sídla, úkoly, potřeby lidí, události a obchod.
+import * as Save from './save.js';
 import { RANK, SEASON, SD, RES, PRICE, PART, cost, lvl, upCost, upRank } from './camp.js';
 import { clamp } from './util.js';
 import { DEFS } from './buildings.js';
@@ -27,16 +28,38 @@ export class CampUI {
     $('#evSb').onclick = () => this.unpeek(1);
     this.ui = ui; this.g = ui.g; this.key = ''; this.open = !matchMedia('(max-width:820px)').matches; $('#gB').onclick = () => { this.open = !this.open; this.key = ''; this.draw(); };
     this.fitTop(); $('#walls').onclick = () => { $('#menu').hidden = true; this.g.checkWalls(); }; $('#drill').onclick = () => { $('#menu').hidden = true; this.g.camp?.drill(); }; $('#raids').onclick = () => { const C = this.g.camp; if (!C) return; C.raids = !C.raids; if (!C.raids) C.rw = null; this.g.dirtySave = true; this.rset(); };
-    $('#play').onclick = () => { $('#menu').hidden = true; if (this.g.camp) return this.g.free(); this.start(); }; $('#again').onclick = () => ui.ask('Začít hru Od osady k městu znovu? Současná osada se přepíše, jakmile postavíš nový tábor.', () => this.level(d => this.g.campaign(d))); $('#diff').onclick = () => { const C = this.g.camp; if (!C || C.dialog) return; $('#menu').hidden = true; this.level(d => { C.diff = d; this.g.dirtySave = true; this.rset(); this.key = ''; this.ui.hint(`Obtížnost: ${LEVEL[d].n.toLowerCase()}. Platí od teď, zásoby zůstávají.`); }, C.diff); };
+    $('#play').onclick = () => { $('#menu').hidden = true; if (this.g.camp) return this.g.free(); this.start(); }; $('#newG').onclick = () => { $('#menu').hidden = true; this.newGame(); }; $('#games').onclick = () => { $('#menu').hidden = true; this.games(); }; $('#diff').onclick = () => { const C = this.g.camp; if (!C || C.dialog) return; $('#menu').hidden = true; this.level(d => { C.diff = d; this.g.dirtySave = true; this.rset(); this.key = ''; this.ui.hint(`Obtížnost: ${LEVEL[d].n.toLowerCase()}. Platí od teď, zásoby zůstávají.`); }, C.diff); };
   }
   rset() { const C = this.g.camp; $('#diff').textContent = `Obtížnost: ${LEVEL[C?.diff || 0].n.toLowerCase()}`; $('#diff').hidden = !C; $('#raids').textContent = `Nájezdy: ${C?.raids ? 'zapnuté' : 'vypnuté'}`; $('#raids').setAttribute('aria-pressed', !!C?.raids); }
-  start() { const d = this.ui.saved('osada'); d ? (this.g.save(), this.g.select(null), this.g.setTool(null), this.g.load(d), this.resume()) : this.level(d => this.g.campaign(d)); }
+  start() { const q = Save.latest('osada'); q ? this.g.open(q.id) : this.level(d => this.g.campaign(d)); }
+  /** zastaví hru, dokud je okno otevřené; release ji pustí dál */
+  pauza() { const C = this.g.camp; if (C && !C.dialog) C.dialog = { btns: [], shop: 1 }; }
+  release() { const C = this.g.camp; if (!C) return; if (C.dialog?.shop) C.dialog = null; C.next(); }
+  newGame() {
+    this.pauza(); if (Save.list().length >= Save.MAX) return this.modal('Nová hra', `Uložených her je ${Save.MAX} a víc se jich nevejde. Nejdřív nějakou smaž.`, [['Uložené hry', () => this.games()], ['Zavřít', () => this.release()]]);
+    this.modal('Nová hra', 'Současná hra se uloží a zůstane v Uložených hrách.', [['Od osady k městu', () => this.level(d => this.g.campaign(d)), { sub: 'Osm lidí, čtyři stany a cesta ke královskému městu.', go: 1 }], ['Volné stavění: prázdná louka', () => this.g.town(0), { sub: 'Všechno je zdarma a hned hotové.' }], ['Volné stavění: ukázkové městečko', () => this.g.town(1), { sub: 'Hotové městečko, které si upravíš.' }], ['Zavřít', () => this.release(), {}]]);
+  }
+  /** okno s uloženými hrami; soft = jen překreslit, když už je otevřené */
+  games(soft) {
+    if (soft && !$('#evX .hry')) return; const g = this.g; if (!soft) { g.save(0, 1); this.pauza(); this.modal('Uložené hry', 'Rozehraná hra se ukládá sama a při načtení jiné se nic neztratí.', [['Nová hra', () => this.newGame()], ['Zavřít', () => this.release()]]); }
+    const L = Save.list(), when = t => new Date(t).toLocaleString('cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }), kolik = (n, a, b, c) => `${n} ${n === 1 ? a : n > 1 && n < 5 ? b : c}`;
+    const row = q => {
+      const s = q.d.camp?.s, on = q.id === g.gid, li = el('li', on ? { class: 'on' } : {}), base = () => {
+        const n = q.d.camp?.p?.length || 0, info = s ? `${RANK[s.rank] || RANK[0]}, ${(s.day || 0) + 1}. den, ${kolik(n, 'člověk', 'lidé', 'lidí')}` : `Volné stavění, ${kolik(q.d.b.length, 'stavba', 'stavby', 'staveb')}`;
+        li.replaceChildren(el('div', {}, el('b', { text: q.nm }), el('span', { text: info }), el('span', { text: on ? 'Tuhle hru teď hraješ' : `Naposledy ${when(q.d.hr || q.d.ts)}` })), el('div', { class: 'btns' }, ...(on ? [] : [el('button', { class: 'ld', text: 'Načíst', onclick: () => { this.close(); g.open(q.id); } })]), el('button', { class: 'rn', text: 'Přejmenovat', onclick: edit }), ...(on ? [] : [el('button', { class: 'red', text: 'Smazat', onclick: ask })])));
+      }, edit = () => {
+        const i = el('input', { maxlength: 40, value: q.nm, 'aria-label': 'Jméno hry' }), ok = () => { const nm = Save.clean(i.value); if (!nm) return i.focus(); if (on) g.gname = nm; Save.rename(q.id, nm); this.games(1); }; i.addEventListener('keydown', e => { if (e.key === 'Enter') ok(); else if (e.key === 'Escape') base(); });
+        li.replaceChildren(i, el('div', { class: 'btns' }, el('button', { class: 'ok', text: 'Uložit jméno', onclick: ok }), el('button', { text: 'Zpět', onclick: base }))); i.focus(); i.select();
+      }, ask = () => { const no = el('button', { text: 'Nechat', onclick: base }); li.replaceChildren(el('div', {}, el('b', { text: `Smazat hru ${q.nm}?` }), el('span', { text: 'Vrátit to nepůjde.' })), el('div', { class: 'btns' }, el('button', { class: 'red yes', text: 'Smazat navždy', onclick: () => { Save.remove(q.id); this.games(1); } }), no)); no.focus(); }; base(); return li;
+    };
+    $('#evX').replaceChildren(el('ul', { class: 'hry' }, ...(L.length ? L.map(row) : [el('li', {}, el('span', { text: 'Zatím tu nic není. Hra se uloží sama, jakmile něco postavíš.' }))])));
+  }
   /** výběr obtížnosti; now = která platí teď */
   level(f, now) { const C = now == null ? null : this.g.camp; if (C) { C.dialog ||= { btns: [], shop: 1 }; } this.modal('Obtížnost', now == null ? 'Jak těžké to má být? Později ji můžeš změnit v nabídce.' : 'Změna platí hned. Osada a zásoby zůstanou, jak jsou.', [...LEVEL.map((l, i) => [l.n + (i === now ? ' (teď)' : ''), () => f(i), { sub: l.t, go: i === (now ?? 1) }]), ...(now == null ? [] : [['Zavřít', null, {}]])], () => { if (C?.dialog?.shop) C.dialog = null; C?.next(); }); }
   /** přepne obrazovku podle toho, co se právě hraje */
-  mode() { const C = this.g.camp; this.unpeek(); document.body.classList.toggle('camp', !!C); $('#goal').hidden = !C; for (const s of ['#new', '#demo', '#hour', '#lock']) $(s).hidden = !!C; $('#again').hidden = $('#walls').hidden = $('#drill').hidden = $('#raids').hidden = !C; this.rset(); $('#r-grose').parentNode.hidden = $('#r-pivo').parentNode.hidden = $('#fert').hidden = !C; $('#fert').setAttribute('aria-pressed', false); $('#play').textContent = C ? 'Přejít na volné stavění' : 'Hrát Od osady k městu'; this.key = ''; if (!C) this.close(); this.ui.open(this.ui.cat); this.draw(); }
+  mode() { const C = this.g.camp; this.unpeek(); document.body.classList.toggle('camp', !!C); $('#goal').hidden = !C; for (const s of ['#hour', '#lock']) $(s).hidden = !!C; $('#walls').hidden = $('#drill').hidden = $('#raids').hidden = !C; this.rset(); $('#r-grose').parentNode.hidden = $('#r-pivo').parentNode.hidden = $('#fert').hidden = !C; $('#fert').setAttribute('aria-pressed', false); $('#play').textContent = C ? 'Přejít na volné stavění' : 'Hrát Od osady k městu'; this.key = ''; if (!C) this.close(); this.ui.open(this.ui.cat); this.draw(); }
   resume() { this.ui.hint(`Vítej zpět. ${RANK[this.g.camp.rank]}, ${SEASON[this.g.camp.season].toLowerCase()}, ${this.g.camp.year}. rok.`); }
-  welcome(had) { this.modal('Středověké město', 'Jak chceš hrát?\n\nOd osady k městu: začneš s osmi lidmi a čtyřmi stany. Staráš se o jídlo, teplo i spokojenost a vedeš sídlo od osady až ke královskému městu.\n\nVolné stavění: všechno je zdarma a hned hotové, stavíš podle sebe.', [['Od osady k městu', () => this.start()], [had ? 'Pokračovat ve volném stavění' : 'Volné stavění', () => { }]], () => this.g.constructor.pref('uvod', '1')); }
+  welcome(had) { this.modal('Středověké město', 'Jak chceš hrát?\n\nOd osady k městu: začneš s osmi lidmi a čtyřmi stany. Staráš se o jídlo, teplo i spokojenost a vedeš sídlo od osady až ke královskému městu.\n\nVolné stavění: všechno je zdarma a hned hotové, stavíš podle sebe.', [['Od osady k městu', () => this.start()], [had ? 'Pokračovat ve volném stavění' : 'Volné stavění', () => { if (this.g.camp) this.g.free(); }]], () => this.g.constructor.pref('uvod', '1')); }
   intro() { this.open = !matchMedia('(max-width:820px)').matches; this.ui.hint('Vyber místo pro tábor a klikni. Hodí se rovina blízko lesa.'); }
   /** panely pod horní lištou se posunou, když má lišta víc řádků */
   fitTop() { const f = () => document.body.style.setProperty('--tt', Math.round($('#top').getBoundingClientRect().bottom + 8) + 'px'); new ResizeObserver(f).observe($('#top')); f(); const m = (id, k) => new ResizeObserver(() => document.body.style.setProperty(k, $(id).offsetHeight + 'px')).observe($(id)); m('#raid', '--rh'); m('#bot', '--bh'); $('#tabs').addEventListener('click', () => document.body.classList.toggle('cards', document.body.classList.contains('raid'))); }

@@ -65,7 +65,7 @@ osada, ves, městečko a královské město.
 
 Čísla jsou na začátku `js/family.js`.
 
-Kampaň a volné stavění mají oddělené uložené pozice. Ceny a pravidla jsou v `js/camp.js`, obtížnosti a události v `js/udalosti.js`.
+Uložených her může být až dvacet, každá má své jméno (Nabídka, Uložené hry). Nová hra nikdy nepřepíše starou. Ceny a pravidla jsou v `js/camp.js`, obtížnosti a události v `js/udalosti.js`.
 
 ## Ovládání
 
@@ -142,7 +142,7 @@ Ostatní testy potřebují Playwright s Chromiem a vypisují naměřené hodnoty
 - `node tests/pohyby.cjs` – kácení z boku, kopání jamky, stráž na věži a posezení v krčmě (skončí chybou, když něco neprojde)
 - `node tests/ruce.cjs` – dlaně na nářadí a nákladu, korbel na desce stolu, hlavy v postelích, lázně a dům, který zůstane odkrytý po kliknutí na člověka uvnitř (skončí chybou, když něco neprojde)
 - `node tests/nahoda.cjs 1 volne 50` – náhodný hráč zkouší nesmysly a hledá pády: semínko, `volne` nebo cokoli jiného pro kampaň, sekundy (skončí chybou, když něco spadne)
-- `node tests/ulozeni.cjs` – střet uloženého a rozestavěného města
+- `node tests/ulozeni.cjs a|b` – a: více her vedle sebe, načtení, přejmenování, smazání a kód města, b: stará uložená pozice, hry u účtu a prohlížeč bez ukládání (skončí chybou, když něco neprojde)
 - `node tests/foto.cjs zabery.json` – snímky z hry
 
 ## Textury

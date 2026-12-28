@@ -293,7 +293,7 @@ export class People {
     this.budget = simDt > .2 ? 7 : 3; const n_ = Math.max(1, Math.ceil(simDt / .3)), dt_ = simDt / n_; let n = [0, 0, 0, 0, 0, 0]; this.quilt.n = this.quilt.c = this.quilt.h = 0; for (const p of this.list) {
       if (p.tour === 2) continue; // je pryč s královským vojskem
       if (p.war) { p.drl = null; this.draw(p, dt, n); continue; } // bojuje, řídí ho nájezd
-      if (p.drl) this.drill(p, simDt); if (p.wz > 0) p.wz -= simDt; if (p.pose === 'wash' && p.cu && (p.cu.pose !== 'bath' || p.cu.gone)) { p.cu = null; p.t = Math.min(p.t, .4); }
+      if (p.drl) this.drill(p, simDt); if (p.wz > 0) p.wz -= simDt; if (p.pose === 'bath' && (hour > 20.5 || hour < 6) && p.t > 6) p.t = 2 + p.id % 5; /* večer lázně končí */ if (p.pose === 'wash' && p.cu && (p.cu.pose !== 'bath' || p.cu.gone)) { p.cu = null; p.t = Math.min(p.t, .4); }
       for (let i = 0; i < n_; i++) if (p.st === 'walk') this.walk(p, dt_); else { p.t -= dt_; if (p.t <= 0) { const f = p.after; if (f) { p.after = null; p.t = .06; f(); } else this.think(p, hour, this.asleep(p, hour)); } } this.draw(p, dt, n);
     } for (const f of this.camp?.raid?.foes || []) if (!f.gone) this.draw(f, dt, n); for (const q of this.guests || []) if (!q.gone) this.draw(q, dt, n); this.c.forEach((c, i) => c.flush(n[i])); this.quilt.flush();
   }

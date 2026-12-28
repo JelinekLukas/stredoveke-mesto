@@ -184,7 +184,7 @@ vec3 TN(float l,vec2 uv,float s){ return textureGrad(tNrm,vec3(uv/s,l),gX/s,gY/s
  if(uFert>.01){ float f=texture2D(tFert,su).r, lu=dot(col,vec3(.3,.6,.1)); vec3 oc=f<.42?mix(vec3(.50,.09,.05),vec3(.62,.40,.06),smoothstep(.12,.42,f)):mix(vec3(.62,.40,.06),vec3(.08,.42,.09),smoothstep(.42,.72,f)); col=mix(col,oc*(.55+lu*2.2),uFert*.8*inn*step(.35,vWPos.y)); }
  diffuseColor.rgb=col;`,
     fRough: 'roughnessFactor=mix(tN.b,.75,wW);',
-    fLight: '{ float lk=max(max(wC,wW),max(wR,wS))*.75+.25; reflectedLight.directSpecular*=lk; reflectedLight.indirectSpecular*=lk; reflectedLight.indirectDiffuse*=1.55-.35*wW; }', // tráva a hlína se neleskne oblohou, jinak šedla vedle trsů
+    fLight: '{ float lk=max(max(wC,wW),max(wR,wS))*.75+.25; reflectedLight.directSpecular*=lk; reflectedLight.indirectSpecular*=lk; reflectedLight.indirectDiffuse*=1.55-.55*wW; }', // tráva a hlína se neleskne oblohou, jinak šedla vedle trsů
     fNormal: `{ vec2 k=(tN.xy*2.-1.)*str*mix(1.,mix(.35,1.,wR),smoothstep(40.,260.,dist)); vec3 w=normalize(nW+vec3(k.x,0.,-k.y)); normal=normalize((viewMatrix*vec4(w,0.)).xyz); }`,
   });
 }

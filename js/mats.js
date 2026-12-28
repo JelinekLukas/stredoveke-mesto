@@ -7,7 +7,7 @@ const LAYERS = { plaster: 2.6, timber: 1.3, planks: 1.4, rubble: 2.6, ashlar: 3.
   cobble: 2.6, dirt: 3, grass: 2.4, litter: 2.2, rock: 6, gravel: 2, soil: 3, straw: 1.6, cloth: .5, iron: .8, plain: 1, bark: 1.4, rings: 1, wicker: 1.5, glass: .75 };
 export const NAMES = Object.keys(LAYERS);
 // povrchy počítané přímo na grafické kartě: ostré i zblízka, souřadnice jsou v metrech
-const PROC = ['forged', 'wood', 'crust', 'glaze', 'clay', 'rind', 'leather', 'weave', 'flesh'], NT = NAMES.length;
+const PROC = ['forged', 'wood', 'crust', 'glaze', 'clay', 'rind', 'leather', 'weave', 'flesh', 'srst', 'vlna', 'peri'], NT = NAMES.length;
 export const LAYER = Object.fromEntries([...NAMES, ...PROC].map((n, i) => [n, i]));
 export const SIZE = [...NAMES.map(n => LAYERS[n]), ...PROC.map(() => 1)];
 /** P místo v tělese, T souřadnice po povrchu (y po délce), c odstín, N normála (vzhůru = y) → barva, drsnost, kovovost, reliéf v metrech */
@@ -22,6 +22,9 @@ vec3 pm(int k,vec3 P,vec2 T,vec3 c,vec3 N){ float fw=length(fwidth(P)),D=smooths
  else if(k==5){ float n=vn3(P*27.),d=mix(.5,vn3(P*140.),E); a=c*(.80+.26*n+.10*d); a=mix(a,a*vec3(.72,.58,.42),smoothstep(.58,.8,vn3(P*16.+5.))*.6); pmR=.44+.18*n; pmH=(n*.0011+d*.0004)*D; }
  else if(k==6){ float n=vn3(P*22.),d=mix(.5,vn3(P*330.),E); a=c*(.62+.50*n+.20*d); pmR=.50+.18*n; pmH=(n*.0007*D+d*.0004*E); }
  else if(k==7){ float v=T.y/.0105,r=floor(v),u=T.x/.030+.5*r,fr=fract(v)*2.-1.,q=max(0.,1.-fr*fr),o=.5+.5*cos(6.2832*u); float id=h21(vec2(r,floor(u+.5))); vec3 f=c*(.30+.82*sqrt(q)*(.42+.58*o))*(.78+.40*id); a=mix(c*.66,f,D); pmR=.68; pmH=sqrt(q)*(.25+.75*o)*.0042*D; }
+ else if(k==9){ float n=vn3(P*vec3(9.,5.,9.)),s=mix(.5,vn3(P*vec3(210.,38.,120.)),D),d=mix(.5,vn3(P*vec3(900.,150.,520.)),E); a=c*(.66+.28*n+.38*s+.20*d); pmR=.66+.14*s; pmH=(s*.0010*D+d*.0003*E); }
+ else if(k==10){ float n=vn3(P*34.),s=mix(.5,vn3(P*96.+n*3.),D),d=mix(.5,vn3(P*vec3(420.,260.,420.)),E); a=c*(.58+.34*n+.36*s+.12*d); a=mix(a,a*vec3(.78,.68,.54),smoothstep(.45,.75,vn3(P*6.+2.))*.5); pmR=.95; pmH=(n*.0060+s*.0030)*D+d*.0005; }
+ else if(k==11){ vec2 u=vec2(P.x+P.z,P.y)*vec2(62.,44.); u.x+=.5*floor(u.y); vec2 f=fract(u)-vec2(.5,1.); float q=length(f*vec2(1.1,.9)),s=mix(.5,smoothstep(1.,.55,q),D),d=mix(.5,vn3(P*vec3(700.,160.,700.)),E),n=vn3(P*30.); a=c*(.62+.30*n+.26*s+.18*d); pmR=.58; pmH=s*.0009*D; }
  else { float n=vn3(P*24.),d=mix(.5,vn3(P*170.),E); a=c*(.72+.42*n+.12*d); pmR=.32+.22*n; pmH=n*.0010*D; }
  return a; }
 vec3 bmp(vec3 e,vec3 N,float h){ vec3 a=dFdx(e),b=dFdy(e),r=cross(b,N),s=cross(N,a); float d=dot(a,r); vec3 v=abs(d)*N-sign(d)*(dFdx(h)*r+dFdy(h)*s); float l=dot(v,v); return l>1e-30?v*inversesqrt(l):N; }`;

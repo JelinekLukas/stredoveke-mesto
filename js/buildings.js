@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { Geo, V } from './kit.js';
 import * as F from './props.js';
+import { slepice } from './zver.js';
 import { TAU, lerp } from './util.js';
 import { UP } from './up.js'; import { moatParts, DITCH } from './most.js';
 
@@ -156,7 +157,7 @@ function statek(b, v) { // sýpka se stodolou
   for (const e of Object.values(b.g)) e.pop(); const q = base; F.hay(q, -5.0, 0, 4.0, .95); F.cart(q, 4.4, 0, 4.0, -.5, 'sacks'); F.wattle(q, -7, 5.6, -2.2, 5.6, .95); F.wattle(q, -7, -5.4, -7, 5.6, .95); F.wattle(q, 2.2, 5.6, 7, 5.6, .95); F.wattle(q, 7, 5.6, 7, -5.4, .95); q.at(-2.6, 0, 3.4, .2, () => { q.box(0, 0, 0, 1.7, .45, .55, 'planks', .85, { skip: 't', grain: 'x' }); q.box(0, .36, 0, 1.55, .02, .42, 'glass', .8); }); chickens(q, 1.2, 4.0, 5); chickens(q, -1.6, 4.7, 3);
   b.solid.push([-5, 4, 3, 3], [4.4, 4, 2, 3]); b.spot(1.0, y, -1.8, 0, 'stand'); b.spot(-2.0, y, -.2, -Math.PI / 2, 'fork'); b.spot(.8, 0, 3.6, .3, 'feed', { out: 1 }); b.door = [0, 2.4, 0, 6.3]; b.yard = 190;
 }
-export function chickens(g, x, z, n) { for (let i = 0; i < n; i++) g.at(x + g.r.range(-1.1, 1.1), 0, z + g.r.range(-.7, .7), g.r() * 6, () => { const t = g.r.pick(['#a5622f', '#e8e0d0', '#5a3a24', '#c98d4a']), pk = g.r() < .4; g.blob(0, .23, 0, .1, .11, .16, 'plain', t, 8); g.blob(0, .3, -.15, .03, .12, .07, 'plain', t, 6); const hy = pk ? .1 : .4, hz = pk ? .24 : .15; g.beam([0, .27, .1], [0, hy, hz], .07, .07, 'plain', t); g.blob(0, hy + .02, hz, .045, .05, .05, 'plain', t, 7); g.box(0, hy + .05, hz, .012, .05, .06, 'plain', '#b3261c'); g.beam([0, hy + .01, hz + .04], [0, hy, hz + .09], .02, .02, 'plain', '#d9a13a'); for (const s of [-.04, .04]) g.beam([s, 0, .02], [s, .15, 0], .014, .014, 'plain', '#d9a13a'); }); }
+export function chickens(g, x, z, n) { for (let i = 0; i < n; i++) g.at(x + g.r.range(-1.1, 1.1), 0, z + g.r.range(-.7, .7), g.r() * 6, () => slepice(g, n > 2 && i === 0), 0, 0, g.r.range(.92, 1.06)); }
 function mlyn(b, v) {
   const { base, int0, up1, roof } = b.g, y = PL + .02, R = 3.1, H0 = 3, H1 = 5.2, r1 = lerp(R, 2.45, H0 / (H0 + H1)); b.floors = 2; base.cylStone = 1;
   const ring = (g, a, c, y0, y1, seg = 28) => { g.lathe([[a, y0], [c, y1]], seg, 'rubble', 1); g.lathe([[c - .5, y1], [a - .5, y0]], seg, 'plaster', .95); g.lathe([[c, y1], [c - .5, y1]], seg, 'rubble', 1); };

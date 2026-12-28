@@ -3,7 +3,7 @@ const R=path.join(__dirname,'..'),T={'.html':'text/html','.js':'text/javascript'
 const s0=http.createServer((q,r)=>{const f=path.join(R,decodeURI(q.url.split('?')[0]).replace(/\/$/,'/index.html'));fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':T[path.extname(f)]||'text/plain'});r.end(d)})});
 (async()=>{await new Promise(k=>s0.listen(0,k));const b0=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});const mob=process.argv[2]==='m';
 const cx=await b0.newContext(mob?{viewport:{width:390,height:780},hasTouch:true,isMobile:true}:{viewport:{width:1000,height:640}});const p=await cx.newPage();p.on('pageerror',e=>console.log('PAGEERR',e.stack.slice(0,700)));p.on('console',m=>m.type()=='error'&&!/ERR_FAILED/.test(m.text())&&console.log(m.text().slice(0,500)));
-await p.route(/googleapis|gstatic/,r=>r.abort());await p.addInitScript(()=>{window.__opts={fixed:1,q:'mid'};window.requestAnimationFrame=f=>1});
+await p.route(/googleapis|gstatic/,r=>r.abort());await p.addInitScript(()=>{window.__opts={vys:0,fixed:1,q:'mid'};window.requestAnimationFrame=f=>1});
 const up=()=>p.waitForFunction(()=>window.game&&game.ui&&game.last,undefined,{timeout:40000,polling:150});const F=(n=1)=>p.evaluate(n=>{let t=performance.now();game.last=t;for(let i=0;i<n;i++){t+=60;game.frame(t)}},n);
 const st=()=>p.evaluate(()=>({n:game.blds.length,sel:game.sel?.id,tool:game.tool?.kind,chain:!!game.chain,bad:game.bad,act:document.querySelector('#actT').textContent,roads:game.roads.length,trees:game.forest.trees.length,side:document.querySelector('#side').innerText.slice(0,160)}));const L=async(n)=>console.log(n,JSON.stringify(await st()));
 await p.goto('http://localhost:'+s0.address().port+'/');await up();

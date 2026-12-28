@@ -1,5 +1,6 @@
 // K čemu je která stavba dobrá ve hře Od osady k městu. Čísla odpovídají pravidlům v camp.js.
 import { REACH as R, PAID } from './camp.js';
+import { has } from './vysady.js';
 export const INFO = {
   tabor: 'Provizorní stany pro 8 lidí. V zimě je v nich zima. Vůz pojme 75 kusů materiálu i jídla.',
   srub: 'Bydlení pro 2. Nejlevnější, trochu studená. V osadě stačí, ve městě už lidem vadí.', chalupa: 'Bydlení pro 3. Teplejší a pohodlnější než roubená chata. Vydrží i ve vsi.', kamenka: 'Bydlení pro 4. Drží teplo a stačí i v městečku.', dum: 'Bydlení pro 5. V městečku ho lidé chtějí nejvíc.', kupec: 'Bydlení pro 5 na úzké parcele. Nejpohodlnější dům.',
@@ -13,5 +14,6 @@ export const INFO = {
   altan: 'Lidé si sem chodí ve volnu sednout. Zkrášlí okolí domů do 34 m.', stul: 'Venkovní stůl pro šest lidí. Ve volnu si tu posedí. Zkrášlí okolí domů do 34 m.', jezirko: 'Lidé se sem chodí dívat na kachny. Zkrášlí okolí domů do 34 m, vodu do domů ale nedává.', majka: 'Ozdoba návsi, u které se lidé scházejí a veselí. Zkrášlí okolí domů do 34 m.', bozimuka: `Trocha víry pro domy do ${R.bozimuka} m, stejně jako kříž. Obojí u jednoho domu se nesčítá.`,
   lavka: 'Nejlevnější cesta přes úzkou vodu, nejvýš 22 m. Klikni na jeden břeh a pak na druhý.', most: 'Pevný dřevěný most i přes širokou vodu, až 100 m. Chodí se po něm rychle jako po polní cestě. Klikni na oba břehy.', mostk: 'Kamenný most i přes širokou vodu, až 100 m. Chodí se po něm rychle jako po dlažbě. Klikni na oba břehy.',
 };
-for (const k of PAID) INFO[k] += ' Každý, kdo tu slouží, bere groš denně.';
+/** kolik grošů denně tu bere každý člověk; mění se podle výsad */
+export const mzda = id => { const n = (PAID.includes(id) ? 1 : 0) + (has('horni') && id === 'kamenik' ? 1 : 0) + (has('vojsko') && ['kasarny', 'tvrz', 'palac'].includes(id) ? 1 : 0) - (has('pevnostni') && ['brana', 'vez', 'pvez', 'kasarny'].includes(id) ? 1 : 0); return n > 0 ? ` Každý, kdo tu slouží, bere ${n > 1 ? 'dva groše' : 'groš'} denně.` : ''; };
 for (const k of ['lavicka', 'lucerna', 'zahon', 'slepice', 'uly', 'korouhev', 'kun', 'ovce', 'krava', 'prase', 'seno', 'drivi', 'vuz', 'koryto', 'strasak', 'sudy', 'bedny', 'plot', 'ohrada', 'ohniste', 'skala', 'kvetnac', 'kvetiny', 'trakar', 'ker', 'zivyplot', 'oblouk', 'holubnik', 'praporky', 'ukazatel', 'hodiny', 'kos']) INFO[k] ||= 'Zkrášlí okolí domů do 34 m. Víc různých drobností pomůže víc než deset stejných.';

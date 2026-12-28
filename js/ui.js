@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { DEFS, CATS, proto } from './buildings.js'; import { kam, naMiste } from './kam.js';
 import { full } from './family.js';
 import { lvl, RANK, cost, RES } from './camp.js';
-import { INFO } from './info.js';
+import { INFO, mzda } from './info.js';
 import { UP } from './up.js';
 import { KIND } from './foes.js';
 import { SPECIES } from './veg.js';
@@ -39,7 +39,7 @@ export class UI {
     const cv = el('canvas', { width: 192, height: 132 }); L.append(el('button', { class: 'card', 'data-k': id, title: this.about(id), onclick: () => { const L = this.g.camp?.locked(id); if (L) return this.hint(`${DEFS[id].n}: ${this.about(id)} Odemkne se, až bude sídlo ${RANK[L].toLowerCase()}.`, 1); this.g.setTool(this.g.tool?.id === id && !this.g.tool.move ? null : { kind: 'build', id }); } }, cv, el('b', { text: DEFS[id].n }))); if (this.g.camp) this.camp.card(id, L.lastChild); this.queue(id, cv);
   }
   /** popis stavby: v kampani její výhody, jinak jak vypadá */
-  about(id) { const d = DEFS[id]; return this.g.camp && INFO[id] || (d.home ? `Bydlí tu ${d.home}. ` : '') + (d.t || (d.line ? 'Klikni na začátek a pak na konec.' : '')); }
+  about(id) { const d = DEFS[id]; return this.g.camp && INFO[id] && INFO[id] + mzda(id) || (d.home ? `Bydlí tu ${d.home}. ` : '') + (d.t || (d.line ? 'Klikni na začátek a pak na konec.' : '')); }
   queue(id, cv) { const d = this.th.get(id); if (d) return cv.getContext('2d').putImageData(d, 0, 0); (this.q ||= []).push([id, cv]); }
   /** náhled = skutečný model vykreslený mimo obrazovku */
   thumb(id, cv) {

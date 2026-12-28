@@ -47,6 +47,8 @@ osada, ves, městečko a královské město.
 - Věž střílí jen se strážným. Šance na zásah klesá se vzdáleností, roste s výcvikem a z kamenné věže je vyšší než z dřevěné.
 - Palisáda sahá kousek do vody. Tlačítko Zkontrolovat opevnění najde místo, kudy se dá projít bez sekání.
 - Král dává na výběr ze dvou žádostí. Pověst je podmínkou povýšení, nesplněný slib a nezaplacená daň ji srážejí.
+- Při každém povýšení nabídne král tři výsady a vybrat jde jen jednu, napořád. Každá má výhodu i závazek (`js/vysady.js`): ves volí mezi selským, lesním a horním právem, městečko mezi právem skladu, várečným a pevnostním právem, královské město mezi stavební hutí, zemským vojskem a svobodným městem. Volba jde odložit, počká v levém panelu. Starší uložená hra se na ni zeptá po načtení.
+- Z vybraných výsad se skládá znak sídla. Je v levém panelu a visí na branách, kasárnách, radnici, tvrzi a paláci (`js/erb.js`).
 - Obtížnost je klidná, běžná nebo tvrdá. Mění zásoby na začátku, spotřebu jídla a dřeva, příchod nových lidí, velikost a četnost nájezdů, požáry a události. Jde změnit i během hry v nabídce. Osada nesmí uváznout: když není dřevorubec, lidé nasbírají chrastí, a když není muž, jde kácet žena.
 - U událostí se rozhoduješ a u každé volby je předem napsané, co stojí: uprchlíci, kupec s velkým plánem, král sbírá vojsko, krysy, slavnost, zloděj, vichřice, hlad u sousedů, sucho, tuhá zima a požár. Některé následky přijdou až za pár dní.
 - Události jsou vidět v krajině: uprchlíci s ranci čekají u brány, kupec přijede s koňským vozem, u sýpky pobíhají krysy, slavnost má oheň, muzikanty a tanec, vojáci odcházejí společně s královským poslem a vichřice přinese šero a déšť. Tlačítko v okně události ukáže místo zblízka. Občas i jen tak zaprší.
@@ -94,6 +96,8 @@ Uložených her může být až dvacet, každá má své jméno (Nabídka, Ulož
 | `js/cull.js` | co je v záběru kamery nebo do něj vrhá stín; ostatní se nekreslí |
 | `js/ruce.js` | pohyby rukou: kde má být která dlaň na nářadí, nákladu nebo korbelu |
 | `js/deje.js` | co je u událostí vidět: hosté, vozy, krysy, slavnost a počasí |
+| `js/vysady.js` | výsady od krále: co přinesou a k čemu zavazují |
+| `js/erb.js` | znak sídla v panelu a na stavbách |
 | `js/kapela.js` | muzikanti v krčmě a na slavnosti a rozvrh nahrávky, podle kterého hýbou rukama |
 | `js/kit.js`, `js/props.js` | stavební díly a drobné předměty; drobnosti na dvorech (`base.near`) se kreslí jen do 52 m, dál je hrubá podoba (`base.far`); vybavení domů jen při otevřené střeše |
 | `js/family.js` | věk, páry, děti, škola, stáří, obřady, postele a kronika |
@@ -140,6 +144,7 @@ Ostatní testy potřebují Playwright s Chromiem a vypisují naměřené hodnoty
 - `node tests/vylepseni.cjs` – vylepšení staveb, větší sklady a kdo smí jít stavět (skončí chybou, když něco neprojde)
 - `node tests/rodiny.cjs a|b` – a: každý má v noci svou postel, b: svatba, dítě, škola, stáří, pohřeb, panely a uložení (skončí chybou, když něco neprojde)
 - `node tests/detaily.cjs` – miminko v košíku, spaní a výcvik v kasárnách, kam kdo jde, otáčení palisády a okrasné věci (skončí chybou, když něco neprojde)
+- `node tests/vysady.cjs` – nabídka výsad, odložení, uložení a starší hry, a co každá výsada opravdu mění (skončí chybou, když něco neprojde)
 - `node tests/kapela.cjs [a|b|c]` – a: ruce na nástrojích a údery bubnu v taktu nahrávky, b: příchod, hraní hostům, noc, nájezd, požár a odchod, c: slavnost (skončí chybou, když něco neprojde)
 - `node tests/zvuky.cjs [a|b]` – hlasitost a délka každého zvuku, kovadliny a hudba v krčmě jen s lidmi uvnitř a zblízka, ztlumení (skončí chybou, když něco neprojde)
 - `node tests/zvirata.cjs` – chůze zvířat bez klouzání kopyt, ploty a překryvy, noc, uhýbání lidem (skončí chybou, když něco neprojde)

@@ -6,6 +6,7 @@ import { clamp, lerp, rng, TAU } from './util.js';
 import { FILL, hasMoat, strip } from './most.js';
 import { slotOf } from './orders.js';
 import { KIND, RAM, RamFx, kindOf } from './foes.js';
+import { has } from './vysady.js';
 import { WEAPON, BLOCK, LIFE, TRADE, ARMOR, ITEM, MAKE, ROOM, soak, force, melee, aimed, hands, outfit, pieces } from './arms.js';
 
 /** Co jde prosekat a kolik to vydrží. Brána je vždycky slabší místo než zeď vedle ní; kamennou hradbu lapkové neprosekají. */
@@ -49,7 +50,7 @@ export class Raid {
   }
   /** Cesta pro lapky. Když se dá projít volně, třeba otevřenou bránou, jdou tudy. Sekat začnou, až když volný průchod není. */
   route(x, z, b) { const N = this.g.nav, c = N.cost; if (N.link({ x, z }, b)) return N.path(x, z, b.x, b.z); N.cost = this.fc; try { return N.path(x, z, b.x, b.z, true); } finally { N.cost = c; } }
-  static size(C) { return C.raidN ? Math.round(clamp(2 + C.rank * 1.6 + C.raidN * .6 + C.pop / 30, 3, C.siege === 2 ? 18 : 14) * C.D.foes) : C.D.foes > 1.5 ? 4 : 3; }
+  static size(C) { return C.raidN ? Math.round(clamp(2 + C.rank * 1.6 + C.raidN * .6 + C.pop / 30, 3, C.siege === 2 ? 18 : 14) * C.D.foes * (has('sklad') ? 1.2 : 1)) : C.D.foes > 1.5 ? 4 : 3; }
   /** najde na okraji místo, odkud se dá k sídlu dojít */
   static spot(C, n) {
     const g = C.g, B = g.blds.filter(b => !b.def.line && !b.def.span && !b.def.field), T = B.filter(b => ['sklad', 'sypka', 'tabor'].includes(b.id)); if (!T.length) return null; const cx = B.reduce((s, b) => s + b.x, 0) / B.length, cz = B.reduce((s, b) => s + b.z, 0) / B.length, r = C.r, probe = new Raid(C, { n: 0, x: cx, z: cz }); probe.n = n; probe.ver = -1; probe.sync();

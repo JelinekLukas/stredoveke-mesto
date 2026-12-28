@@ -277,7 +277,7 @@ export class People {
     const b = dst.b; let ex = dst.x, ez = dst.z; if (b) [ex, ez] = this.door(b, 1); const path = this.nav.path(sx, sz, ex, ez); if (!path) return null; const ox = ((p.id * 7) % 11 - 5) * .11, oz = ((p.id * 5) % 9 - 4) * .13; path.forEach((q, i) => { const e = i > 1 && i < path.length - 2 ? 1 : 0; let X = q[0] + ox * e, Z = q[1] + oz * e; const g = this.w.bridges.length && this.w.bridge(X, Z, .8); if (g) { const dx = X - g.x, dz = Z - g.z, u = dx * g.c - dz * g.s, v = clamp(dx * g.s + dz * g.c, -g.hw + .25, g.hw - .25); X = g.x + u * g.c + v * g.s; Z = g.z - u * g.s + v * g.c; } pts.push([X, Z, null]); }); if (b) { const i = this.door(b, 0); pts.push([i[0], i[1], b], [dst.x, dst.z, b]); } p.path = pts; p.pi = 0; p.dst = dst; p.then = then; p.st = 'walk'; p.pose = 'walk'; p.y = p.in ? p.y : this.w.W(p.x, p.z); return true;
   }
   update(dt, hour, simDt) { this.hour = hour;
-    this.budget = simDt > .2 ? 7 : 3; const n_ = Math.max(1, Math.ceil(simDt / .3)), dt_ = simDt / n_; let n = [0, 0, 0, 0]; this.quilt.n = this.quilt.c = this.quilt.h = 0; for (const p of this.list) {
+    this.budget = simDt > .2 ? 7 : 3; const n_ = Math.max(1, Math.ceil(simDt / .3)), dt_ = simDt / n_; let n = [0, 0, 0, 0, 0, 0]; this.quilt.n = this.quilt.c = this.quilt.h = 0; for (const p of this.list) {
       if (p.tour === 2) continue; // je pryč s královským vojskem
       if (p.war) { p.drl = null; this.draw(p, dt, n); continue; } // bojuje, řídí ho nájezd
       if (p.drl) this.drill(p, simDt); if (p.wz > 0) p.wz -= simDt; if (p.pose === 'wash' && p.cu && (p.cu.pose !== 'bath' || p.cu.gone)) { p.cu = null; p.t = Math.min(p.t, .4); }

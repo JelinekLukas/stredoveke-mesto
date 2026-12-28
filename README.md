@@ -126,7 +126,7 @@ Ostatní testy potřebují Playwright s Chromiem a vypisují naměřené hodnoty
 - `node tests/najezd.cjs` – nájezd lapků: krádež, věže, palisáda, vojáci, poplach, léčení, opravy a výkupné (skončí chybou, když něco neprojde)
 - `node tests/udalosti.cjs a` (pak `b` a `c`) – obtížnosti, každá volba u každé události, její cena a pozdější následky (skončí chybou, když něco neprojde)
 - `node tests/deje.cjs a|b` – a: hosté u brány, vozy, krysy a pohled na místo, b: slavnost, odchod vojáků a počasí (skončí chybou, když něco neprojde)
-- `node tests/rychlost.cjs` – vynechané kreslení nesmí změnit obraz a smí kreslit nejvýš 1,95 milionu trojúhelníků (skončí chybou, když něco neprojde)
+- `node tests/rychlost.cjs` – vynechané kreslení nesmí změnit obraz a smí kreslit nejvýš 2,4 milionu trojúhelníků a lidé musí být vidět při každém oddálení (skončí chybou, když něco neprojde)
 - `node tests/brany.cjs` – zavírání bran, cesty lidí a lapků, zbrojnice v liště a výstroj vojáka (skončí chybou, když něco neprojde)
 - `node tests/rozkazy.cjs a|b|c` – a: rozkazy vojákům, b: žháři, beranidlo a náčelník, c: katedrála, obléhání a konec kampaně (skončí chybou, když něco neprojde)
 - `node tests/zbrane.cjs` – zbraně, zbroj, výcvik, panely bojovníka a věže, rybář, palisáda ve vodě (`a` nebo `b` na konci = jen půlka; skončí chybou, když něco neprojde)

@@ -43,7 +43,9 @@ export const klada = () => has('lesni') ? 1.25 : 1;
 export const kamen = () => has('horni') ? 1.5 : 1;
 export const varka = () => has('varecne') ? 15 : 10;
 /** kupci prodávají za tolikanásobek toho, co dají */
-export const prirazka = () => has('sklad') ? 1.5 : 2;
+export const prirazka = () => (has('sklad') ? 1.5 : 2) * ceny.k;
+/** k = o kolik mění ceny sousedé, viz sousede.js */
+export const ceny = { k: 1 };
 /** denní platy: kdo je bere navíc a kdo slouží zadarmo */
 export const platy = C => (has('horni') ? C.staff(['kamenik']) : 0) + (has('vojsko') ? C.staff(['kasarny', 'tvrz', 'palac']) : 0) - (has('pevnostni') ? C.staff(['brana', 'vez', 'pvez', 'kasarny']) : 0);
 export const desatek = C => has('selske') ? C.pop : 0;

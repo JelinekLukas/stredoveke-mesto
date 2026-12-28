@@ -19,6 +19,7 @@ const R = (a, b) => a + Math.random() * (b - a);
 /** úder na kovadlinu: tupá rána do žhavého železa, zvonění kovadliny a občas kladivo dvakrát poskočí naprázdno */
 const kov = (c, o, t, f, v, d, p, rana, skok) => { tone(c, o, t, R(170, 200), 110, .34 * rana, .001, .07, 'triangle'); metal(c, o, t, f, v, d, p); hiss(c, o, t, 'bandpass', 3400, 2300, .9, .26, .001, .035); if (Math.random() < skok) for (let i = 0, T = t + R(.17, .21); i < 2; i++, T += R(.10, .13)) metal(c, o, T, f * 1.004, v * (.34 - i * .16), d * .6, p); };
 export const BANK = {
+  kopyto: (c, o, t) => { tone(c, o, t, R(120, 160), 60, .5, .001, .06, 'sine'); hiss(c, o, t, 'lowpass', R(700, 1000), 260, 1, .32, .002, .05); },
   luk: (c, o, t) => { tone(c, o, t, R(190, 230), 95, .5, .002, .16, 'triangle'); hiss(c, o, t, 'bandpass', 2600, 900, 1.2, .35, .004, .16); },
   sip: (c, o, t) => { hiss(c, o, t, 'lowpass', 1500, 300, 1, .5, .002, .06); tone(c, o, t, R(280, 340), 150, .35, .001, .08, 'triangle'); },
   svih: (c, o, t) => hiss(c, o, t, 'bandpass', 500, 1500, 1.6, .5, .07, .13),

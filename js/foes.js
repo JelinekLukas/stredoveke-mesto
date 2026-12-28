@@ -8,18 +8,27 @@ export const KIND = {
   beran: { n: 'Lapka u beranidla', many: 'beranidlo', t: 'Tlačí beranidlo k bráně. Střecha je před šípy zčásti chrání. Jakmile se k nim dostane voják, beranidlo pustí a jdou se bít.', w: 'Vezou beranidlo a brána pod ním povolí za chvilku. Výpad vojáků je donutí ho pustit, padací most u kamenné brány je zdrží.' },
   pan: { n: 'Náčelník', many: 'náčelník', t: 'Drží se vzadu a ostatní se vedle něj bijí líp. Když padne, zbytek uteče. Při obléhání čeká před městem, dokud mu nezačnou docházet lidé.', w: 'Vede je náčelník v plné zbroji. Když padne, ostatní utečou.' },
 };
+KIND.prak = { n: 'Obsluha katapultu', many: 'katapult', t: 'Hází kameny na hradby, věže a domy ze vzdálenosti, kam věže nedostřelí. Jakmile se k obsluze dostane voják, stroj opustí.', w: 'Vezou katapult. Kameny shodí i zeď a stojí dál, než kam dostřelí věže. Zastaví ho jen výpad vojáků, nejrychleji na koních.' };
+KIND.jezdec = { n: 'Jezdec', many: 'jezdci', t: 'Bojuje ze sedla: je rychlý, rána v trysku má větší sílu a vydrží víc. Kopí a halapartny trysk zastaví.', w: 'Část jich přijede na koních. Trysk nejlíp zastaví vojáci s kopím a halapartnou.' };
+/** dostřel katapultu, doba nabíjení, obsluha, síla kamene na stavby, kolik má kamenů */
+export const PRAK = { r: 64, t: 9, men: [[-.85, -1.5], [.85, -1.5], [0, -2.5]], v: [0, .7, 1, 1.25], sila: 120, n: 14, let: 21 };
 export const RAM = { hit: 90, t: 2.4, men: [[-.52, .35], [.52, .35], [-.52, -1.55], [.52, -1.55]], v: [0, 0, .95, 1.2, 1.45], roof: .45 };
 
 /** kolik koho přijde podle zkušenosti lapků (l), počtu a toho, jestli je co prorážet */
 export function mixOf(C, n, siege) {
   const l = C.raidN + C.rank * 1.5, r = C.r, wall = C.g.blds.filter(b => (b.id === 'palisada' || b.id === 'hradba') && C.done(b)).length >= 8 && C.g.gateList.length > 0, m = {};
-  if (siege) return { v: 1, z: 3, ...(wall ? { r: 1 } : {}) };
+  if (siege === 1) return { v: 1, z: 3, ...(wall ? { r: 1, k: 1 } : {}), j: 2 };
+  if (siege === 2) return { v: 1, ...(wall ? r() < .5 ? { r: 1 } : { k: 1 } : {}), j: n > 8 ? 2 : 1 };
   // od městečka chodí s beranidlem často
-  if (l >= 4.5 && n >= 6 && r() < .75) m.v = 1; if (wall && n >= 6 && (C.rank >= 2 ? r() < [.45, .7, .85][C.diff ?? 1] : l >= 6 && r() < .4)) m.r = 1; if (l >= 3.5 && n >= 5 && r() < .7) m.z = n >= 10 ? 2 : 1; return m;
+  if (l >= 4.5 && n >= 6 && r() < .75) m.v = 1; if (wall && n >= 6 && (C.rank >= 2 ? r() < [.45, .7, .85][C.diff ?? 1] : l >= 6 && r() < .4)) m.r = 1; if (l >= 3.5 && n >= 5 && r() < .7) m.z = n >= 10 ? 2 : 1;
+  // katapult vozí až velké tlupy a nikdy zároveň s beranidlem
+  if (wall && C.rank >= 2 && n >= 9 && C.diff && r() < [0, .22, .4][C.diff]) { delete m.r; m.k = 1; } return m;
 }
 /** role i-tého útočníka */
-export const kindOf = (m, i) => { if (!m) return ''; if (m.v && i-- === 0) return 'pan'; if (m.r) { if (i < 4) return 'beran'; i -= 4; } return i < (m.z || 0) ? 'zhar' : ''; };
-export const mixText = m => [['r', 'beran'], ['z', 'zhar'], ['v', 'pan']].filter(([k]) => m?.[k]).map(([, k]) => KIND[k].w);
+export const kindOf = (m, i) => { if (!m) return ''; if (m.v && i-- === 0) return 'pan'; if (m.r) { if (i < 4) return 'beran'; i -= 4; } if (m.k) { if (i < 3) return 'prak'; i -= 3; } if (i < (m.j || 0)) return 'jezdec'; i -= m.j || 0; return i < (m.z || 0) ? 'zhar' : ''; };
+export const DRUHY = [['r', 'beran'], ['k', 'prak'], ['j', 'jezdec'], ['z', 'zhar'], ['v', 'pan']];
+/** pan = vede je sousední pán, o tom se píše zvlášť */
+export const mixText = (m, pan) => DRUHY.filter(([k]) => m?.[k] && !(pan && k === 'v')).map(([, k]) => KIND[k].w);
 
 /** Model beranidla: vůz se střechou z prken a kůží, uvnitř zavěšená kláda s kovanou hlavou. */
 export class RamFx {

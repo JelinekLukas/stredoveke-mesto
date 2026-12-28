@@ -7,6 +7,7 @@ import { cart as cartGeo, stool } from './props.js';
 import { Flames, Rain } from './weather.js';
 import { clamp, rng, TAU } from './util.js';
 import { Kapela, HRACI } from './kapela.js';
+import { PANI } from './sousede.js';
 
 const col = h => new THREE.Color(h), RAGS = ['#6b5a45', '#7a6a52', '#59503f', '#6d5148', '#4f5a4c'].map(col), DARK = ['#3b3228', '#463a2c', '#33302a'].map(col), KING = [15, col('#2f58b8'), col('#c9a24a')], RICH = [17, col('#7a2f3a'), col('#3a2a30')], ELDER = [17, col('#4f5e3a'), col('#4a3a2a')], hash = n => { const v = Math.sin(n * 91.7 + 13.1) * 43758.5453; return v - Math.floor(v); };
 /** díl v ruce nebo na zádech: 35 ranec, 36 královský praporec; hudební nástroje viz kapela.js */
@@ -59,12 +60,21 @@ export class Deje {
     else if (k === 'posel') S.L = [this.guest({ ...m, fem: 0, look: KING, arm: [PROP.flag, 0], pose: 'stand', guest: 'Královský posel' })];
     else if (k === 'vojaci') S.L = [this.guest({ ...m, fem: 0, look: KING, arm: [PROP.flag, 0], guest: 'Královský posel' }), ...[-1.1, 1.1].map(s => this.guest({ x: m.x + Math.cos(m.a) * s, z: m.z - Math.sin(m.a) * s, a: m.a, fem: 0, look: KING, arm: [27, 25], gear: { w: 'halapartna', s: 1, h: 1 }, pose: 'guard', guest: 'Králův voják' }))];
     else if (k === 'sousede') S.L = this.group(m, 2, i => ({ fem: i, look: i ? undefined : ELDER, ag: i ? 30 : 58, pose: i ? 'mourn' : 'talk', guest: i ? 'Žena ze sousední vsi' : 'Rychtář ze sousední vsi' }));
+    else if (k === 'soused') { const p = PANI[o.k], q = o.k2 && PANI[o.k2]; S.L = [this.posel(o.k, m, 0, o.zbroj), ...(q ? [this.posel(o.k2, m, 2.2)] : [this.guest({ x: m.x + Math.cos(m.a) * 1.3, z: m.z - Math.sin(m.a) * 1.3, a: m.a, ...(o.zbroj ? { fem: 0, arm: [27, 25], gear: { w: 'halapartna', s: 1, h: 1 }, pose: 'guard' } : { pose: 'stand' }), look: [o.zbroj ? 15 : 17, col(p.ca), col(p.cb)], guest: `${p.n}: doprovod` })])]; }
+    else if (k === 'vuzsouseda') { const c = this.vuz(o.k, m); S.C = [c]; }
     else if (k === 'vuzdreva') { S.C = [this.wagon(m, 'logs', { look: ELDER, guest: 'Vozka ze sousední vsi' })]; }
     else if (k === 'zlodej') { const b = this.g.blds.find(b => b.id === 'sklad' && !(b.pr < 1)) || this.g.blds.find(b => b.id === 'tabor') || this.g.blds[0], e = this.g.people.exit(b), q = this.near(e, 1.2, 1.5) || m; S.at = q; q.a += Math.PI; S.L = [this.guest({ ...q, fem: o.fem, pose: 'mourn', guest: o.fem ? 'Chycená zlodějka' : 'Chycený zloděj' })]; }
     else if (k === 'krysy') { const b = this.g.blds.find(b => b.id === 'sypka' && !(b.pr < 1)) || this.g.blds.find(b => b.id === 'tabor'); if (!b) return null; S.at = { x: b.x, z: b.z, a: b.ry, d: 24 }; this.addRats(b); S.leave = () => { if (this.rats) this.rats.left = 25; }; }
     else if (k === 'kralvuz') S.C = [this.wagon(m, 'sacks', { look: KING, guest: 'Královský vozka' })];
     else if (k === 'dum') S.at = { ...o, d: 34 }; else if (k === 'naves') { const q = this.green(); S.at = q ? { ...q, d: 34 } : null; } return S;
   }
+  /** posel souseda s jeho praporem */
+  posel(k, m, u = 0, zbroj) { const p = PANI[k]; return this.guest({ x: m.x + Math.cos(m.a) * u, z: m.z - Math.sin(m.a) * u, a: m.a, fem: 0, look: [15, col(p.ca), col(p.cb)], arm: [46, 0], prapor: k, pose: 'stand', guest: `Posel: ${p.n}` }); }
+  vuz(k, m, more) { const p = PANI[k], c = this.wagon(m, p.ma.includes('drevo') ? 'logs' : p.ma.includes('pivo') ? 'barrels' : 'sacks', { look: [17, col(p.ca), col(p.cb)], guest: `Vozka: ${p.n}` }, more); return c; }
+  /** vůz ze smlouvy přijede, chvíli stojí a zase odjede */
+  vuzSouseda(k) { if (!this.g.blds.length || this.carts.length > 3) return; const m = this.gate(), q = this.near(m, 3, 0) || m, c = this.vuz(k, q, { stay: 45 }), f = this.guest({ x: q.x + 1.5, z: q.z + 1, a: q.a, fem: 0, look: [15, col(PANI[k].ca), col(PANI[k].cb)], arm: [46, 0], prapor: k, pose: 'stand', guest: `Posel: ${PANI[k].n}` }); f.s_ = c; }
+  /** muži souseda po boji odcházejí domů */
+  odchod(L) { const m = this.gate(), Q = []; for (const p of L) if (!p.down) Q.push(this.guest({ x: p.x, z: p.z, a: p.a, fem: 0, k: p.k, look: p.look, arm: p.arm, gear: p.gear, name: p.name, guest: `Muž, kterého poslal soused: ${PANI[p.spo].n}`, ...(p.jk ? { jk: 1, kunO: p.kunO } : {}) })); this.leave(Q); }
   /** vojáci odejdou společně s poslem: M.m = kde se sejdou, M.out = kam jdou */
   march(S, L) { const m = S?.at || this.gate(), M = { m, out: this.far(m), L, n: 0, go: 0 }; if (S) { S.leave = () => { }; this.M = { M, S }; } return M; }
   /** odkud se lidé vracejí z cest */
@@ -111,7 +121,7 @@ export class Deje {
   // ------------------------------------------------ smyčka
   update(dt, sd) {
     const g = this.g, C = g.camp, P = g.people; if (this.C !== C) { this.clear(); this.C = C; } this.weather(dt, sd); this.feast(C, sd); this.kap.update(dt, sd); if (this.M?.M.go) { const { M, S } = this.M; this.M = null; this.leave(S.L, S.C, M.out); } if (this.rats) this.runRats(dt * Math.min(3, g.speed || 0)); if (C) this.market(C);
-    const v = Math.min(dt * 4, sd), idle = C?.hold ? dt : 0; for (const p of this.guests) { if (p.st === 'walk') P.walk(p, v * 1.15); p.ph += idle; } for (const c of this.carts) { if (c.st === 'walk') { const x = c.x, z = c.z; P.walk(c, v * 1.05); c.way += Math.hypot(c.x - x, c.z - z); } else if (c.stay != null && (c.stay -= sd) < 0 && !c.off) this.leave([], [c]); this.seat(c); c.cart.put(c, g.world); if (c.gone) { c.cart.drop(); if (c.man) c.man.gone = 1; } }
+    const v = Math.min(dt * 4, sd), idle = C?.hold ? dt : 0; for (const p of this.guests) { if (p.st === 'walk') P.walk(p, v * 1.15); p.ph += idle; } for (const c of this.carts) { if (c.st === 'walk') { const x = c.x, z = c.z; P.walk(c, v * 1.05); c.way += Math.hypot(c.x - x, c.z - z); } else if (c.stay != null && (c.stay -= sd) < 0 && !c.off) this.leave(this.guests.filter(p => p.s_ === c), [c]); this.seat(c); c.cart.put(c, g.world); if (c.gone) { c.cart.drop(); if (c.man) c.man.gone = 1; } }
     if (this.carts.some(c => c.gone)) this.carts = this.carts.filter(c => !c.gone); if (this.guests.some(p => p.gone)) { const L = this.guests.filter(p => !p.gone); this.guests.length = 0; this.guests.push(...L); } if (this.carts.length || this.rats) g.shadowDirty = true;
   }
   /** v den trhu stojí u stánků vozy kupců */

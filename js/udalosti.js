@@ -2,6 +2,7 @@
 import { RES, SD, DAY, PRICE, cost } from './camp.js';
 import { clamp } from './util.js';
 import { full } from './family.js';
+import { PANI, chce, prijd, zmen } from './sousede.js';
 
 /**
  * start = zásoby na začátku, jidlo a teplo = spotřeba, come = o kolik déle se čeká na nové lidi, foes = počet lapků, skill = o kolik jsou zkušenější, gap = o kolik dní chodí dřív,
@@ -22,6 +23,7 @@ const need = o => Object.entries(o).map(([k, n]) => `${k === 'jidlo' ? 'jídlo' 
 const lack = (C, o) => { const L = []; for (const k in o) { const m = o[k] - (k === 'jidlo' ? food(C) : Math.floor(C.g.sim.res[k] || 0)); if (m > 0) L.push(`${k === 'jidlo' ? 'jídlo' : RES[k]} ${m}`); } return L.length ? 'Chybí: ' + L.join(', ') + '.' : ''; };
 const pay = (C, o) => { for (const k in o) k === 'jidlo' ? eat(C, o[k]) : C.g.sim.res[k] = Math.max(0, C.g.sim.res[k] - o[k]); };
 const sgn = n => (n < 0 ? '−' : '+') + Math.abs(n), room = C => C.fam.room().length, later = (C, d, k, o) => C.later.push({ d: C.day + d, k, ...o });
+export { later, tour };
 /** scene = [scéna v krajině, její nastavení], viz deje.js */
 /** okno s volbami; volba = {t název, s co to znamená, need cena, off proč nejde, rep pověst, mood nálada, f co se stane, log zápis do kroniky} */
 export function ask(C, title, text, opts, scene) {
@@ -92,7 +94,7 @@ export const EVENTS = {
         { t: 'Opravit to postupně', s: `Materiál na opravu: ${need(o)}. Do opravy se v těch stavbách nepracuje.`, f: () => { for (const b of B) if (C.g.blds.includes(b)) C.damage(b, k); } }], ['dum', { x: B[0].x, z: B[0].z }]);
     } },
   sousede: {
-    w: 1, ok: C => C.day > 6 && food(C) > 24 + C.pop * .7, run(C) {
+    w: 1, ok: C => !C.sous.length && C.day > 6 && food(C) > 24 + C.pop * .7, run(C) {
       const n = Math.round(8 + C.pop * .3), d = Math.round(n * 1.6), g = n * 2;
       ask(C, 'Hlad u sousedů', 'Ze sousední vsi přišel rychtář. Pole jim potloukly kroupy a do sklizně nemají co jíst.', [
         { t: 'Poslat jim jídlo', s: 'Slibují, že se za čas odvděčí.', need: { jidlo: n }, rep: 3, f: () => later(C, 5, 'sousede', { n: d }) },
@@ -109,13 +111,14 @@ function tour(p, M) { p.tour = 3; p.tm = M; p.tmOk = 0; p.hurt = 1e7; p.st = 'id
 /** co se vrátí o pár dní později */
 const LATER = {
   kupec(C, o) { if (o.ok) { C.g.sim.res.grose += o.win; C.say('Kupec se vrátil', `Sůl prodal dobře a drží slovo. Přivezl groše: ${o.win}.`, [['Výborně']], ['kupec']); } else C.say('Kupec nepřijel', `Měl tu být dnes ráno. Nepřijel on ani tvých ${o.n} grošů. ${C.r() < .5 ? 'Formani říkají, že ho v lese přepadli.' : 'Formani říkají, že ho viděli mířit k moři.'}`, [['Příště opatrněji']]); },
+  dluh(C, o) { C.g.sim.res.grose += o.n; C.say('Dluh je splacený', `${PANI[o.k].n} drží slovo a posílá groše: ${o.n}.`, [['Děkujeme']], ['soused', { k: o.k }]); },
   sousede(C, o) { const n = Math.min(o.n, Math.max(0, Math.floor(C.cap('drevo') - C.g.sim.res.drevo))); C.put('drevo', n); C.fame(1); C.say('Sousedé se odvděčili', `Ves, kterou tvoje jídlo zachránilo, sklidila první obilí a posílá vozy se dřevem: ${n}.${n < o.n ? ' Víc se do skladu nevešlo.' : ''} Pověst +1.`, [['Poděkovat']], ['vuzdreva']); },
   zlodej(C, o) { const p = C.fam.by(o.id); if (!p) return; if (o.ok) { p.em = 8; C.mood(2); C.say('Trest je odpracovaný', `${full(p)} poctivě ${p.fem ? 'pracovala' : 'pracoval'} a chce tu zůstat natrvalo. Lidé to ocenili.`, [['Vítej mezi námi']]); return; } const S = C.g.sim.res, n = Math.round(Math.min(S.grose, 10 + S.grose * .2 * C.D.k)); S.grose -= n; C.bye(p); C.fam.write('r', `${full(p)} v noci ${p.fem ? 'zmizela' : 'zmizel'} i s penězi.`, [p.id]); C.say('Postel je prázdná', `${full(p)} v noci ${p.fem ? 'zmizela' : 'zmizel'}. Z pokladny chybí groše: ${n}.`, [['To se dalo čekat']]); },
   navrat(C, o) {
     const at = C.g.deje.road(), L = o.ids.map(id => C.fam.by(id)).filter(p => p?.tour), dead = [], hurt = []; if (!L.length) return; const D = [.03, .08, .16][C.diff], W = [.15, .25, .35][C.diff];
     for (const p of L) { p.hurt = 0; if (C.r() < D && C.pop > 6) { dead.push(p); continue; } back(C, p, at); C.skill(p); p.sk.m = Math.min(100, p.sk.m + 12); p.sk.b = Math.min(100, p.sk.b + 5); p.em = 6; if (C.r() < W) { hurt.push(p); p.hurt = Math.round(DAY * .9); } }
-    const N = L.length - dead.length, g = N * 12; C.g.sim.res.grose += g; for (const p of dead) { delete p.tour; C.fam.die(p, `${p.fem ? 'padla' : 'padl'} v králově vojsku`); } C.g.people.sync(C.g.blds);
-    C.say('Vojsko se vrací', [N ? `Král zvítězil. Domů se ${N === 1 ? 'vrací' : 'vracejí'}: ${L.filter(p => !dead.includes(p)).map(full).join(', ')}. ${N === 1 ? 'Umí' : 'Umějí'} teď lépe bojovat a ${N === 1 ? 'nese' : 'nesou'} žold: groše ${g}.` : 'Král zvítězil, ale z tvých lidí se nevrátil nikdo.', hurt.length && `Zranění: ${hurt.map(full).join(', ')}. Den se budou léčit doma.`, dead.length && `V bitvě ${dead.length > 1 ? 'padli' : dead[0].fem ? 'padla' : 'padl'}: ${dead.map(full).join(', ')}.`].filter(Boolean).join('\n\n'), [['Vítejte doma']]);
+    const N = L.length - dead.length, g = N * (o.k ? 7 : 12), kdo = o.k ? PANI[o.k].n : 'Král'; if (o.k && dead.length) zmen(C, o.k, 4); C.g.sim.res.grose += g; for (const p of dead) { delete p.tour; C.fam.die(p, `${p.fem ? 'padla' : 'padl'} ${o.k ? 'na pomoc sousedovi' : 'v králově vojsku'}`); } C.g.people.sync(C.g.blds);
+    C.say('Vojsko se vrací', [N ? `${o.k ? `Hrad je zpátky: ${kdo} děkuje` : 'Král zvítězil'}. Domů se ${N === 1 ? 'vrací' : 'vracejí'}: ${L.filter(p => !dead.includes(p)).map(full).join(', ')}. ${N === 1 ? 'Umí' : 'Umějí'} teď lépe bojovat a ${N === 1 ? 'nese' : 'nesou'} žold: groše ${g}.` : `${o.k ? 'Hrad je dobytý zpátky' : 'Král zvítězil'}, ale z tvých lidí se nevrátil nikdo.`, hurt.length && `Zranění: ${hurt.map(full).join(', ')}. Den se budou léčit doma.`, dead.length && `V bitvě ${dead.length > 1 ? 'padli' : dead[0].fem ? 'padla' : 'padl'}: ${dead.map(full).join(', ')}.`].filter(Boolean).join('\n\n'), [['Vítejte doma']]);
   },
 };
 /** voják přichází z cest zpátky domů */
@@ -124,6 +127,7 @@ function back(C, p, at) { const P = C.g.people, x = p.x, z = p.z; delete p.tour;
 /** ráno: vyřídí, co mělo přijít, a občas přidá novou událost */
 export function daily(C) {
   const now = C.later.filter(o => o.d <= C.day); C.later = C.later.filter(o => o.d > C.day); for (const o of now) LATER[o.k]?.(C, o);
+  if (chce(C) && !C.dialog && !C.q.length && !C.raid && !(C.rw && C.rw.day <= C.day + 1) && prijd(C)) return;
   if (!C.nev) { C.nev = C.day + C.D.ev[0]; return; } if (C.day < C.nev || C.dialog || C.q.length || C.raid || (C.rw && C.rw.day <= C.day + 1)) return;
   const L = Object.entries(EVENTS).filter(([k, e]) => C.day - (C.evs[k] ?? -99) >= 9 && e.ok(C)); if (!L.length) return; let q = C.r() * L.reduce((s, [, e]) => s + e.w, 0), i = 0; while ((q -= L[i][1].w) >= 0 && i < L.length - 1) i++; start(C, L[i][0]);
 }

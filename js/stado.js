@@ -2,12 +2,13 @@
 // Pohyb se počítá v osách stavby, ke které zvíře patří. Natočení kostí jde do shaderu přes texturu, jeden řádek na zvíře.
 import * as THREE from 'three';
 import { KLOUBY } from './zvirata.js';
-import { sit } from './zver.js';
+import { sit, rgb } from './zver.js';
 import { kitMaterial, depthMat } from './mats.js';
 import { send } from './cull.js';
 import { TAU, clamp, lerp, rng } from './util.js';
 
-const NB = 25, TW = NB * 3 + 3, ss = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); }, wrap = a => a - TAU * Math.round(a / TAU), hyp = Math.hypot;
+export const NB = 25, TW = NB * 3 + 3;
+const ss = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); }, wrap = a => a - TAU * Math.round(a / TAU), hyp = Math.hypot;
 /* v = chůze a běh (m/s), f = kroků za sekundu při chůzi, st = jak dlouho je noha na zemi, zv = zdvih kopyta, le = o kolik klesne trup vleže, w = otáčení (rad/s),
    R = kruhy, kterými tělo zabírá místo [dopředu, poloměr], hl = kruh hlavy, boj = na kolik metrů se vyhne člověku, noc = čím tráví noc, den = váhy činností [pase se, jde, stojí, leží] */
 const D = {
@@ -98,6 +99,8 @@ vec3 srstBarva(vec3 c){ if(vS.w<.02) return c; vec3 q=vP*vec3(2.3,2.0,1.9)*(1.+1
 
 const _m = new THREE.Matrix4(), _l = new THREE.Matrix4(), _v = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), _Q = new THREE.Quaternion(), _S = new THREE.Vector3();
 const DAL = { slepice: 26, kohout: 26, kachna: 26, holub: 26, ovce: 38, prase: 38 }, KAM = { slepice: 170, kohout: 170, kachna: 150, holub: 130 };
+/** zvíře mimo ohradu (kůň pod jezdcem); jeho polohu řídí volající */
+export const herec = (k, b, id = 0) => ({ k, S: K[k], S0: K[k], s: 1, x: 0, z: 0, y0: 0, y: 0, ry: 0, b: b.map(rgb), sk: 0, sd: (id * .618) % 1, O: null, ph: 0, jde: 0, beh: 0, pas: 0, lez: 0, hl: 0, hy: 0, spi: 0, spS: 1, kyv: 0, mav: 0, ocas: 0, ucho: [0, 0], dech: 0 });
 export class Stado {
   constructor(scene, game) {
     this.g = game; this.sk = new Map(); this.r = rng(77); this.H = 0; this.tex = { value: null }; this.grow(64); this.mat = kitMaterial({ limbs: LIMBS, key: 'zver' }); const old = this.mat.onBeforeCompile; this.mat.onBeforeCompile = s => { old(s); s.uniforms.tKosti = this.tex; };
@@ -173,17 +176,18 @@ export class Stado {
   /** zvíře volně na pastvě pod myší: klik na něj vybere stavbu, ke které patří */
   trefa(ray) { let o = null; const e = ray.origin, d = ray.direction; for (const G of this.sk.values()) if (G.vis && G.P[0]?.volne) { const c = Math.cos(G.ry), s = Math.sin(G.ry); for (const a of G.L) { if (a.skryt) continue; const R = Math.max(.2, a.S.cy * .62) * a.s, x = G.x + a.x * c + a.z * s - e.x, y = G.b.y + a.y + R - e.y, z = G.z - a.x * s + a.z * c - e.z, t = x * d.x + y * d.y + z * d.z; if (t > 0 && hyp(x - d.x * t, y - d.y * t, z - d.z * t) < R * 1.1 && (!o || t < o.t)) o = { b: G.b, t: t - R }; } } return o; }
   // -------------------------------------------------------- každý snímek
-  update(dt, hour, V) {
+  update(dt, hour, V, volni = [], pryc) {
     const C = this.g.cam.position, noc = hour > 20.7 || hour < 5.3, N = []; for (const m of Object.values(this.M)) m.n = 0; let n = 0; this.krm = 0;
     for (const G of this.sk.values()) {
       const b = G.b, d = hyp(b.x - C.x, b.y - C.y, b.z - C.z); G.d = d; const see = V.sees(b.x, b.y + 1, b.z, hyp(b.def.w, b.def.d) * .5 + (G.P[0]?.volne || 0) + 2, 2); G.vis = see; if (d > 230 || !see && d > 60) { G.pauza += dt; continue; } if (G.pauza > 12) this.srovnej(G, noc); G.pauza = 0;
       G.tl -= dt; if (G.tl <= 0 && dt > 0) { G.tl = .15; G.lide.length = 0; const c = Math.cos(b.ry), s = Math.sin(b.ry), R = hyp(b.def.w, b.def.d) * .5 + (G.P[0]?.volne || 0) + 2; for (const p of this.g.people.list) { const x = p.x - b.x, z = p.z - b.z; if (Math.abs(x) < R && Math.abs(z) < R && !(p.in && p.in !== b)) G.lide.push({ x: x * c - z * s, z: x * s + z * c, klid: p.st !== 'walk', sype: p.st !== 'walk' && p.pose === 'feed' && !p.ff }); } }
       const vn = b.open != null || b.def.open; for (let t = dt; t > 1e-5; t -= .06) for (const a of G.L) if (!a.skryt || a.t < .06) this.hyb(a, Math.min(t, .06), noc); else a.t -= Math.min(t, .06);
-      if (see) for (const a of G.L) if (!a.skryt && (!a.uv || vn) && d < (KAM[a.k] || 1e9)) N.push(a);
+      let ven = pryc && b.id === 'staje' ? pryc(b) : 0; if (see) for (const a of G.L) if (ven > 0 && a.k === 'kun') ven--; else if (!a.skryt && (!a.uv || vn) && d < (KAM[a.k] || 1e9)) N.push(a);
     }
+    for (const a of volni) N.push(a);
     if (N.length > this.H) { let h = this.H; while (h < N.length) h *= 2; this.grow(Math.min(h, 4096)); } const O = this.O;
     for (const a of N) { if (n >= this.H) break; const G = a.G, b = G.b, o = n * TW * 4; if (a.O?.volne) { const c = Math.cos(b.ry), s = Math.sin(b.ry); a.y = this.g.world.H(b.x + a.x * c + a.z * s, b.z - a.x * s + a.z * c) - b.y; } pozice(a, O, o); O.set([...a.b[0], a.sd, ...a.b[1], a.sk, ...a.b[2], 0], o + NB * 12); _l.makeRotationY(a.ry); const e = _l.elements; for (let i = 0; i < 11; i++) e[i] *= a.s; e[12] = a.x; e[13] = a.y; e[14] = a.z; _m.multiplyMatrices(b.m || G.m, _l);
-      const w = _m.elements, d = hyp(w[12] - C.x, w[13] - C.y, w[14] - C.z), k = a.k + (d > (DAL[a.k] || 48) ? '~' : ''), m = this.mesh(k, (this.M[k]?.n || 0)), i = m.n++; m.instanceMatrix.array.set(w, i * 16); m.rad.array[i] = n++; }
+      const w = _m.elements, d = hyp(w[12] - C.x, w[13] - C.y, w[14] - C.z), k = a.k + (d > (DAL[a.k] || 48) ? '~' : ''), m = this.mesh(k, (this.M[k]?.n || 0)), i = m.n++; m.instanceMatrix.array.set(w, i * 16); m.rad.array[i] = n; if (volni.length && a.m0) { a.radek = n; (a.mat ||= new Float32Array(16)).set(w); } n++; }
     this.n = n; for (const m of Object.values(this.M)) { m.count = m.n; m.visible = m.n > 0; if (m.n) { send(m.instanceMatrix, m.n); send(m.rad, m.n); } } if (n) this.tex.value.needsUpdate = true;
   }
 }

@@ -8,6 +8,7 @@ export const WEAPON = {
   sekera: { n: 'sekera', d: 21, t: 1.35, r: 1.8, tool: 12, pose: 'sword' }, kyj: { n: 'kyj s hřeby', d: 15, t: 1.1, r: 1.8, tool: 24, pose: 'sword' },
   kopi: { n: 'kopí', d: 20, t: 1.15, r: 2.7, tool: 26, up: 13, pose: 'thrust' }, mec: { n: 'meč', d: 27, t: 1.1, r: 1.9, tool: 22, pose: 'sword' },
   palcat: { n: 'palcát', d: 24, t: 1.15, r: 1.8, ap: .6, tool: 28, pose: 'sword' }, halapartna: { n: 'halapartna', d: 38, t: 1.9, r: 2.8, two: 1, tool: 29, up: 27, pose: 'heavy' },
+  kamen: { n: 'kámen z katapultu', d: 75, t: 9, r: 60, ap: .7, tool: 0, pose: 'sword' },
   luk: { n: 'luk', d: 26, t: 3.2, r: 34, two: 1, bow: 1, tool: 23, pose: 'bow' },
 };
 /** kolik ze síly rány zbroj pohltí */

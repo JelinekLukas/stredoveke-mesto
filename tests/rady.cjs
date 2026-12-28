@@ -8,10 +8,10 @@ const up=()=>p.waitForFunction(()=>window.game&&game.ui&&game.last,undefined,{ti
 const st=()=>p.evaluate(()=>({n:game.blds.length,sel:game.sel?.id,tool:game.tool?.kind,chain:!!game.chain,bad:game.bad,act:document.querySelector('#actT').textContent,roads:game.roads.length,trees:game.forest.trees.length,side:document.querySelector('#side').innerText.slice(0,160)}));const L=async(n)=>console.log(n,JSON.stringify(await st()));
 await p.goto('http://localhost:'+s0.address().port+'/');await up();
 // Hráč, který dělá jen to, co mu řekne rada ve hře, a nic jiného. Musí se dostat aspoň k městečku na každé obtížnosti.
-// node tests/rady.cjs [semínko] [obtížnost 0–2] [nejvýš dnů] [nejvýš sekund] [log]
-const seed=+(process.argv[2]||1),diff=+(process.argv[3]||0),days=+(process.argv[4]||60),lim=+(process.argv[5]||55),full=process.argv[6];const t0=Date.now();
-await p.evaluate(([seed,diff])=>{
-  let s=seed*7919+1;const rnd=()=>{s=(s*16807)%2147483647;return s/2147483647};const g=game;g.post.render=()=>{};Math.random=rnd;Date.now=(o=>()=>o)(seed*31337);g.campaign(diff);const V=g.ghost.position.clone(),C=g.camp,log=[],kde={},shown={};C.r=Object.assign(rnd,{range:(a,b)=>a+(b-a)*rnd()});
+// node tests/rady.cjs [semínko] [obtížnost 0–2] [nejvýš dnů] [nejvýš sekund] [log] [krajina:semínko]
+const seed=+(process.argv[2]||1),diff=+(process.argv[3]||0),days=+(process.argv[4]||60),lim=+(process.argv[5]||55),full=process.argv[6]&&process.argv[6]!=='-',kr=(process.argv[7]||'').split(':');const t0=Date.now();
+await p.evaluate(async([seed,diff,kr])=>{const KR=await import('./js/kraje.js');if(kr[0]){let q=seed*7717+3;kr=[kr[0],+kr[1]||KR.novaPodoba(kr[0],()=>(q=q*16807%2147483647)/2147483647)]}else kr=null;
+  let s=seed*7919+1;const rnd=()=>{s=(s*16807)%2147483647;return s/2147483647};const g=game;g.post.render=()=>{};Math.random=rnd;Date.now=(o=>()=>o)(seed*31337);g.campaign(diff,null,kr);const V=g.ghost.position.clone(),C=g.camp,log=[],kde={},shown={};C.r=Object.assign(rnd,{range:(a,b)=>a+(b-a)*rnd()});
   const put=(id,x,z,ry=0,x2,z2,mv)=>{g.setTool(mv?{kind:'build',id,ry:mv.ry,v:mv.v,move:mv,fix:1}:{kind:'build',id,ry,v:0});g.point=V.clone().set(x,0,z);g.preview();if(x2!=null){g.place();g.point=V.clone().set(x2,0,z2);g.preview()}if(g.bad){const b=g.bad;g.setTool(null);return b}const n=g.blds.length;g.place();g.setTool(null);return mv||g.blds.length>n?null:'nic'};
   // hráč zmáčkne Ukázat a postaví tam, kam tlačítko ukázalo
   const show=c=>{const n=g.blds.length;g.ui.camp.show(c);if(!g.tool)return 'místo';const b=g.bad;if(b){g.setTool(null);return b}g.place();g.setTool(null);return c.mv||g.blds.length>n?'':'nic'};
@@ -29,8 +29,8 @@ await p.evaluate(([seed,diff])=>{
     if(C.day!==ld){ld=C.day;const S=g.sim.res,has=id=>g.blds.filter(b=>b.id===id).length;log.push(`den ${C.day} ${['jaro','léto','podzim','zima'][C.season]} lidí ${C.pop} spok ${C.happy.toFixed(0)} pověst ${C.rep|0} jídlo ${C.days.toFixed(1)} dřevo ${S.drevo|0} kámen ${S.kamen|0} nást ${S.nastroje|0} gr ${S.grose|0} staveb ${g.blds.length} polí ${has('pole')} statků ${has('statek')} rozest. ${g.blds.filter(b=>C.open(b)).length} volných ${g.people.list.filter(p=>!p.job&&p.cl===1).length} ${C.need.filter(n=>n.v<.6).map(n=>n.k+' '+n.v.toFixed(1)).join(' ')} „${C.advice()}“`)}
     if(i%60===0){const P=g.people.list;M.n++;M.hl+=P.filter(p=>p.f<.12&&!p.tour).length/(P.length||1)}if(C.rank>=3)return 1}return 0};
   window.res=()=>({log,kde,shown,day:C.day,rank:C.rank,pop:C.pop,happy:C.happy,go,hl:100*M.hl/M.n,miss:C.goalList().filter(g=>g[1]<g[2]).map(g=>g.join(' '))});
-},[seed,diff]);
+},[seed,diff,kr]);
 let r;for(;;){const e=await p.evaluate(()=>window.bot(2500));r=await p.evaluate(()=>window.res());if(e||r.day>=days||Date.now()-t0>lim*1000)break}
 console.log(full?r.log.join('\n'):r.log.filter(l=>l.startsWith('***')).join('\n'));const tot=Object.values(r.shown).reduce((a,b)=>a+b,0);console.log('nejdéle na obrazovce:');for(const [k,n] of Object.entries(r.shown).sort((a,b)=>b[1]-a[1]).slice(0,full?14:6))console.log(`  ${(100*n/tot).toFixed(0)} % ${k}`);console.log('rada nešla splnit:');for(const [k,n] of Object.entries(r.kde).sort((a,b)=>b[1]-a[1]).slice(0,10))console.log(`  ${n}× ${k}`);console.log('chybí '+r.miss.join('; '));
-console.log(`${r.rank>=2?'✓':'✗'} rady ${seed}, obtížnost ${diff}: hodnost ${r.rank}, den ${r.day}, lidí ${r.pop}, spokojenost ${r.happy.toFixed(0)}, hlad ${r.hl.toFixed(1)} %, odešlo ${r.go}, test ${((Date.now()-t0)/1000).toFixed(0)} s`);
+console.log(`${r.rank>=2?'✓':'✗'} rady ${seed}, obtížnost ${diff}${kr[0]?', '+kr[0]:''}: hodnost ${r.rank}, den ${r.day}, lidí ${r.pop}, spokojenost ${r.happy.toFixed(0)}, hlad ${r.hl.toFixed(1)} %, odešlo ${r.go}, test ${((Date.now()-t0)/1000).toFixed(0)} s`);
 await b.close();s0.close();process.exit(r.rank>=2||days<50?0:1)})();

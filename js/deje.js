@@ -1,4 +1,5 @@
 // Co se u událostí děje v krajině: hosté u brány, vozy, krysy, slavnost a počasí. Na pravidla to nemá vliv.
+import { HALF } from './kraje.js';
 import * as THREE from 'three';
 import { G } from './mats.js';
 import { Geo } from './kit.js';
@@ -28,7 +29,7 @@ export class Deje {
   clear() { this.M = null; this.guests.length = 0; this.kap.clear(); for (const c of this.carts) c.cart.drop(); this.carts = []; this.endFeast(); this.noRats(); this.rain = this.storm = 0; this.trade = 0; }
   // ------------------------------------------------ místa
   mid() { const B = this.g.blds.filter(b => !b.def.line && !b.def.span && !b.def.field), n = B.length || 1; return { x: B.reduce((s, b) => s + b.x, 0) / n, z: B.reduce((s, b) => s + b.z, 0) / n, B }; }
-  open(x, z, r) { const N = this.g.nav, W = this.g.world; if (Math.max(Math.abs(x), Math.abs(z)) > 290) return false; const y = W.H(x, z); if (y < .7) return false; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r; if (!N.free(X, Z) || Math.abs(W.H(X, Z) - y) > r * .3) return false; } return N.free(x, z); }
+  open(x, z, r) { const N = this.g.nav, W = this.g.world; if (Math.max(Math.abs(x), Math.abs(z)) > HALF - 30) return false; const y = W.H(x, z); if (y < .7) return false; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r; if (!N.free(X, Z) || Math.abs(W.H(X, Z) - y) > r * .3) return false; } return N.free(x, z); }
   /** kde čekají hosté: před branou, jinak u cesty na kraji sídla */
   gate() {
     const { x, z, B } = this.mid(), W = this.g.world; for (const b of [...this.g.gateList].sort((a, c) => (a.shut || 0) - (c.shut || 0))) { const u = Math.sin(b.ry), v = Math.cos(b.ry), s = (b.x - x) * u + (b.z - z) * v > 0 ? 1 : -1; for (const d of [8, 11, 14]) { const X = b.x + u * s * d, Z = b.z + v * s * d; if (this.open(X, Z, 2.6)) return { x: X, z: Z, a: Math.atan2(b.x - X, b.z - Z) }; } }
@@ -38,7 +39,7 @@ export class Deje {
   near(p, r, from = 0) { const B = this.g.blds.filter(b => !b.def.field && Math.hypot(b.x - p.x, b.z - p.z) < 70); for (let i = 0; i < 90; i++) { const a = i * 2.4, d = from + Math.sqrt(i) * 2.2, x = p.x + Math.sin(a) * d, z = p.z + Math.cos(a) * d; if (B.some(b => Math.hypot(b.x - x, b.z - z) < r + Math.min(b.def.w, b.def.d) / 2)) continue; if (this.open(x, z, r) && (r < 3 || this.open(x, z, r * .5))) return { x, z, a: Math.atan2(p.x - x, p.z - z) }; } return null; }
   /** odkud se na místo dívat, aby před kamerou nestál dům */
   angle(p, d) { const y = p.a ?? this.g.view.yaw, B = this.g.blds.filter(b => !b.def.field && !b.def.span && b.proto.h > 1.6); for (const o of [.45, -.45, 1.1, -1.1, 1.8, -1.8, 2.5, -2.5, 3.1]) { const s = Math.sin(y + o), c = Math.cos(y + o); let ok = true; for (let t = 3; t <= d && ok; t += 2) { const x = p.x + s * t, z = p.z + c * t; if (B.some(b => Math.hypot(b.x - x, b.z - z) < Math.max(b.def.w, b.def.d) / 2 + .5)) ok = false; } if (ok) return y + o; } return y + .45; }
-  far(p) { const m = this.mid(), a = Math.atan2(p.x - m.x, p.z - m.z); for (let i = 0; i < 22; i++) { const b = a + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .28, d = 95 - i * 2, x = clamp(p.x + Math.sin(b) * d, -290, 290), z = clamp(p.z + Math.cos(b) * d, -290, 290); if (this.g.nav.free(x, z) && this.g.nav.link(p, { x, z })) return { x, z, ry: b, pose: 'stand' }; } return null; }
+  far(p) { const m = this.mid(), a = Math.atan2(p.x - m.x, p.z - m.z); for (let i = 0; i < 22; i++) { const b = a + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .28, d = 95 - i * 2, x = clamp(p.x + Math.sin(b) * d, 30 - HALF, HALF - 30), z = clamp(p.z + Math.cos(b) * d, 30 - HALF, HALF - 30); if (this.g.nav.free(x, z) && this.g.nav.link(p, { x, z })) return { x, z, ry: b, pose: 'stand' }; } return null; }
   // ------------------------------------------------ hosté
   guest(o) { const id = 7000 + this.n++ % 900, r = rng(id * 31), fem = o.fem ?? (r() < .45 ? 1 : 0), p = { id, fem, cl: 1, st: 'idle', t: 1e9, ph: r() * 6, k: r.range(.94, 1.04) * (fem ? .95 : 1), v: 1, hat: r.int(0, 2), ca: r.pick(RAGS), cb: r.pick(DARK), tool: 0, load: 0, pose: 'stand', in: null, r, guest: 'Host', y: this.g.world.W(o.x, o.z), a: 0, ...o }; this.guests.push(p); return p; }
   walkTo(p, d, then) { const P = this.g.people, b = P.budget; P.budget = 1; const ok = P.go(p, d, then); P.budget = b; if (!ok) then(); }

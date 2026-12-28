@@ -12,11 +12,13 @@ export class Sim {
   harvest(f) { if (f.growth < 1) return false; f.cut += .125; if (f.cut >= .999) { f.cut = 0; f.growth = 0; } this.cropsDirty = true; return true; }
   near(id, j) { let b = null, d = 260; for (const q of this.b) if (q.id === id) { const e = Math.hypot(q.x - j.x, q.z - j.z); if (e < d) { d = e; b = q; } } return b; }
   tree(j, r = 110) { let b = null, d = r; for (const t of this.forest.trees) { if (t.sp === 3 || (t.res && this.time - t.res < 200) || t.hide || t.fallT != null || t.g < .9) continue; const e = Math.hypot(t.x - j.x, t.z - j.z); if (e < d && (!this.camp || this.camp.link(j, t))) { d = e; b = t; } } return b; }
-  fell(t) { t.fallT = 0; }
+  fell(t) { t.fallT = 0; if (!this.zive?.includes(t)) (this.zive ||= []).push(t); }
   update(dt) {
     this.time += dt; const C = this.camp, slow = C ? C.treeT / (has('lesni') ? 2 : 1) : 420, base = C ? C.fieldT : 260; let gone = null;
     let grow = false; for (const f of this.b) if (f.def.field && f.growth < 1 && this.growK) { f.growth = Math.min(1, f.growth + dt / base * this.growK); grow = true; } this.cropT -= dt; if (grow && this.cropT <= 0) { this.cropT = 7; this.cropsDirty = true; }
-    for (const t of this.forest.trees) { if (t.fallT != null) { t.fallT += dt; t.fall = Math.min(Math.PI / 2 * .97, Math.pow(t.fallT / 2.2, 3) * 1.55); if (t.fallT > 6 && C) (gone ||= []).push(t); else if (t.fallT > 6) { t.fallT = null; t.fall = 0; t.g = .12; t.res = 0; } this.forest.dirty = true; } else if (t.g < 1) { const o = t.g; t.g = Math.min(1, t.g + dt / slow); if (Math.floor(o * 20) !== Math.floor(t.g * 20)) this.forest.dirty = true; } }
+    // rostoucí a padající stromy; ostatní se neprocházejí, v hlubokém lese jich jsou tisíce
+    if (this.les !== this.forest.trees || (this.lesT = (this.lesT || 0) - dt) < 0) { this.les = this.forest.trees; this.lesT = 5; this.zive = this.les.filter(t => t.fallT != null || t.g < 1); }
+    for (const t of this.zive) { if (t.fallT != null) { t.fallT += dt; t.fall = Math.min(Math.PI / 2 * .97, Math.pow(t.fallT / 2.2, 3) * 1.55); if (t.fallT > 6 && C) (gone ||= []).push(t); else if (t.fallT > 6) { t.fallT = null; t.fall = 0; t.g = .12; t.res = 0; } this.forest.dirty = true; } else if (t.g < 1) { const o = t.g; t.g = Math.min(1, t.g + dt / slow); if (Math.floor(o * 20) !== Math.floor(t.g * 20)) this.forest.dirty = true; } }
     if (gone) C.felled(gone);
   }
 }

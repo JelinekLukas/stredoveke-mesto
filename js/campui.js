@@ -6,6 +6,7 @@ import { DEFS } from './buildings.js';
 import { UP, upText } from './up.js';
 import { VYSADY, dluh, nabidka, prirazka, vykup } from './vysady.js';
 import { obrazek, nahodny, nahled, nahledPole, kresba } from './erb.js';
+import { vyberKraje, zapomen } from './vyberkraje.js'; import { TYPY } from './kraje.js';
 import { navrhar, posledni } from './navrhar.js';
 import { TOWER, SOLDIER, WALL } from './raid.js';
 import { LEVEL } from './udalosti.js';
@@ -35,13 +36,13 @@ export class CampUI {
     $('#play').onclick = () => { $('#menu').hidden = true; if (this.g.camp) return this.g.free(); this.start(); }; $('#newG').onclick = () => { $('#menu').hidden = true; this.newGame(); }; $('#znakB').onclick = () => { $('#menu').hidden = true; this.znak(); }; $('#games').onclick = () => { $('#menu').hidden = true; this.games(); }; $('#diff').onclick = () => { const C = this.g.camp; if (!C || C.dialog) return; $('#menu').hidden = true; this.level(d => { C.diff = d; this.g.dirtySave = true; this.rset(); this.key = ''; this.ui.hint(`Obtížnost: ${LEVEL[d].n.toLowerCase()}. Platí od teď, zásoby zůstávají.`); }, C.diff); };
   }
   rset() { const C = this.g.camp; $('#diff').textContent = `Obtížnost: ${LEVEL[C?.diff || 0].n.toLowerCase()}`; $('#diff').hidden = !C; $('#raids').textContent = `Nájezdy: ${C?.raids ? 'zapnuté' : 'vypnuté'}`; $('#raids').setAttribute('aria-pressed', !!C?.raids); }
-  start() { const q = Save.latest('osada'); q ? this.g.open(q.id) : this.level(d => this.novyZnak(z => this.g.campaign(d, z))); }
+  start() { const q = Save.latest('osada'); q ? this.g.open(q.id) : this.level(d => this.zaloz((z, k) => this.g.campaign(d, z, k))); }
   /** zastaví hru, dokud je okno otevřené; release ji pustí dál */
   pauza() { const C = this.g.camp; if (C && !C.dialog) C.dialog = { btns: [], shop: 1 }; }
   release() { const C = this.g.camp; if (!C) return; if (C.dialog?.shop) C.dialog = null; C.next(); }
   newGame() {
     this.pauza(); if (Save.list().length >= Save.MAX) return this.modal('Nová hra', `Uložených her je ${Save.MAX} a víc se jich nevejde. Nejdřív nějakou smaž.`, [['Uložené hry', () => this.games()], ['Zavřít', () => this.release()]]);
-    this.modal('Nová hra', 'Současná hra se uloží a zůstane v Uložených hrách.', [['Od osady k městu', () => this.level(d => this.novyZnak(z => this.g.campaign(d, z))), { sub: 'Osm lidí, čtyři stany a cesta ke královskému městu.', go: 1 }], ['Volné stavění: prázdná louka', () => this.novyZnak(z => this.g.town(0, z)), { sub: 'Všechno je zdarma a hned hotové.' }], ['Volné stavění: ukázkové městečko', () => this.novyZnak(z => this.g.town(1, z)), { sub: 'Hotové městečko, které si upravíš.' }], ['Zavřít', () => this.release(), {}]]);
+    this.modal('Nová hra', 'Současná hra se uloží a zůstane v Uložených hrách.', [['Od osady k městu', () => this.level(d => this.zaloz((z, k) => this.g.campaign(d, z, k))), { sub: 'Osm lidí, čtyři stany a cesta ke královskému městu.', go: 1 }], ['Volné stavění: prázdná louka', () => this.zaloz((z, k) => this.g.town(0, z, k)), { sub: 'Všechno je zdarma a hned hotové.' }], ['Volné stavění: ukázkové městečko', () => this.novyZnak(z => this.g.town(1, z)), { sub: 'Hotové městečko, které si upravíš.' }], ['Zavřít', () => this.release(), {}]]);
   }
   /** okno s uloženými hrami; soft = jen překreslit, když už je otevřené */
   games(soft) {
@@ -49,7 +50,7 @@ export class CampUI {
     const L = Save.list(), when = t => new Date(t).toLocaleString('cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }), kolik = (n, a, b, c) => `${n} ${n === 1 ? a : n > 1 && n < 5 ? b : c}`;
     const row = q => {
       const s = q.d.camp?.s, on = q.id === g.gid, li = el('li', on ? { class: 'on' } : {}), base = () => {
-        const n = q.d.camp?.p?.length || 0, info = s ? `${RANK[s.rank] || RANK[0]}, ${(s.day || 0) + 1}. den, ${kolik(n, 'člověk', 'lidé', 'lidí')}` : `Volné stavění, ${kolik(q.d.b.length, 'stavba', 'stavby', 'staveb')}`;
+        const n = q.d.camp?.p?.length || 0, kde = q.d.kr && Object.hasOwn(TYPY, q.d.kr[0]) ? TYPY[q.d.kr[0]].n + ', ' : '', info = s ? `${RANK[s.rank] || RANK[0]}, ${kde}${(s.day || 0) + 1}. den, ${kolik(n, 'člověk', 'lidé', 'lidí')}` : `Volné stavění, ${kde}${kolik(q.d.b.length, 'stavba', 'stavby', 'staveb')}`;
         li.replaceChildren(el('div', {}, el('b', { text: q.nm }), el('span', { text: info }), el('span', { text: on ? 'Tuhle hru teď hraješ' : `Naposledy ${when(q.d.hr || q.d.ts)}` })), el('div', { class: 'btns' }, ...(on ? [] : [el('button', { class: 'ld', text: 'Načíst', onclick: () => { this.close(); g.open(q.id); } })]), el('button', { class: 'rn', text: 'Přejmenovat', onclick: edit }), ...(on ? [] : [el('button', { class: 'red', text: 'Smazat', onclick: ask })])));
       }, edit = () => {
         const i = el('input', { maxlength: 40, value: q.nm, 'aria-label': 'Jméno hry' }), ok = () => { const nm = Save.clean(i.value); if (!nm) return i.focus(); if (on) g.gname = nm; Save.rename(q.id, nm); this.games(1); }; i.addEventListener('keydown', e => { if (e.key === 'Enter') ok(); else if (e.key === 'Escape') base(); });
@@ -114,8 +115,10 @@ export class CampUI {
   }
   /** úprava znaku v rozehrané hře */
   znak() { const g = this.g, C = g.camp; if (C?.dialog && !C.dialog.shop) return; this.pauza(); navrhar(this, g.erby.vlastni ? g.erby.o : posledni() || nahodny(), {}, o => { g.znak(o); this.release(); }, () => this.release()); }
+  /** zakládání nové hry: krajina, potom znak */
+  zaloz(f) { vyberKraje(this, k => this.novyZnak(z => { zapomen(); f(z, k); }, () => this.zaloz(f)), () => this.newGame()); }
   /** znak při zakládání nové hry */
-  novyZnak(f) { navrhar(this, posledni() || nahodny(), { ok: 'Začít hrát', zpet: 'Zpět', text: 'Slož si znak svého sídla. Bude na branách, vlajkách a praporech a kdykoliv ho můžeš změnit.' }, f, () => this.newGame()); }
+  novyZnak(f, zpet = () => this.newGame()) { navrhar(this, posledni() || nahodny(), { ok: 'Začít hrát', zpet: 'Zpět', text: 'Slož si znak svého sídla. Bude na branách, vlajkách a praporech a kdykoliv ho můžeš změnit.' }, f, zpet); }
   // ------------------------------------------------ okna
   modal(title, text, btns, after) { const m = $('#ev'); m.classList.remove('siroke'); const hi = btns.findIndex(b => b[2]?.go), go = hi >= 0 ? hi : btns.some(b => b[2]) ? -1 : 0; $('#evN').textContent = title; $('#evT').replaceChildren(...text.split('\n\n').map(t => el('p', { text: t }))); $('#evX').replaceChildren(); $('#evB').replaceChildren(...btns.map(([t, f, o], i) => el('button', { ...(i === go ? { class: 'go' } : {}), ...(o?.vys ? { 'data-vys': o.vys } : {}), ...(o?.off ? { disabled: '' } : {}), onclick: () => { this.close(); after?.(i); f?.(i); } }, ...(o?.vys ? [nahled((c, w, h) => { nahledPole(c, { d: 'cele', a: ZN[o.vys][1], b: ZN[o.vys][1] }, w, h); kresba(c, ZN[o.vys][0], w / 2, h / 2, w * .8, ZN[o.vys][2]); }, 40, 46)] : []), ...(o ? [el('b', { text: t }), ...(o.sub ? [el('small', { text: o.sub })] : []), ...(o.za ? [el('small', { class: 'za', text: `Závazek: ${o.za}` })] : []), ...(o.off ? [el('small', { class: 'no', text: o.off })] : [])] : [t])))); $('#evB').classList.toggle('list', btns.some(b => b[2])); m.hidden = $('#shade').hidden = false; if (btns.some(b => b[2]?.vys)) { m.tabIndex = -1; m.focus(); } /* volba napořád se nesmí potvrdit omylem mezerníkem */ else ($('#evB .go') || $('#evB button:not(:disabled)')).focus(); m.scrollTop = 0; }
   close() { this.unpeek(); $('#ev').hidden = $('#shade').hidden = true; this.busy = false; }

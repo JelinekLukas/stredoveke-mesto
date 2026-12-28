@@ -48,6 +48,7 @@ osada, ves, městečko a královské město.
 - Palisáda sahá kousek do vody. Tlačítko Zkontrolovat opevnění najde místo, kudy se dá projít bez sekání.
 - Král dává na výběr ze dvou žádostí. Pověst je podmínkou povýšení, nesplněný slib a nezaplacená daň ji srážejí.
 - Při každém povýšení nabídne král tři výsady a vybrat jde jen jednu, napořád. Každá má výhodu i závazek (`js/vysady.js`): ves volí mezi selským, lesním a horním právem, městečko mezi právem skladu, várečným a pevnostním právem, královské město mezi stavební hutí, zemským vojskem a svobodným městem. Volba jde odložit, počká v levém panelu. Starší uložená hra se na ni zeptá po načtení.
+- Nová hra začíná výběrem krajiny: údolí řeky, soutok dvou řek, jezerní kraj, hluboké lesy, vrchovina, úrodná rovina a pobřeží. Kromě údolí, které je vždycky stejné, má každá krajina v každé hře jinou mapu; hra přitom hlídá, aby u středu byla rovina, kámen, les a dobrá půda. Mapa měří 768 × 768 m.
 - Každý si složí vlastní znak: tvar štítu, dělení, barvy a znamení (lev, orlice, gryf a další). Hra se na něj zeptá na začátku a jde kdykoliv změnit v nabídce nebo v levém panelu. Štít visí na branách, kasárnách, radnici, tvrzi a paláci a znak je i na vlajkách a praporech. Funguje i ve volném stavění (`js/erb.js`, `js/navrhar.js`).
 - Obtížnost je klidná, běžná nebo tvrdá. Mění zásoby na začátku, spotřebu jídla a dřeva, příchod nových lidí, velikost a četnost nájezdů, požáry a události. Jde změnit i během hry v nabídce. Osada nesmí uváznout: když není dřevorubec, lidé nasbírají chrastí, a když není muž, jde kácet žena.
 - U událostí se rozhoduješ a u každé volby je předem napsané, co stojí: uprchlíci, kupec s velkým plánem, král sbírá vojsko, krysy, slavnost, zloděj, vichřice, hlad u sousedů, sucho, tuhá zima a požár. Některé následky přijdou až za pár dní.
@@ -97,6 +98,8 @@ Uložených her může být až dvacet, každá má své jméno (Nabídka, Ulož
 | `js/ruce.js` | pohyby rukou: kde má být která dlaň na nářadí, nákladu nebo korbelu |
 | `js/deje.js` | co je u událostí vidět: hosté, vozy, krysy, slavnost a počasí |
 | `js/vysady.js` | výsady od krále: co přinesou a k čemu zavazují |
+| `js/kraje.js` | krajiny: výšky, voda, lesy, půda a kámen podle jména a čísla, mapky |
+| `js/vyberkraje.js` | okno s výběrem krajiny |
 | `js/erb.js` | znak sídla: kreslení, štíty na stavbách, obrázek pro vlajky a prapory |
 | `js/navrhar.js` | okno, ve kterém si hráč znak skládá |
 | `js/znameni.js` | kresby znamení |
@@ -146,6 +149,7 @@ Ostatní testy potřebují Playwright s Chromiem a vypisují naměřené hodnoty
 - `node tests/vylepseni.cjs` – vylepšení staveb, větší sklady a kdo smí jít stavět (skončí chybou, když něco neprojde)
 - `node tests/rodiny.cjs a|b` – a: každý má v noci svou postel, b: svatba, dítě, škola, stáří, pohřeb, panely a uložení (skončí chybou, když něco neprojde)
 - `node tests/detaily.cjs` – miminko v košíku, spaní a výcvik v kasárnách, kam kdo jde, otáčení palisády a okrasné věci (skončí chybou, když něco neprojde)
+- `node tests/krajiny.cjs` – původní údolí beze změny, starší uložené hry, uložení a hratelnost každé krajiny, okno výběru (skončí chybou, když něco neprojde)
 - `node tests/znak.cjs` – návrhář znaku, uložení, starší a poškozené hry, štíty, vlajky a prapory (skončí chybou, když něco neprojde)
 - `node tests/vysady.cjs` – nabídka výsad, odložení, uložení a starší hry, a co každá výsada opravdu mění (skončí chybou, když něco neprojde)
 - `node tests/kapela.cjs [a|b|c]` – a: ruce na nástrojích a údery bubnu v taktu nahrávky, b: příchod, hraní hostům, noc, nájezd, požár a odchod, c: slavnost (skončí chybou, když něco neprojde)
@@ -153,7 +157,7 @@ Ostatní testy potřebují Playwright s Chromiem a vypisují naměřené hodnoty
 - `node tests/zvirata.cjs` – chůze zvířat bez klouzání kopyt, ploty a překryvy, noc, uhýbání lidem (skončí chybou, když něco neprojde)
 - `node tests/kampan.cjs 1 dobry 60 100 0` – automatický hráč projde kampaň a vypíše, proč lidé odcházejí a umírají a z čeho se mění pověst: semínko, styl (`dobry`, `liny`, `nic`, `kral` = až do dostavby katedrály), nejvýš dnů, nejvýš sekund, obtížnost 0 až 2
 - `node tests/hospodarstvi.cjs` – tři dny výroby
-- `node tests/rady.cjs 1 0 60 55 log` – hráč, který dělá jen to, co mu radí hra: semínko, obtížnost 0–2, nejvýš dnů, nejvýš sekund, výpis (skončí chybou, když se nedostane k městečku)
+- `node tests/rady.cjs 1 0 60 55 log soutok` – hráč, který dělá jen to, co mu radí hra: semínko, obtížnost 0–2, nejvýš dnů, nejvýš sekund, výpis (nebo `-`), krajina (třeba i s číslem `soutok:123`) (skončí chybou, když se nedostane k městečku)
 - `node tests/ukazat.cjs` – tlačítko Ukázat vybere správnou stavbu a místo, kde může stát (skončí chybou, když něco neprojde)
 - `node tests/most.cjs` – padací most, příkop, chůze, zvedání a zasypání při nájezdu (skončí chybou, když něco neprojde)
 - `node tests/pohyby.cjs` – kácení z boku, kopání jamky, stráž na věži a posezení v krčmě (skončí chybou, když něco neprojde)

@@ -36,7 +36,7 @@ export const G = {
   uTime: { value: 0 }, uNight: { value: 0 }, uLit: { value: .6 }, uWind: { value: 1 },
   uSun: { value: new THREE.Vector3(0, 1, 0) }, uFogCol: { value: new THREE.Color() }, uFogSun: { value: new THREE.Color() }, uFogDen: { value: 1 / 1900 },
   uCloud: { value: .5 }, uSnow: { value: 0 }, uFert: { value: 0 }, tFert: { value: null }, uNF: { value: 0 }, tCol: { value: null }, tHair: { value: null }, tNrm: { value: null },
-  tErb: { value: null }, tSplat: { value: null }, tHeight: { value: null }, uCam: { value: new THREE.Vector3() },
+  tErb: { value: null }, uTon: { value: new THREE.Vector3(1, 1, 1) }, uTok: { value: new THREE.Vector2(.12, -1) }, tSplat: { value: null }, tHeight: { value: null }, uCam: { value: new THREE.Vector3() },
 };
 
 export async function loadTextures(res, onProgress) {

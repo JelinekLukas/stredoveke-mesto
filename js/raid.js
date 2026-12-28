@@ -1,4 +1,5 @@
 // Nájezd lapků: útočníci, vojáci z kasáren, střelba z věží, prosekané palisády a poplach.
+import { HALF } from './kraje.js';
 import * as THREE from 'three';
 import { Geo } from './kit.js';
 import { NN, cellOf, GATE, barred, barRect } from './nav.js';
@@ -54,7 +55,7 @@ export class Raid {
   /** najde na okraji místo, odkud se dá k sídlu dojít */
   static spot(C, n) {
     const g = C.g, B = g.blds.filter(b => !b.def.line && !b.def.span && !b.def.field), T = B.filter(b => ['sklad', 'sypka', 'tabor'].includes(b.id)); if (!T.length) return null; const cx = B.reduce((s, b) => s + b.x, 0) / B.length, cz = B.reduce((s, b) => s + b.z, 0) / B.length, r = C.r, probe = new Raid(C, { n: 0, x: cx, z: cz }); probe.n = n; probe.ver = -1; probe.sync();
-    for (let i = 0; i < 16; i++) { const a = r() * TAU, u = Math.sin(a), v = Math.cos(a), far = Math.max(...B.map(b => (b.x - cx) * u + (b.z - cz) * v)) + 85, x = clamp(cx + u * far, -286, 286), z = clamp(cz + v * far, -286, 286); if (!g.nav.free(x, z) || B.some(b => Math.hypot(b.x - x, b.z - z) < 55)) continue; if (probe.route(x, z, g.people.exit(T[i % T.length]))) return { x: Math.round(x), z: Math.round(z) }; }
+    for (let i = 0; i < 16; i++) { const a = r() * TAU, u = Math.sin(a), v = Math.cos(a), far = Math.max(...B.map(b => (b.x - cx) * u + (b.z - cz) * v)) + 85, x = clamp(cx + u * far, 34 - HALF, HALF - 34), z = clamp(cz + v * far, 34 - HALF, HALF - 34); if (!g.nav.free(x, z) || B.some(b => Math.hypot(b.x - x, b.z - z) < 55)) continue; if (probe.route(x, z, g.people.exit(T[i % T.length]))) return { x: Math.round(x), z: Math.round(z) }; }
     return null;
   }
   /** Je opevnění zavřené? Od zásob se hledá cesta ven, která nevede přes zeď ani bránu. Vrací null, když žádná není. */

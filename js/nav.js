@@ -34,7 +34,7 @@ export class Nav {
   /** tempo chůze v daném místě */
   pace(x, z) { return this.spd[ix(z) * NN + ix(x)] || PACE[0]; }
   /** označí souvislé oblasti, aby šlo hned poznat, že na druhý břeh nevede most; uzavřené kouty (třeba za plotem) zahodí */
-  label() { const c = this.cost, L = this.lab ||= new Int32Array(NN * NN), Q = this.que ||= new Int32Array(NN * NN); L.fill(0); let n = 0; for (let s = 0; s < c.length; s++) { if (L[s] || !c[s]) continue; let a = 0, b = 0; Q[b++] = s; L[s] = ++n; while (a < b) { const k = Q[a++], i = k % NN; for (const q of [i ? k - 1 : -1, i < NN - 1 ? k + 1 : -1, k - NN, k + NN]) if (q >= 0 && q < c.length && c[q] && !L[q]) { L[q] = n; Q[b++] = q; } } if (b < 40) for (a = 0; a < b; a++) c[Q[a]] = 0; } }
+  label() { const c = this.cost, L = this.lab ||= new Int32Array(NN * NN), Q = this.que ||= new Int32Array(NN * NN); L.fill(0); let n = 0; const Z = this.siz = [0]; for (let s = 0; s < c.length; s++) { if (L[s] || !c[s]) continue; let a = 0, b = 0; Q[b++] = s; L[s] = ++n; while (a < b) { const k = Q[a++], i = k % NN; for (const q of [i ? k - 1 : -1, i < NN - 1 ? k + 1 : -1, k - NN, k + NN]) if (q >= 0 && q < c.length && c[q] && !L[q]) { L[q] = n; Q[b++] = q; } } Z[n] = b; if (b < 40) for (a = 0; a < b; a++) c[Q[a]] = 0; } }
   /** dá se dojít z jednoho místa na druhé? */
   link(a, b) { const s = this.near(a.x, a.z), t = this.near(b.x, b.z); return s >= 0 && t >= 0 && this.lab[s] === this.lab[t]; }
   free(x, z) { return this.cost[ix(z) * NN + ix(x)] > 0; }

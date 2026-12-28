@@ -1,4 +1,5 @@
 // Vesničané: vzhled, animace končetin ve shaderu, denní režim a výroba.
+import { HALF } from './kraje.js';
 import * as V from './vysady.js';
 import * as NA from './naradi.js';
 import * as THREE from 'three';
@@ -228,7 +229,7 @@ export class People {
   }
   /** člověk přijde do sídla zvenku a jde k domu h */
   edge(p, h) {
-    for (let k = 0; k < 24; k++) { const a = p.r() * TAU, d = p.r.range(70, 105), x = h.x + Math.sin(a) * d, z = h.z + Math.cos(a) * d; if (Math.max(Math.abs(x), Math.abs(z)) < 300 && this.nav.free(x, z)) { p.x = x; p.z = z; p.y = this.w.H(x, z); p.in = null; p.arr = 8; p.load = LOAD.sack; p.pose = 'stand'; p.st = 'idle'; p.t = p.r() * 3; break; } }
+    for (let k = 0; k < 24; k++) { const a = p.r() * TAU, d = p.r.range(70, 105), x = h.x + Math.sin(a) * d, z = h.z + Math.cos(a) * d; if (Math.max(Math.abs(x), Math.abs(z)) < HALF - 20 && this.nav.free(x, z)) { p.x = x; p.z = z; p.y = this.w.H(x, z); p.in = null; p.arr = 8; p.load = LOAD.sack; p.pose = 'stand'; p.st = 'idle'; p.t = p.r() * 3; break; } }
   }
   sync(blds) {
     if (this.camp) return this.syncCamp(blds); const homes = blds.filter(b => b.def.home), keep = new Set(); for (const h of homes) { const l = this.list.filter(p => p.home === h); for (let i = l.length; i < h.def.home; i++) { const p = this.make(h, i % 2); this.spawn(p); this.list.push(p); } household(h, this.list); for (const p of this.list) if (p.home === h) keep.add(p); }
@@ -404,8 +405,8 @@ export class People {
     const C = this.camp, R = p.r, go = (s, fn) => { p.tool = 0; const r = this.go(p, s, fn); if (r === null) p.t = 4; else if (!r) p.t = R.range(.1, .6); return r; };
     if (p.after) p.after = null; const M = p.tour && p.tm; if (M && !M.go) { // vojáci se sejdou s poslem a vyrazí spolu
       if (M.L.every(q => q.tmOk || q.tour !== 3) || ++M.n > 60 * M.L.length) M.go = 1; else { if (p.tmOk) { p.pose = 'guard'; p.t = .5; return true; } const i = M.L.indexOf(p), s = { x: M.m.x + Math.cos(M.m.a) * (i - (M.L.length - 1) / 2) * .9 + Math.sin(M.m.a) * 2.2, z: M.m.z - Math.sin(M.m.a) * (i - (M.L.length - 1) / 2) * .9 + Math.cos(M.m.a) * 2.2, ry: M.m.a + Math.PI, pose: 'guard', why: 'jde za královským poslem' }; if (go(s, () => { p.tmOk = 1; p.t = .3; }) === null) { p.tmOk = 1; p.t = .5; } return true; } }
-    if (p.tour) { const a = M?.out ? M.out.ry : R() * TAU, o = M?.out ? (M.L.indexOf(p) - 1) * 1.1 : 0, x = M?.out ? M.out.x + o : clamp(p.x + Math.sin(a) * 80, -300, 300), z = M?.out ? M.out.z + o : clamp(p.z + Math.cos(a) * 80, -300, 300), r = go({ x, z, ry: a, pose: 'stand', why: 'odchází do králova vojska' }, () => { p.tour = 2; p.in = null; p.dst = null; }); if (r === null && M) M.out = null; if (r === null && ++p.tour > 8) { p.tour = 2; p.in = null; p.dst = null; } return true; }
-    if (p.bye) { if (p.gone) { p.st = 'gone'; p.t = 1e9; p.pin = 0; this.list = this.list.filter(q => q !== p); return true; } const a = R() * TAU, x = clamp(p.x + Math.sin(a) * 80, -300, 300), z = clamp(p.z + Math.cos(a) * 80, -300, 300); p.load = LOAD.sack; const r = go({ x, z, ry: a, pose: 'stand' }, () => { p.gone = 1; p.t = 0; }); if (r === null && ++p.bye > 6) p.gone = 1; return true; }
+    if (p.tour) { const a = M?.out ? M.out.ry : R() * TAU, o = M?.out ? (M.L.indexOf(p) - 1) * 1.1 : 0, x = M?.out ? M.out.x + o : clamp(p.x + Math.sin(a) * 80, 20 - HALF, HALF - 20), z = M?.out ? M.out.z + o : clamp(p.z + Math.cos(a) * 80, 20 - HALF, HALF - 20), r = go({ x, z, ry: a, pose: 'stand', why: 'odchází do králova vojska' }, () => { p.tour = 2; p.in = null; p.dst = null; }); if (r === null && M) M.out = null; if (r === null && ++p.tour > 8) { p.tour = 2; p.in = null; p.dst = null; } return true; }
+    if (p.bye) { if (p.gone) { p.st = 'gone'; p.t = 1e9; p.pin = 0; this.list = this.list.filter(q => q !== p); return true; } const a = R() * TAU, x = clamp(p.x + Math.sin(a) * 80, 20 - HALF, HALF - 20), z = clamp(p.z + Math.cos(a) * 80, 20 - HALF, HALF - 20); p.load = LOAD.sack; const r = go({ x, z, ry: a, pose: 'stand' }, () => { p.gone = 1; p.t = 0; }); if (r === null && ++p.bye > 6) p.gone = 1; return true; }
     if (p.ff) { const b = p.ff; if (!b.fire) p.ff = null; else { const s = this.around(b, R, 1.6); go({ ...s, pose: 'feed' }, () => { p.tool = 15; p.t = 3.5; p.after = () => C.douse(b); }); return true; } }
     if (p.arr) { const s = this.spot(p.home, q => !q.out && q.pose !== 'sleep') || this.spot(p.home); const r = go(s, () => { p.arr = 0; p.load = 0; p.t = R.range(3, 7); }); if (r === null && --p.arr <= 0) { p.arr = 0; p.load = 0; this.spawn(p); } return true; }
     if (p.hurt) { const s = this.bed(p); p.load = p.cg ? p.load : 0; if (p.in === p.home && p.dst?.b === p.home && p.pose === s.pose) { p.t = R.range(8, 15); return true; } go(s, () => { p.t = R.range(8, 15); }); return true; }

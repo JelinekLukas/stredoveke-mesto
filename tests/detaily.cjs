@@ -15,7 +15,7 @@ window.two=(id,a,b,c,d)=>{const V=game.ghost.position.clone();game.setTool({kind
 window.quiet=()=>{C().dialog=null;C().q=[];game.ui.camp.close()};window.fin=()=>{for(const b of game.blds)if(b.pr<1){b.pr=1;b.burnt=0;b.owe=null}game.commit()};
 window.rich=()=>Object.assign(game.sim.res,{drevo:200,kamen:200,nastroje:30,grose:400,obili:100,chleb:60});
 window.sim=(n,h)=>{for(let i=0;i<n;i++){if(h!=null)game.hour=h;game.sim.speed=1;game.sim.update(.1);C().update(.1,game.hour);game.people.update(.1,game.hour,.1)}};});
-await prep();await p.click('#menuB');await p.click('#play');await p.click('#evB button');await F();
+await prep();await p.click('#menuB');await p.click('#play');await p.click('#evB button');await p.click('.kM [data-k=udoli]');await p.click('#evB .go');await p.click('#evB .go');await F();
 const e0=await E(()=>{put('tabor',-141,52);quiet();const C=game.camp;C.fireAt=-1;C.rank=3;C.raids=false;C.cap=()=>9999;C.t.come=-9;C.t.go=1e9;C.nreq=999;rich();Object.assign(game.sim.res,{drevo:900,kamen:900});window.FA=C.fam;window.P=()=>game.people.list;window.H=id=>game.blds.find(b=>b.id===id);
  const e=[put('sklad',-160,82),put('sypka',-146,86),put('chalupa',-126,77),put('chalupa',-112,77),put('dum',-126,30),put('kupec',-112,30),put('studna',-112,54),put('lavicka',-116,50),put('kasarny',-86,60)];fin();for(const p of P())p.home=H('dum');C.come(22);quiet();for(const p of P())p.arr=0,p.load=0,game.people.spawn(p);return e.filter(Boolean)});ok('postaveno',!e0.length,JSON.stringify(e0));
 // miminko

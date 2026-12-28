@@ -171,6 +171,7 @@ vec3 TN(float l,vec2 uv,float s){ return textureGrad(tNrm,vec3(uv/s,l),gX/s,gY/s
  vec3 g1=TC(${A.grass}.,P,2.4).rgb, g2=TC(${A.grass}.,mat2(.8,.6,-.6,.8)*P,13.).rgb; vec3 col=mix(g1,g2,.38+.3*smoothstep(20.,120.,dist));
  col*=mix(vec3(.86,.82,.62),vec3(1.34,1.12,.84),smoothstep(.25,.72,n1)); col=mix(col,col*vec3(1.32,1.16,.72),smoothstep(.55,.8,n2)*.6);
  tN=TN(${A.grass}.,P,2.4); float str=.8;
+ col=mix(vec3(dot(col,vec3(.3,.6,.1))),col,.88);
  float wL=max(smoothstep(.3,.75,sp.a+(n2-.5)*.7), (1.-inn)*smoothstep(.27,.37,fbm(P/75.+4.)+(n2-.5)*.12+.10*smoothstep(400.,900.,dist))*(1.-smoothstep(150.,215.,vWPos.y+(n1-.5)*70.))*smoothstep(3.,8.,vWPos.y)*.95);
  if(wL>.01){ vec3 c=TC(${A.litter}.,P,2.2).rgb*.9; { float cn=mix(fbm(P/7.),fbm(P/24.),smoothstep(300.,700.,dist)); cn=smoothstep(.30,.62,cn); c=mix(c,mix(vec3(.020,.034,.014),vec3(.088,.112,.042),cn)*(.6+.9*fbm(P/60.+9.)),max(smoothstep(260.,520.,dist),1.-inn)); } col=mix(col,c,wL); tN=mix(tN,TN(${A.litter}.,P,2.2),wL); }
  float wS=1.-smoothstep(.15,1.25,vWPos.y+(n2-.5)*1.4); if(wS>.01){ vec3 c=TC(${A.gravel}.,P,2.).rgb; c=mix(c,TC(${A.dirt}.,P,3.).rgb,smoothstep(.4,1.1,vWPos.y)); c*=mix(.5,1.,smoothstep(-.1,.5,vWPos.y)); col=mix(col,c,wS); tN=mix(tN,TN(${A.gravel}.,P,2.),wS); }
@@ -183,6 +184,7 @@ vec3 TN(float l,vec2 uv,float s){ return textureGrad(tNrm,vec3(uv/s,l),gX/s,gY/s
  if(uFert>.01){ float f=texture2D(tFert,su).r, lu=dot(col,vec3(.3,.6,.1)); vec3 oc=f<.42?mix(vec3(.50,.09,.05),vec3(.62,.40,.06),smoothstep(.12,.42,f)):mix(vec3(.62,.40,.06),vec3(.08,.42,.09),smoothstep(.42,.72,f)); col=mix(col,oc*(.55+lu*2.2),uFert*.8*inn*step(.35,vWPos.y)); }
  diffuseColor.rgb=col;`,
     fRough: 'roughnessFactor=mix(tN.b,.75,wW);',
+    fLight: '{ float lk=max(max(wC,wW),max(wR,wS))*.75+.25; reflectedLight.directSpecular*=lk; reflectedLight.indirectSpecular*=lk; reflectedLight.indirectDiffuse*=1.55-.35*wW; }', // tráva a hlína se neleskne oblohou, jinak šedla vedle trsů
     fNormal: `{ vec2 k=(tN.xy*2.-1.)*str*mix(1.,mix(.35,1.,wR),smoothstep(40.,260.,dist)); vec3 w=normalize(nW+vec3(k.x,0.,-k.y)); normal=normalize((viewMatrix*vec4(w,0.)).xyz); }`,
   });
 }

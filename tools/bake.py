@@ -424,19 +424,25 @@ def foliage():
     def u8(c): return tuple(int(np.clip(q, 0, 1) * 255) for q in c) + (255,)
 
     def leaf(im, x, y, a, L, w, col, shape='oval'):
-        t = np.linspace(0, 1, 9)
-        if shape == 'oak':
-            pr = np.array([.0, .35, .62, .5, .95, .68, .9, .5, 0])
-        elif shape == 'needle':
-            pr = np.array([1, 1, 1, 1, 1, 1, 1, .7, 0])
-        else:
-            pr = np.sin(np.pi * t ** .8)
+        """List: laločnatý nebo špičatý obrys, zaoblení (tmavší u žilky i u kraje), světlá žilka a špička."""
         ca, sa = np.cos(a), np.sin(a)
         def pt(u, v): return (x + ca * u - sa * v, y + sa * u + ca * v)
-        for s, k in ((1, 1.1), (-1, .84)):
-            p = [pt(tt * L, s * q * w) for tt, q in zip(t, pr)] + [pt(tt * L, 0) for tt in t[::-1]]
-            c = u8(np.asarray(col) * k)
-            cv2.fillPoly(im, [np.int32(np.array(p) * 8)], c, cv2.LINE_AA, 3)
+        if shape == 'needle':
+            q = [pt(0, -w), pt(L * .8, -w * .8), pt(L, 0), pt(L * .8, w * .8), pt(0, w)]
+            cv2.fillPoly(im, [np.int32(np.array(q) * 8)], u8(col), cv2.LINE_AA, 3); return
+        t = np.linspace(0, 1, 25)
+        if shape == 'oak':
+            pr = np.interp(t, [0, .10, .22, .30, .42, .50, .63, .71, .84, .93, 1], [.06, .16, .52, .34, .80, .52, 1, .66, .78, .52, 0])
+        else:
+            pr = np.sin(np.pi * t ** .72) ** .9 * (1 + .05 * np.cos(t * 55))
+        bend = r.normal() * .10 * L * (t - t * t); col = np.asarray(col)
+        light = .5 + .5 * np.cos(a + np.pi / 2)            # která půlka se odvrací od světla
+        for sgn in (1, -1):
+            for f, k in ((1, .86), (.80, 1.0), (.52, 1.08), (.24, .94)):
+                k = k * (1.10 if (sgn > 0) == (light > .5) else .86)
+                q = [pt(tt * L, z + sgn * v * w * f) for tt, v, z in zip(t, pr, bend)] + [pt(tt * L, z) for tt, z in zip(t[::-1], bend[::-1])]
+                cv2.fillPoly(im, [np.int32(np.array(q) * 8)], u8(col * k), cv2.LINE_AA, 3)
+        cv2.polylines(im, [np.int32(np.array([pt(tt * L, z) for tt, z in zip(t, bend)]) * 8)], False, u8(col * 1.32 + .02), 1, cv2.LINE_AA, 3)
 
     def twig(im, x0, y0, x1, y1, w, col):
         cv2.line(im, (int(x0 * 8), int(y0 * 8)), (int(x1 * 8), int(y1 * 8)), u8(col), max(1, int(w)), cv2.LINE_AA, 3)
@@ -458,42 +464,51 @@ def foliage():
         atlas[q * C:(q + 1) * C, p * C:(p + 1) * C] = np.clip(out, 0, 255).astype(np.uint8)
 
     def cluster(cell, n, L, wr, shape, cols, bark, spread=.40):
-        im = np.zeros((N, N, 4), np.uint8); cx = N / 2
-        tips = []
-        for k in range(13):
-            a = r.random() * 2 * np.pi; R = N * spread * r.uniform(.5, 1)
-            x1, y1 = cx + np.cos(a) * R, cx + np.sin(a) * R
-            twig(im, cx, cx, x1, y1, 5, bark); tips.append((a, R))
-        for k in range(n):
-            a, R = tips[r.integers(len(tips))]
-            rr = R * r.uniform(.1, 1.02); a2 = a + r.normal() * .22
-            x, y = cx + np.cos(a2) * rr, cx + np.sin(a2) * rr
-            sh = .5 + .62 * k / n
-            c = np.array(cols[r.integers(len(cols))]) * sh * r.uniform(.85, 1.15)
-            leaf(im, x, y, a2 + r.normal() * .9, L * r.uniform(.7, 1.2), L * wr, c, shape)
+        """Větvička s listím: tři vrstvy, spodní tmavé a chladné, horní světlé; mezi vrstvami měkký stín."""
+        im = np.zeros((N, N, 4), np.uint8); cx = N / 2; tips = []
+        for k in range(9):
+            a = (k + r.uniform(-.35, .35)) / 9 * 2 * np.pi; R = N * spread * r.uniform(.72, 1); m = a + r.normal() * .25
+            x1, y1, xm, ym = cx + np.cos(a) * R, cx + np.sin(a) * R, cx + np.cos(m) * R * .5, cx + np.sin(m) * R * .5
+            tips.append((cx, cx, xm, ym, 6)); tips.append((xm, ym, x1, y1, 4))
+            for s in (-1, 1): b = a + s * r.uniform(.45, .8); q = R * r.uniform(.25, .42); tips.append((xm, ym, xm + np.cos(b) * q, ym + np.sin(b) * q, 3))
+        for t in tips: twig(im, *t[:4], t[4], bark)
+        lay = 3
+        for l in range(lay):
+            if l:  # stín listů pod novou vrstvou
+                sh = cv2.GaussianBlur(im[..., 3].astype(np.float32) / 255, (0, 0), 14)[..., None]; im[..., :3] = (im[..., :3] * (1 - .30 * sh)).astype(np.uint8)
+            for k in range(n // lay):
+                x0, y0, x1, y1, w = tips[r.integers(len(tips))]; q = r.uniform(.15, 1.05); a = np.arctan2(y1 - y0, x1 - x0) + r.choice([-1, 1]) * r.uniform(.2, 1.15)
+                x, y = x0 + (x1 - x0) * q, y0 + (y1 - y0) * q; j = (l + k * lay / n) / lay
+                c = np.array(cols[r.integers(len(cols))]) * (.50 + .62 * j) * r.uniform(.88, 1.14) * (np.array([.86, .97, 1.08]) * (1 - j) + np.array([1.08, 1.03, .88]) * j)
+                leaf(im, x, y, a, L * r.uniform(.72, 1.18), L * wr * r.uniform(.8, 1.05), c, shape)
         put(cell, im)
 
     h = lambda *a: [rgb(q) for q in a]
-    cluster(0, 620, 62, .34, 'oak', h('5d7530', '4c652a', '6d8238', '7a8a3e'), rgb('43352a'))
-    cluster(1, 900, 40, .36, 'oval', h('70853f', '627836', '7f9148', '8a9449'), rgb('4a3a30'))
-    cluster(3, 700, 48, .42, 'oval', h('58702f', '4a6129', '69803a'), rgb('43352a'))
-    cluster(11, 620, 62, .34, 'oak', h('97703a', '86602f', 'a58443', '7d7a3c'), rgb('43352a'))
+    cluster(0, 560, 74, .30, 'oak', h('5d7530', '4c652a', '6d8238', '7a8a3e'), rgb('43352a'))
+    cluster(1, 760, 50, .36, 'oval', h('70853f', '627836', '7f9148', '8a9449'), rgb('4a3a30'))
+    cluster(3, 640, 56, .40, 'oval', h('58702f', '4a6129', '69803a'), rgb('43352a'))
+    cluster(11, 540, 74, .30, 'oak', h('97703a', '86602f', 'a58443', '7d7a3c'), rgb('43352a'))
 
     # smrková větev: osa vodorovně, konec vpravo, větvičky visí
     im = np.zeros((N, N, 4), np.uint8)
-    y0 = N * .5
-    subs = []
-    for k in range(44):
-        t = k / 43; s = 1 if k % 2 else -1
-        L = N * .40 * (1 - t) ** .75 + N * .05; a = s * (1.12 - .35 * t)
-        subs.append((N * (.02 + .9 * t), y0, a, L))
-    subs.append((N * .02, y0, 0, N * .95))
-    for x, y, a, L in subs:
-        twig(im, x, y, x + np.cos(a) * L, y + np.sin(a) * L, 6, rgb('4a3626'))
-        for q in np.arange(0, L, 5):
-            for s in (-1, 1):
-                b = a + s * r.uniform(.5, .95); c = rgb('435c36') * r.uniform(.6, 1.3) + (q / L) * .06
-                leaf(im, x + np.cos(a) * q, y + np.sin(a) * q, b, r.uniform(26, 40), 4.2, c, 'needle')
+    def jehlici(x, y, a, L, br, dens=3.2):
+        """větvička s jehlicemi: spodní tmavé, horní světlé, na konci mladý výhonek"""
+        twig(im, x, y, x + np.cos(a) * L, y + np.sin(a) * L, 5, rgb('4a3626'))
+        for ph in (.62, 1.0):
+            for q in np.arange(0, L, dens):
+                u = q / max(L, 1)
+                for s in (-1, 1):
+                    c = rgb('46623a') * br * ph * r.uniform(.78, 1.22) + np.array([.05, .07, .01]) * u * u * ph
+                    leaf(im, x + np.cos(a) * q, y + np.sin(a) * q, a + s * r.uniform(.42, 1.0) * (1 - .45 * u), r.uniform(20, 31) * (1 - .25 * u), 2.6, c, 'needle')
+    y0 = N * .5; subs = []
+    for k in range(26):
+        t = (k + r.uniform(-.2, .2)) / 26; s = 1 if k % 2 else -1
+        subs.append((N * (.03 + .86 * t), s * (1.02 - .30 * t + r.normal() * .06), (N * .47 * (1 - t) ** .8 + N * .05) * r.uniform(.80, 1.06) * min(1, .55 + t * 3)))
+    for x, a, L in subs:                                     # nejdřív boční výhonky, pak hlavní větvičky přes ně
+        for q in np.arange(.22, .92, .15):
+            for s in (-1, 1): jehlici(x + np.cos(a) * L * q, y0 + np.sin(a) * L * q, a + s * r.uniform(.55, .8), L * .30 * (1.1 - q) + 16, .74, 4.2)
+    for x, a, L in subs: jehlici(x, y0, a, L, 1.0)
+    jehlici(N * .01, y0, 0, N * .95, 1.12)
     put(2, im)
 
     def blades(cell, n, cols, wid, hmin, hmax, lean, ear=None):
@@ -508,7 +523,7 @@ def foliage():
             if ear: ear(im, px[-1], py[-1], c)
         put(cell, im)
 
-    blades(4, 150, h('6f8038', '5d7030', '86904a', '7d8a3c', '99955a'), 8, .35, .92, .16)
+    blades(4, 230, h('6f8038', '5d7030', '86904a', '7d8a3c', '99955a'), 5.5, .28, .94, .15)
     def wheat(im, x, y, c):
         for q in range(9):
             for s in (-1, 1):
@@ -525,9 +540,14 @@ def foliage():
 
     # zelí
     im = np.zeros((N, N, 4), np.uint8)
-    for k in range(34):
-        R = N * .42 * (1 - k / 40); a = k * 2.4
-        leaf(im, N / 2 + np.cos(a) * R * .12, N / 2 + np.sin(a) * R * .12, a, R, R * .55, rgb('7f9a5e') * (.55 + .6 * k / 34))
+    for k in range(30):
+        R = N * .47 * (1 - k / 34); a = k * 2.4; j = k / 30; c = rgb('7f9a5e') * (.50 + .62 * j) + np.array([.05, .06, .03]) * j
+        x, y = N / 2 + np.cos(a) * R * .10, N / 2 + np.sin(a) * R * .10
+        th = np.linspace(-1, 1, 40); edge = (1 - .34 * th ** 2) * (1 + .035 * np.sin(th * 23 + k)) * R
+        for f, m in ((1, .72), (.965, 1.06), (.80, 1.0), (.55, .90), (.30, .78)):
+            q = [(x, y)] + [(x + np.cos(a + v * .74) * e * f, y + np.sin(a + v * .74) * e * f) for v, e in zip(th, edge)]
+            cv2.fillPoly(im, [np.int32(np.array(q) * 8)], u8(c * m), cv2.LINE_AA, 3)
+        for v in (-.5, -.25, 0, .25, .5): twig(im, x, y, x + np.cos(a + v) * R * (.9 - .5 * abs(v)), y + np.sin(a + v) * R * (.9 - .5 * abs(v)), 5 if v == 0 else 2, c * 1.28 + .03)
     put(10, im)
 
     # celý smrk z boku (výplň koruny a vzdálené stromy)

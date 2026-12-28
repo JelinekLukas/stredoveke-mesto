@@ -32,8 +32,9 @@ def krava(poza='stoj',h=.0125):
     if not Z: kopyta(K,q,.052,.062,1)
     oci(K,q,(.083,.030,.150),.021)
     ucho(K,q,(.085,.030,.015),(1,-.10,-.18),.155,.044,mis=(.05,.5,.85))
+    K.kost=4
     for s in(1,-1): K.tube([w((s*.060,.070,.005)),w((s*.125,.085,-.030)),w((s*.185,.100,-.045)),w((s*.225,.135,-.050)),w((s*.238,.190,-.055)),w((s*.222,.245,-.070))],[.025,.023,.020,.016,.010,.002],8,lit(.50,.43,.31),ROH,1)
-    x=.25 if Z else .02; K.tube([(0,1.215+dy,-.90),(.005,1.12+dy,-.965),(.01,.92+dy,-.975),(x,.72+dy*.95,-.955)],[.024,.018,.014,.012],7,B0,FUR); rng=np.random.default_rng(1); prameny(K,lambda t:(v(x,.74+dy*.95,-.955),v(0,0,0)),lambda t:.20 if not Z else .16,12,.012,B2,rng,mav=.35,n3=1)
+    K.kost='ocas'; q['ocas']=[(0,1.215+dy,-.90),(.01,.95+dy,-.975),(x:=.25 if Z else .02,.52+dy,-.955)]; K.tube([(0,1.215+dy,-.90),(.005,1.12+dy,-.965),(.01,.92+dy,-.975),(x,.72+dy*.95,-.955)],[.024,.018,.014,.012],7,B0,FUR); rng=np.random.default_rng(1); prameny(K,lambda t:(v(x,.74+dy*.95,-.955),v(0,0,0)),lambda t:.20 if not Z else .16,12,.012,B2,rng,mav=.35,n3=1)
     return K
 def kun(poza='stoj',h=.0125):
     sp=dict(lo=(-.45,-.03,-1.0),hi=(.45,2.05,1.95),k=.075,
@@ -56,7 +57,7 @@ def kun(poza='stoj',h=.0125):
     def hriva(t):
         x=t*3; i=min(2,int(x)); f=x-i; p=kr[i]*(1-f)+kr[i+1]*f; d=kr[i+1]-kr[i]; d/=np.linalg.norm(d); n=np.cross(d,v(1,0,0)); n*=np.sign(n@v(0,1,-.6)); r=rad[i]*(1-f)+rad[i+1]*f; return sv(p+n*r+v(rng.normal(0,.010),0,0),.004,True),n*.5+v(.9 if rng.random()<.88 else -.8,0,0)
     prameny(K,hriva,lambda t:.25+.05*np.sin(t*9),58,.0155,B2,rng,smer=v(0,-1,.05),hd=lambda p:float(hd(p[None])[0]),mav=.22,sv=sv); prameny(K,lambda t:(top+v(rng.normal(0,.014),0,0),R@v(rng.normal(0,.3),.3,.9)),lambda t:.20,10,.012,B2,rng,smer=(R@v(0,-.05,1))*.7+v(0,-.5,0),hd=1,sv=sv)
-    prameny(K,lambda t:(v(rng.normal(0,.012),1.29-.10*t,-.80-.03*t),v(rng.normal(0,.12),.05,-.55)),lambda t:.80,26,.0205,B2,rng,mav=.12,sv=sv)
+    K.kost='ocas'; q['ocas']=[(0,1.27,-.80),(0,1.02,-.86),(0,.5,-.88)]; prameny(K,lambda t:(v(rng.normal(0,.012),1.29-.10*t,-.80-.03*t),v(rng.normal(0,.12),.05,-.55)),lambda t:.80,26,.0205,B2,rng,mav=.12,sv=sv)
     return K
 def ovce(poza='stoj',h=.0095,bez=0):
     sp=dict(lo=(-.30,-.02,-.62),hi=(.30,.98,.95),k=.05,
@@ -74,7 +75,7 @@ def ovce(poza='stoj',h=.0095,bez=0):
     a_,b_=v(*q['w']((0,.012,.090))),v(*q['w']((0,-.03,.26))); d=b_-a_; tt=np.clip(((P-a_)@d)/(d@d),0,1); g=.112-np.linalg.norm(P-a_-tt[:,None]*d,axis=1); f=e.f.ravel()-.016-n; k=.022
     for c in(g,(.315-Y).ravel()): h=np.clip(.5+.5*(f-c)/k,0,1); f=f*h+c*(1-h)+k*h*(1-h)
     e.f=f.reshape(e.f.shape).astype(np.float32); K.body(e.mesh(),1700,lambda P,N:np.tile(B0,(len(P),1)),VLNA,hd)
-    kopyta(K,q,.023,.028,1); oci(K,q,(.0475,.012,.088),.0105); ucho(K,q,(.045,.012,.012),(1,.02,.05),.135,.026,col=B2,mis=(.05,.6,.8)); K.tube([(0,.60,-.44),(0,.52,-.485),(0,.40,-.475),(0,.33,-.46)],[.030,.034,.030,.012],8,B0,VLNA); return K
+    kopyta(K,q,.023,.028,1); oci(K,q,(.0475,.012,.088),.0105); ucho(K,q,(.045,.012,.012),(1,.02,.05),.135,.026,col=B2,mis=(.05,.6,.8)); K.kost='ocas'; q['ocas']=[(0,.60,-.44),(0,.47,-.48),(0,.33,-.46)]; K.tube([(0,.60,-.44),(0,.52,-.485),(0,.40,-.475),(0,.33,-.46)],[.030,.034,.030,.012],8,B0,VLNA); return K
 def prase(poza='stoj',h=.0095):
     sp=dict(lo=(-.30,-.02,-.68),hi=(.30,.86,.98),k=.05,
      trup=[((0,.46,-.32),(0,.45,.20),.165,.185,.94),((0,.41,-.1),(0,.40,.15),.17,.165,.98),((0,.55,-.28),(0,.585,.18),.085,.080,.8),((0,.385,-.10),(0,.385,.02),.195,.195,1)],svaly=[((.09,.47,-.36),(.10,.33,-.30),.125,.085),((.09,.46,.20),(.10,.33,.24),.115,.085)],
@@ -88,14 +89,13 @@ def prase(poza='stoj',h=.0095):
     q=ctvernozec(sp,poza,h); t=q['e'].mesh(); K=Kus(); hd=hlavove(q); w=q['w']; o=q['o']; R=q['Rm']
     def barva(P,N): L=(P-o)@R; ry=ss(.262,.275,L[:,2])*(np.linalg.norm(L-v(0,-.055,.28),axis=1)<.09); return np.where(ry[:,None]>.5,lit(.36,.17,.14),B0)
     K.body(t,2000,barva,FUR,hd); kopyta(K,q,.027,.034,1); oci(K,q,(.066,.013,.128),.010); ucho(K,q,(.062,.080,.030),(.42,.95,.10) if poza=='stoj' else (.42,.95,-.35),.130,.052,mis=(-.30,.12,.95))
-    a=np.linspace(0,9.5,14); K.tube([(.026*np.sin(x)*(x/9.5)**.5,.575-.004*x+.024*np.cos(x)*(x/9.5)**.5,-.485-.0085*x) for x in a],np.linspace(.0125,.004,14),6,B0,FUR)
-    rng=np.random.default_rng(5); prameny(K,lambda t:(v(rng.normal(0,.012),.645-.06*abs(t-.72)**1.3*2+.012,.30-.62*(1-t)),v(rng.normal(0,.35),.6,-.6)),lambda t:.055,40,.0048,B2,rng,smer=v(0,.55,-.8),mav=.3,m=3); return K
+    a=np.linspace(0,9.5,14); K.kost=5; q['ocas']=[(0,.58,-.48),(0,.56,-.55),(0,.54,-.60)]; K.tube([(.026*np.sin(x)*(x/9.5)**.5,.575-.004*x+.024*np.cos(x)*(x/9.5)**.5,-.485-.0085*x) for x in a],np.linspace(.0125,.004,14),6,B0,FUR)
+    K.kost=None; rng=np.random.default_rng(5); prameny(K,lambda t:(v(rng.normal(0,.012),.645-.06*abs(t-.72)**1.3*2+.012,.30-.62*(1-t)),v(rng.normal(0,.35),.6,-.6)),lambda t:.055,40,.0048,B2,rng,smer=v(0,.55,-.8),mav=.3,m=3); return K
 def ptak(druh,poza='stoj',h=.0048):
     """slepice, kohout, kachna, holub"""
-    K=Kus(); rng=np.random.default_rng(6); kach=druh=='kachna'; hol=druh=='holub'; koh=druh=='kohout'; zob=poza=='zobe'; e=S((-.16,-.04,-.28),(.16,.52,.32),h)
+    K=Kus(); rng=np.random.default_rng(6); kach=druh=='kachna'; hol=druh=='holub'; koh=druh=='kohout'; zob=False; e=S((-.16,-.04,-.28),(.16,.52,.32),h)
     e.bone((0,.205,-.075),(0,.215,.055),.078,.082,.04,.92); e.bone((0,.235,-.12),(0,.285,-.185),.050,.022,.05,.8); e.bone((0,.21,.07),(0,.25,.10),.068,.055,.04,.9)
-    if zob: kk=[(0,.255,.095),(0,.215,.170),(0,.120,.205),(0,.075,.222)]; hl=v(0,.062,.232); ha=1.25
-    elif kach: kk=[(0,.245,.095),(0,.30,.135),(0,.365,.135),(0,.390,.150)]; hl=v(0,.398,.160); ha=.10
+    if kach: kk=[(0,.245,.095),(0,.30,.135),(0,.365,.135),(0,.390,.150)]; hl=v(0,.398,.160); ha=.10
     elif hol: kk=[(0,.250,.090),(0,.29,.115),(0,.325,.122),(0,.345,.128)]; hl=v(0,.350,.132); ha=.12
     else: kk=[(0,.255,.095),(0,.31,.125),(0,.365,.130),(0,.395,.138)]; hl=v(0,.402,.142); ha=.12
     e.path(kk,[.052,.036 if not kach else .028,.026,.024] if not hol else [.050,.036,.026,.022],k=.03); Rm=rotx(ha); w=lambda p:tuple(hl+Rm@v(*p)); e.bone(w((0,0,0)),w((0,-.002,.018)),.026 if not kach else .029,.022,k=.015)
@@ -103,6 +103,7 @@ def ptak(druh,poza='stoj',h=.0048):
     for s in(1,-1): e.ell((s*.068,.225,-.025),(.026,.052,.115),k=.012,rot=rotx(.16)); e.bone((s*.042,.165,-.005),(s*.044,.105,.0),.034,.013,k=.02)
     if hol: e.f=e.f
     t=e.mesh(); a_=v(*kk[0]); b_=v(*w((0,0,.05))); d=b_-a_; hd=lambda P:np.clip(((P-a_)@d)/(d@d),0,1)
+    q=K.q=dict(krk=(kk,[.052,.036,.027,.024]),o=hl,Rm=Rm,uhel=ha,nos=.06,ocas=[(0,.265,-.150),(0,.30,-.21),(0,.33,-.26)],usi=[(s*.072,.262,.020) for s in(1,-1)],pol=[[.045,.017,.011,.012,.012]]*2,_p=[(s,1,[(s*.042,.175,-.010),(s*.044,.105,.0),(s*.045,.0535,-.001),(s*.046,.010,.006),(s*.046,.002,.030)]) for s in(1,-1)],pase_=([(0,.255,.095),(0,.215,.170),(0,.120,.205),(0,.075,.222)],((0,.062,.232),1.25)) if not kach and not hol else ([(0,kk[0][1],.095),(0,.215,.150),(0,.140,.185),(0,.105,.200)],((0,.092,.208),1.20)))
     def barva(P,N):
         C=np.tile(B0,(len(P),1)); L=(P-hl)@Rm; 
         if kach: C=np.where(((L[:,2]>.040)&(np.linalg.norm(L,axis=1)<.12))[:,None],lit(.62,.33,.06),C)
@@ -110,13 +111,15 @@ def ptak(druh,poza='stoj',h=.0048):
         nk=ss(.35,.8,hd(P))*(np.linalg.norm(P-a_,axis=1)<.3); return np.where(C.min(1)[:,None]<0,C,C*(1-nk[:,None]*.8)+B1*nk[:,None]*.8)
     sv=povrch(t); K.body(t,640,barva,PERI,hd); 
     for s in(1,-1):
-        K.ball(w((s*.0215,.006,.014)),(.0055,.0055,.0055),lit(.03,.02,.01) if not koh else lit(.30,.10,.02),HLADKE,1,1)
-        z=v(s*.044,.105,.0); f=v(s*.046,.006,.006); c=lit(.55,.33,.08) if not hol else lit(.42,.12,.10); K.tube([z,(z+f)/2+v(0,0,-.004),f],[.0075,.0055,.0062],6,c,ROH)
+        K.kost=4; K.ball(w((s*.0215,.006,.014)),(.0055,.0055,.0055),lit(.03,.02,.01) if not koh else lit(.30,.10,.02),HLADKE,1,1)
+        z=v(s*.044,.105,.0); f=v(s*.046,.006,.006); c=lit(.55,.33,.08) if not hol else lit(.42,.12,.10); l=9 if s>0 else 13; K.kost=None; K.tube([z,z*.7+f*.3+v(0,0,-.002),(z+f)/2+v(0,0,-.004),z*.3+f*.7+v(0,0,-.002),f],[.0075,.0060,.0057,.0056,.0062],6,c,ROH); K.kost=l+3
         for a in(-.55,0,.55,np.pi): K.tube([f,f+v(np.sin(a)*.026,-.001,np.cos(a)*.026),f+v(np.sin(a)*.05,-.003,np.cos(a)*.05)*(1 if abs(a)<1 else .5)],[.0052,.0045,.0015],5,c,ROH)
         # křídlo: krovky a letky položené na tělo jako tašky
+        K.kost=7 if s>0 else 8
         for rada,(y0,z0,n,l,w_,c) in enumerate(((.190,-.050,6,.105,.0125,B2),(.222,-.018,6,.085,.0130,B0),(.250,.020,5,.070,.0125,B0))):
             for i in range(n):
                 u=i/(n-1); p=v(s*.12,y0+.040*u,z0+.030*u); d=v(0,-.10+.12*u,-1); d/=np.linalg.norm(d); o=.0035+.0035*(2-rada)*0+.0030*rada+.0006*i; Q=[sv(p+d*l*x,o+.006*x,True) for x in(0,.33,.66,1)]; m=t.vertex_normals[cKDTree(t.vertices).query(Q[1])[1]]; K.leaf(Q,[w_*.7,w_,w_*.95,w_*.25],m,c,PERI,0,.0020)
+    K.kost=4
     if not kach: # zobák, hřebínek, laloky
         K.tube([w((0,-.002,.030)),w((0,-.004,.046)),w((0,-.012,.058))],[.0095,.0070,.0010],6,lit(.58,.38,.12) if not hol else lit(.12,.11,.12),ROH,1)
         if not hol:
@@ -124,6 +127,7 @@ def ptak(druh,poza='stoj',h=.0048):
             for i in range(5): z=.026-.013*i; hh=[.014,.021,.024,.020,.013][i]*m; K.leaf([w((0,.014,z)),w((0,.020+hh*.35,z-.002)),w((0,.022+hh*.75,z-.005)),w((0,.022+hh*1.1,z-.010))],[.0085,.0075,.0040,.0004],Rm@v(1,0,0),r,HLADKE,1,.0032)
             for s in(1,-1): K.ball(w((s*.007,-.026*(1+.3*(m-1)),.030)),(.0052,.0125*m,.0075),r,HLADKE,1,1)
     # ocas
+    K.kost=5
     if koh:
         for i in range(20):
             s=(i%2)*2-1; l=rng.uniform(.75,1.1); b=rng.uniform(0,1); p=v(s*rng.uniform(.002,.016),.275+.020*rng.random(),-.165); an=np.linspace(0,1,8); Q=[p+v(s*.045*x*(.3+b),.150*l*np.sin(min(1,x*1.02)*np.pi*(.62+.30*b))*(1-.25*b),-.235*l*x**(1.15-.2*b)) for x in an]; K.leaf(Q,.0125*np.array([.6,.9,1.05,1.1,1.05,.9,.6,.08]),v(1,.15*s,.1),B2,PERI,0,.0018)

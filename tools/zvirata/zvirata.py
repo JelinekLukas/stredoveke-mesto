@@ -139,8 +139,12 @@ def vyrob(n):
 def uloz(cil):
     """js/zvirata.js: poloha 1/8000 m, normála, povrch, barva (váhy tří barev, nebo pevná barva), zastínění, váha hlavy"""
     import gzip; H_={}; bv=bi=b''; nv=ni=0
-    for n in VSE:
-        r=pickle.load(open(f'{H}/data/{n}.pkl','rb')); m=len(r['P']); a=np.zeros(m,dtype=[('p','<i2',3),('n','i1',3),('l','u1'),('c','u1',3),('k','u1'),('a','u1'),('w','u1')]); a['p']=np.clip(np.round(r['P']*8000),-32767,32767); a['n']=np.round(r['N']*127); a['l']=r['L']; f=r['C'].min(1)<0
+    def dal(r,k=.14):
+        # hrubá podoba do dálky: vlastnosti bodů se vezmou z nejbližšího původního bodu
+        P,T=fs.simplify(r['P'].astype(np.float32),r['T'].astype(np.int32),target_count=max(220,int(len(r['T'])*k)),agg=5); j=cKDTree(r['P']).query(P)[1]; o={a:r[a][j] for a in('N','C','L','W','ao')}; return dict(P=P,T=T,**o)
+    R_={n:pickle.load(open(f'{H}/data/{n}.pkl','rb')) for n in VSE}; R_.update({n+'~':dal(r) for n,r in list(R_.items())})
+    for n,r in R_.items():
+        m=len(r['P']); a=np.zeros(m,dtype=[('p','<i2',3),('n','i1',3),('l','u1'),('c','u1',3),('k','u1'),('a','u1'),('w','u1')]); a['p']=np.clip(np.round(r['P']*8000),-32767,32767); a['n']=np.round(r['N']*127); a['l']=r['L']; f=r['C'].min(1)<0
         a['c']=np.where(f[:,None],np.sqrt(np.abs(r['C'])),np.clip(r['C'],0,1))*255+.5; a['k']=f; a['a']=np.clip(r['ao'],0,1)*255; a['w']=np.clip(r['W'],0,1)*255+.5; t=r['T'].astype('<u2').ravel(); H_[n]=[nv,m,ni,len(t)]; bv+=a.tobytes(); bi+=t.tobytes(); nv+=m; ni+=len(t)
     z=base64.b64encode(gzip.compress(bv+bi,9,mtime=0)).decode()
     open(cil,'w').write('// Modely zvířat. Soubor vyrábí tools/zvirata/zvirata.py, ručně se neupravuje.\nexport const DILY = '+json.dumps(H_,separators=(',',':'))+';\nconst Z = "'+z+'";\nconst b = atob(Z), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);\nexport const DATA = new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream(\'gzip\'))).arrayBuffer()), POCET = '+str(nv)+';\n'); print(nv,ni//3,len(z))

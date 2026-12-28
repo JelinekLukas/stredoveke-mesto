@@ -14,6 +14,7 @@ export class Geo {
   pop() { this.M = this.st.pop(); return this; }
   at(x, y, z, ry, f, rx = 0, rz = 0, s = 1) { this.push(x, y, z, ry, rx, rz, s); f(this); this.pop(); return this; }
   vert(v, n, u, w, L, t, gl = 0, fl = 0, id = 0) {
+    if (this.kov && L === 'iron') { const q = t[0] < 1.35 ? .07 * t[0] : .09 + Math.min(.42, (t[0] - 1.35) * .75); L = 'forged'; t = [q, q, q * 1.02]; } // železo ve stavbách je kované: tmavé, nebo leštěné
     const p = v.clone().applyMatrix4(this.M), q = n.clone().transformDirection(this.M); this.p.push(p.x, p.y, p.z); this.n.push(q.x, q.y, q.z); this.u.push(u, w);
     this.t.push(clamp(t[0] / 2), clamp(t[1] / 2), clamp(t[2] / 2)); this.m.push(LAYER[L], gl, fl || this.fl, id); return this.p.length / 3 - 1;
   }
@@ -96,13 +97,13 @@ export class Geo {
 
   /** sklon střechy z hřebene (y=h) k okapu; sg=+1/-1 strana z, x0..x1, d polovina šířky */
   slope(x0, x1, d, h, over, L, t, sg) {
-    const S = Math.hypot(d, h), dy = h / d, len = S * (d + over) / d, th = { tiles: .055, shingles: .05, thatch: .13 }[L], base = { tiles: .05, shingles: .04, thatch: .26 }[L], step = { tiles: 1.6 / 8, shingles: 1.5 / 6, thatch: 3 / 5 }[L];
+    const S = Math.hypot(d, h), dy = h / d, len = S * (d + over) / d, th = { tiles: .055, shingles: .05, thatch: .085 }[L], base = { tiles: .05, shingles: .04, thatch: .26 }[L], step = { tiles: 1.6 / 8, shingles: 1.5 / 6, thatch: 3 / 5 }[L];
     const nv = V(0, d / S, sg * h / S), dn = V(0, -h / S, sg * d / S), rows = Math.max(2, Math.round(len / step)), k = len / rows, seg = Math.max(2, Math.round((x1 - x0) / (L === 'thatch' ? .7 : 1.4))), r = this.r, T = t, s = SIZE[LAYER[L]], cols = [];
     const sag = i => { const q = i / seg; return -Math.sin(q * Math.PI) * .045 * (L === 'thatch' ? 1.6 : 1); }; const jit = Array.from({ length: seg + 1 }, () => r.range(-1, 1) * (L === 'thatch' ? .035 : .012)), P = (i, a, e) => V(lerp(x0, x1, i / seg), h + sag(i) + jit[i], 0).addScaledVector(dn, a).addScaledVector(nv, e), ou = r.int(0, 7) * s;
     for (let j = 0; j < rows; j++) for (let i = 0; i < seg; i++) {
       const e0 = base, e1 = base + th, a = j * k, b = (j + 1) * k + (L === 'thatch' ? .05 : .015), xa = lerp(x0, x1, i / seg), xb = lerp(x0, x1, (i + 1) / seg), v0 = j * step, v1 = (j + 1) * step - .002; let q = [P(i, b, e1), P(i + 1, b, e1), P(i + 1, a, e0), P(i, a, e0)], uv = [[xa + ou, v1], [xb + ou, v1], [xb + ou, v0], [xa + ou, v0]];
       if (sg < 0) { q = [q[1], q[0], q[3], q[2]]; uv = [uv[1], uv[0], uv[3], uv[2]]; } this.quad(...q, L, T, { uv });
-      const z = j === rows - 1 ? 0 : base * .6; let f = [P(i, b, z), P(i + 1, b, z), P(i + 1, b, e1), P(i, b, e1)]; if (sg < 0) f = [f[1], f[0], f[3], f[2]]; this.quad(...f, L === 'thatch' ? 'straw' : L, L === 'thatch' ? .72 : .55);
+      const z = j === rows - 1 ? 0 : base * .6; let f = [P(i, b, z), P(i + 1, b, z), P(i + 1, b, e1), P(i, b, e1)]; if (sg < 0) f = [f[1], f[0], f[3], f[2]]; this.quad(...f, L, L === 'thatch' ? .62 : .55);
     }
     const A = V(x0, h, 0), B = V(x1, h, 0), C = B.clone().addScaledVector(dn, len), D = A.clone().addScaledVector(dn, len); sg > 0 ? this.quad(A, B, C, D, 'planks', .62, { swap: true }) : this.quad(B, A, D, C, 'planks', .62, { swap: true });
     for (const [x, m] of [[x0, -1], [x1, 1]]) { const lo = 0, hi = base + th * .8, p = [V(x, h, 0).addScaledVector(dn, len).addScaledVector(nv, lo), V(x, h, 0).addScaledVector(nv, lo), V(x, h, 0).addScaledVector(nv, hi), V(x, h, 0).addScaledVector(dn, len).addScaledVector(nv, hi)]; (sg * m > 0 ? this.quad(...p, L === 'thatch' ? 'straw' : L, .7) : this.quad(p[1], p[0], p[3], p[2], L === 'thatch' ? 'straw' : L, .7)); if (L !== 'thatch') { const u = V(x + m * .03, h - .08, 0), w2 = u.clone().addScaledVector(dn, len); this.beam([u.x, u.y, u.z], [w2.x, w2.y, w2.z], .06, .2, 'timber', .85); } }

@@ -8,15 +8,18 @@ const R = 16, D = new DataView(DATA.buffer, DATA.byteOffset), I0 = POCET * R, PO
 const rgb = h => { c.set(h); return [c.r, c.g, c.b]; };
 /** barvy: [srst, druhá barva, tmavá]; o.skvrny 0–1 kolik těla zakryjí skvrny druhé barvy; o.hlava = o kolik metrů se hlava pohupuje */
 export function zvire(g, jmeno, barvy, o = {}) {
-  const [v0, vn, i0, ni] = DILY[jmeno], B = barvy.map(rgb), base = g.p.length / 3, ph = g.r.int(1, 250), am = Math.round((o.hlava || 0) * 250), sk = o.skvrny || 0, q = rng(g.r.int(1, 1e6)), S = [];
-  if (sk) for (let k = 0; k < 7; k++) S.push([q.range(-.4, .4), q.range(.55, 1.35), q.range(-.9, .6), q.range(.16, .34)]);
+  const ph = g.r.int(1, 250), sd = g.r.int(1, 1e6), sk = o.skvrny || 0, q = rng(sd), S = []; if (sk) for (let k = 0; k < 7; k++) S.push([q.range(-.4, .4), q.range(.55, 1.35), q.range(-.9, .6), q.range(.16, .34)]);
+  const a = [barvy.map(rgb), S, sk, ph, Math.round((o.hlava || 0) * 250)]; vloz(g, g.near || g, jmeno, ...a); if (g.far) vloz(g, g.far, jmeno + '~', ...a); // blízko podrobný model, do dálky hrubý
+}
+function vloz(g, C, jmeno, B, S, sk, ph, am) {
+  const [v0, vn, i0, ni] = DILY[jmeno], base = C.p.length / 3;
   for (let k = v0; k < v0 + vn; k++) {
     const a = k * R, x = D.getInt16(a, 1) / 8000, y = D.getInt16(a + 2, 1) / 8000, z = D.getInt16(a + 4, 1) / 8000; v.set(x, y, z).applyMatrix4(g.M); n.set(D.getInt8(a + 6), D.getInt8(a + 7), D.getInt8(a + 8)).transformDirection(g.M);
     let r = D.getUint8(a + 10) / 255, h = D.getUint8(a + 11) / 255, b = D.getUint8(a + 12) / 255; const l = D.getUint8(a + 9), ao = D.getUint8(a + 14) / 255, w = D.getUint8(a + 15) / 255;
     if (D.getUint8(a + 13)) { r *= r; h *= h; b *= b; } else { if (sk && !l && r > .5) { let f = 0; for (const s of S) f = Math.max(f, 1.5 - Math.hypot(x - s[0], y - s[1], z - s[2]) / s[3] + .22 * Math.sin(x * 23 + z * 17 + s[0] * 40) * Math.sin(y * 19 + s[2] * 30)); f = clamp((f - .5) * 6) * sk; h = Math.max(h, r * f); r *= 1 - f; } const [e, f, d] = B; [r, h, b] = [0, 1, 2].map(j => e[j] * r + f[j] * h + d[j] * b); }
-    g.p.push(v.x, v.y, v.z); g.n.push(n.x, n.y, n.z); g.u.push(x, y); g.t.push(clamp(r * ao / 2), clamp(h * ao / 2), clamp(b * ao / 2)); if (am) g.m.push(POV[l], ph, 3, Math.round(w * am)); else g.m.push(POV[l], 0, g.fl, 0);
+    C.p.push(v.x, v.y, v.z); C.n.push(n.x, n.y, n.z); C.u.push(x, y); C.t.push(clamp(r * ao / 2), clamp(h * ao / 2), clamp(b * ao / 2)); if (am) C.m.push(POV[l], ph, 3, Math.round(w * am)); else C.m.push(POV[l], 0, g.fl, 0);
   }
-  for (let k = 0; k < ni; k++) g.i.push(base + D.getUint16(I0 + (i0 + k) * 2, 1));
+  for (let k = 0; k < ni; k++) C.i.push(base + D.getUint16(I0 + (i0 + k) * 2, 1));
 }
 const p = (g, a) => g.r.pick(a);
 const DRUHY = {

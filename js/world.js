@@ -140,7 +140,8 @@ export class World {
       const co = Math.cos(y.ry), si = Math.sin(y.ry), R = Math.hypot(y.w, y.d) / 2 + 1.6;
       for (let j = Math.max(0, Math.floor(P(y.z - R))); j <= Math.min(SPL - 1, P(y.z + R)); j++) for (let i = Math.max(0, Math.floor(P(y.x - R))); i <= Math.min(SPL - 1, P(y.x + R)); i++) {
         const dx = i / k - HALF - y.x, dz = j / k - HALF - y.z, lx = Math.abs(dx * co - dz * si) - y.w / 2, lz = Math.abs(dx * si + dz * co) - y.d / 2;
-        const v = (y.v ?? 200) * sstep(1.3, -.6, Math.max(lx, lz)), q = (j * SPL + i) * 4 + (y.ch ?? 0); if (S[q] < v) S[q] = v;
+        let e = Math.max(lx, lz), a = 1.3, c = -.6; if (y.ch == null && (y.v ?? 200) < 240) { const X = i / k - HALF, Z = j / k - HALF, r = Math.min(y.w, y.d) * .26; e = Math.hypot(Math.max(lx + r, 0), Math.max(lz + r, 0)) - r + Math.min(0, Math.max(lx, lz) + r) + .55 * Math.sin(X * 1.1 + 1.7 * Math.sin(Z * .7)) + .45 * Math.sin(Z * 1.35 + 1.3 * Math.sin(X * 1.9)); a = 1.5; c = -1.3; } /* zaoblený a nerovný okraj vyšlapané hlíny */
+        const v = (y.v ?? 200) * sstep(a, c, e), q = (j * SPL + i) * 4 + (y.ch ?? 0); if (S[q] < v) S[q] = v;
       }
     }
     for (const r of roads) {

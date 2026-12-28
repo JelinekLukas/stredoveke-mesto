@@ -6,20 +6,37 @@ import * as THREE from 'three';
 const LAYERS = { plaster: 2.6, timber: 1.3, planks: 1.4, rubble: 2.6, ashlar: 3.2, brick: 1.9, thatch: 3, tiles: 1.6, shingles: 1.5,
   cobble: 2.6, dirt: 3, grass: 2.4, litter: 2.2, rock: 6, gravel: 2, soil: 3, straw: 1.6, cloth: .5, iron: .8, plain: 1, bark: 1.4, rings: 1, wicker: 1.5, glass: .75 };
 export const NAMES = Object.keys(LAYERS);
-export const LAYER = Object.fromEntries(NAMES.map((n, i) => [n, i]));
-export const SIZE = NAMES.map(n => LAYERS[n]);
+// povrchy počítané přímo na grafické kartě: ostré i zblízka, souřadnice jsou v metrech
+const PROC = ['forged', 'wood', 'crust', 'glaze', 'clay', 'rind', 'leather', 'weave', 'flesh'], NT = NAMES.length;
+export const LAYER = Object.fromEntries([...NAMES, ...PROC].map((n, i) => [n, i]));
+export const SIZE = [...NAMES.map(n => LAYERS[n]), ...PROC.map(() => 1)];
+/** P místo v tělese, T souřadnice po povrchu (y po délce), c odstín, N normála (vzhůru = y) → barva, drsnost, kovovost, reliéf v metrech */
+const PM = /* glsl */`float pmR=.6,pmM=0.,pmH=0.;
+float vn3(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); vec2 a=i.xy+i.z*vec2(37.,17.),b=a+vec2(37.,17.);
+ return mix(mix(mix(h21(a),h21(a+vec2(1,0)),f.x),mix(h21(a+vec2(0,1)),h21(a+vec2(1,1)),f.x),f.y),mix(mix(h21(b),h21(b+vec2(1,0)),f.x),mix(h21(b+vec2(0,1)),h21(b+vec2(1,1)),f.x),f.y),f.z); }
+vec3 pm(int k,vec3 P,vec2 T,vec3 c,vec3 N){ float fw=length(fwidth(P)),D=smoothstep(.007,.0012,fw),E=smoothstep(.0024,.0004,fw); vec3 a=c;
+ if(k==0){ float b=smoothstep(.22,.72,dot(c,vec3(.333))),n=vn3(P*55.),d=mix(.5,vn3(P*190.),E),g=vn3(P*19.); float o=mix(.5,vn3(P*vec3(420.)),E); a=c*(.60+.30*n*D+.15*(1.-D)+.24*d+.16*o); a=mix(a,vec3(.040,.037,.035),(1.-b)*smoothstep(.40,.78,n*.40+g*.35+d*.28)*.62); a=mix(a,vec3(.17,.078,.034),(1.-b)*smoothstep(.58,.80,vn3(P*31.+9.)*.7+d*.3)*.40); float s=mix(.5,vn(T*vec2(1500.,70.)),E); a*=1.+b*.16*(s-.5); pmR=mix(.60,.27,b)+.16*(d-.5); pmM=mix(.45,.72,b); pmH=(1.-b)*vn3(P*80.)*.0017*D+b*s*.00006; }
+ else if(k==1){ float w=vn(T*vec2(55.,4.)),g=vn(vec2(T.x*380.+w*4.,T.y*9.)),f=mix(.5,vn(vec2(T.x*1500.,T.y*34.)),E),p=smoothstep(.70,.9,vn(vec2(T.x*1000.,T.y*42.)))*E; g=mix(.5,g,D); a=c*(.60+.42*g+.20*f+.16*vn3(P*9.))*(1.-.38*p); pmR=.66-.12*g; pmH=g*.0006*D+f*.00018-p*.0004; }
+ else if(k==2){ float n=vn3(P*36.),d=mix(.5,vn3(P*120.),E),g=vn3(P*22.+3.); a=c*(.74+.34*n+.14*d); a=mix(a,a*vec3(.46,.33,.24),smoothstep(.56,.80,g)*.62); float fl=smoothstep(.30,.95,N.y)*smoothstep(.42,.72,vn3(P*68.)*.5+vn3(P*15.)*.5); a=mix(a,vec3(.70,.60,.45),fl*.55); pmR=.74+.12*fl-.10*d; pmH=(n*.0030+d*.0008)*D; }
+ else if(k==3||k==4){ float r=mix(.5,vn(vec2(T.y*560.,3.)),D),n=vn3(P*13.),s=smoothstep(.70,.80,vn3(P*230.))*E; a=c*(.78+.30*n+.14*r)*(1.-.34*s); if(k==3){ pmR=.26+.22*vn3(P*27.); a*=mix(vec3(1.),vec3(1.12,1.04,.86),n); } else pmR=.86; pmH=(r*.0006+(k==4?vn3(P*110.)*.0005:0.))*D; }
+ else if(k==5){ float n=vn3(P*27.),d=mix(.5,vn3(P*140.),E); a=c*(.80+.26*n+.10*d); a=mix(a,a*vec3(.72,.58,.42),smoothstep(.58,.8,vn3(P*16.+5.))*.6); pmR=.44+.18*n; pmH=(n*.0011+d*.0004)*D; }
+ else if(k==6){ float n=vn3(P*22.),d=mix(.5,vn3(P*330.),E); a=c*(.62+.50*n+.20*d); pmR=.50+.18*n; pmH=(n*.0007*D+d*.0004*E); }
+ else if(k==7){ float v=T.y/.0105,r=floor(v),u=T.x/.030+.5*r,fr=fract(v)*2.-1.,q=max(0.,1.-fr*fr),o=.5+.5*cos(6.2832*u); float id=h21(vec2(r,floor(u+.5))); vec3 f=c*(.30+.82*sqrt(q)*(.42+.58*o))*(.78+.40*id); a=mix(c*.66,f,D); pmR=.68; pmH=sqrt(q)*(.25+.75*o)*.0042*D; }
+ else { float n=vn3(P*24.),d=mix(.5,vn3(P*170.),E); a=c*(.72+.42*n+.12*d); pmR=.32+.22*n; pmH=n*.0010*D; }
+ return a; }
+vec3 bmp(vec3 e,vec3 N,float h){ vec3 a=dFdx(e),b=dFdy(e),r=cross(b,N),s=cross(N,a); float d=dot(a,r); vec3 v=abs(d)*N-sign(d)*(dFdx(h)*r+dFdy(h)*s); float l=dot(v,v); return l>1e-30?v*inversesqrt(l):N; }`;
 
 // uniformy sdílené všemi shadery
 export const G = {
   uTime: { value: 0 }, uNight: { value: 0 }, uLit: { value: .6 }, uWind: { value: 1 },
   uSun: { value: new THREE.Vector3(0, 1, 0) }, uFogCol: { value: new THREE.Color() }, uFogSun: { value: new THREE.Color() }, uFogDen: { value: 1 / 1900 },
-  uCloud: { value: .5 }, uSnow: { value: 0 }, uFert: { value: 0 }, tFert: { value: null }, uNF: { value: 0 }, tCol: { value: null }, tNrm: { value: null },
+  uCloud: { value: .5 }, uSnow: { value: 0 }, uFert: { value: 0 }, tFert: { value: null }, uNF: { value: 0 }, tCol: { value: null }, tHair: { value: null }, tNrm: { value: null },
   tSplat: { value: null }, tHeight: { value: null }, uCam: { value: new THREE.Vector3() },
 };
 
 export async function loadTextures(res, onProgress) {
   const n = NAMES.length, col = new Uint8Array(res * res * 4 * n), nrm = new Uint8Array(res * res * 4 * n);
-  let done = 0; const total = n * 2 + 1;
+  let done = 0; const total = n * 2 + 2;
   const img = async url => { const r = await fetch(url); if (!r.ok) throw new Error('Chybí textura ' + url); return createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); };
   const cv = document.createElement('canvas'); cv.width = cv.height = res;
   const cx = cv.getContext('2d', { willReadFrequently: true });
@@ -28,6 +45,7 @@ export async function loadTextures(res, onProgress) {
     cx.drawImage(b, 0, 0, res, res); dst.set(cx.getImageData(0, 0, res, res).data, i * res * res * 4); b.close(); onProgress(++done / total);
   }));
   const fol = img('textures/foliage.png').then(b => { onProgress(++done / total); return b; });
+  const hair = img('textures/vlasy.webp').then(b => { onProgress(++done / total); return b; });
   await Promise.all(jobs);
   const mk = (data, srgb) => {
     const t = new THREE.DataArrayTexture(data, res, res, n);
@@ -36,7 +54,7 @@ export async function loadTextures(res, onProgress) {
   };
   G.tCol.value = mk(col, true); G.tNrm.value = mk(nrm, false);
   const f = new THREE.Texture(await fol); f.colorSpace = THREE.SRGBColorSpace; f.flipY = false; f.anisotropy = 8; f.needsUpdate = true;
-  G.foliage = f;
+  G.foliage = f; const ht = G.tHair.value = new THREE.Texture(await hair); ht.flipY = false; ht.anisotropy = 8; ht.generateMipmaps = true; ht.minFilter = THREE.LinearMipmapLinearFilter; ht.needsUpdate = true;
 }
 
 export const NOISE = /* glsl */`
@@ -99,25 +117,27 @@ export function kitMaterial({ ghost = false, limbs = '', key = 'kit' } = {}) {
   m.userData.u = u;
   return patch(m, {
     key: key + (ghost ? 'g' : ''), uniforms: u,
-    vPars: `${limbs ? '\n#define tuv uv\n' : 'attribute vec2 tuv; '}attribute vec3 tint; attribute vec4 mat; varying vec2 vT; varying vec3 vC; flat varying vec4 vM; varying float vLY; flat varying float vSeed;\n` + (limbs?.pars || ''),
+    vPars: `${limbs ? '\n#define tuv uv\n' : 'attribute vec2 tuv; '}attribute vec3 tint; attribute vec4 mat; ${limbs ? '' : 'varying vec3 vP; '}varying vec2 vT; varying vec3 vC; flat varying vec4 vM; varying float vLY; flat varying float vSeed;\n` + (limbs?.pars || ''),
     vNormal: limbs?.normal || '',
-    vBegin: `vT=tuv; vC=tint*2.; vM=mat; vLY=position.y; vSeed=0.;
+    vBegin: `${limbs ? '' : 'vP=position; '}vT=tuv; vC=tint*2.; vM=mat; vLY=position.y; vSeed=0.;
 #ifdef USE_INSTANCING
  vSeed=fract(sin(dot(floor(instanceMatrix[3].xz*4.),vec2(12.9898,78.233)))*43758.5453);
 #endif
 ` + (limbs?.begin || `if(mat.z>2.5){ float g3=smoothstep(-.25,.45,sin(uTime*.45+mat.y*.7+vSeed*40.)); transformed.y-=mat.w/250.*g3*(.96+.04*sin(uTime*5.+mat.y)); }`),
-    fPars: `uniform highp sampler2DArray tCol,tNrm; uniform float uLit; varying vec2 vT; varying vec3 vC; flat varying vec4 vM; varying float vLY; flat varying float vSeed;` + (ghost ? 'uniform vec3 uGhost;' : '') + (limbs?.fpars || '') + TBN,
+    fPars: `${limbs ? '' : 'varying vec3 vP; '}uniform highp sampler2DArray tCol,tNrm; uniform float uLit; varying vec2 vT; varying vec3 vC; flat varying vec4 vM; varying float vLY; flat varying float vSeed;` + (ghost ? 'uniform vec3 uGhost;' : '') + (limbs?.fpars || '') + TBN + PM,
     fMap: `int LA=int(vM.x+.5); vec3 tc=vec3(vT,vM.x); vec3 al=texture(tCol,tc).rgb*vC;
+ if(LA>=${NT}) al=pm(LA-${NT},vP,vT,vC,inverseTransformDirection(normalize(vNormal),viewMatrix)); else {
  ${limbs ? `if(LA==${LAYER.iron}){ vec3 st=vC*vec3(.115,.122,.13); al=mix(al,st*(.8+.4*dot(al,vec3(1.))/max(.001,dot(vC*vec3(.36),vec3(1.)))),.86); }
  ${limbs.face}` : `vec2 mq=vWPos.xz+vWPos.y*.7; float mac=fbm(mq*.55);
  if(LA==${LAYER.plaster}){ vec3 pc=vSeed<.3?vec3(1.06,1.03,.98):vSeed<.55?vec3(1.04,.94,.78):vSeed<.75?vec3(1.05,.88,.76):vec3(.93,.95,.9); al*=pc; }
  al*=.82+.36*mac;
  al*=mix(1.,.97+.1*(vSeed-.5),step(${LAYER.thatch}.-.5,vM.x)*step(vM.x,${LAYER.shingles}.+.5)*2.);
  float gr=smoothstep(1.1,0.,vLY+(mac-.5)*1.3)*step(vM.z,.5); al=mix(al,al*vec3(.60,.55,.46)+vec3(.012,.012,.004),gr*.75);
- if(uSnow>.01){ float roofL=step(${LAYER.thatch}.-.5,vM.x)*step(vM.x,${LAYER.shingles}.+.5); bool wallL=LA==${LAYER.ashlar}||LA==${LAYER.rubble}||LA==${LAYER.wicker}||LA==${LAYER.straw}||LA==${LAYER.rock}; if(roofL>.5||wallL){ vec3 wn=inverseTransformDirection(normalize(vNormal),viewMatrix); float sn=smoothstep(.12,.55,wn.y+(mac-.5)*.5)*smoothstep(0.,.75,uSnow+(mac-.5)*.5); al=mix(al,vec3(.56,.61,.69)*(.86+.28*mac),sn*(roofL>.5?.93:.8)); } }`}
+ if(uSnow>.01){ float roofL=step(${LAYER.thatch}.-.5,vM.x)*step(vM.x,${LAYER.shingles}.+.5); bool wallL=LA==${LAYER.ashlar}||LA==${LAYER.rubble}||LA==${LAYER.wicker}||LA==${LAYER.straw}||LA==${LAYER.rock}; if(roofL>.5||wallL){ vec3 wn=inverseTransformDirection(normalize(vNormal),viewMatrix); float sn=smoothstep(.12,.55,wn.y+(mac-.5)*.5)*smoothstep(0.,.75,uSnow+(mac-.5)*.5); al=mix(al,vec3(.56,.61,.69)*(.86+.28*mac),sn*(roofL>.5?.93:.8)); } }`} }
  diffuseColor.rgb=al;`,
-    fRough: `vec4 nr_=texture(tNrm,tc); roughnessFactor=nr_.b; if(LA==${LAYER.iron}) metalnessFactor_=.75;${limbs ? ` if(vK.x>6.5&&LA==${LAYER.iron}){ roughnessFactor=.27+.12*vn(vP.xy*18.+vP.zz*11.); metalnessFactor_=.88; } else if(vK.x>5.5){ roughnessFactor=.46; metalnessFactor_=LA==${LAYER.iron}?.55:.2; } else if(vK.x>4.5) roughnessFactor=.12; else if(vK.x>3.5) roughnessFactor=.52; else if(vK.x>2.5) roughnessFactor=.58;` : ''}`,
-    fNormal: `{ vec3 mn=vec3(nr_.xy*2.-1.,0.); mn.y=-mn.y;${limbs ? ' if(vK.x>2.5) mn.xy*=vK.x>6.5?.06:vK.x>4.5?0.:vK.x>3.5?.5:.3;' : ''} mn.z=sqrt(max(0.,1.-dot(mn.xy,mn.xy))); normal=normalize(tbnOf(-vViewPosition,normal,vT)*mn); }`,
+    fRough: `vec4 nr_=texture(tNrm,tc); roughnessFactor=nr_.b; if(LA==${LAYER.iron}) metalnessFactor_=.75; if(LA>=${NT}){ roughnessFactor=pmR; metalnessFactor_=pmM; } else {${limbs ? ` if(vK.x>7.5) roughnessFactor=.50; else if(vK.x>6.5&&LA==${LAYER.iron}){ roughnessFactor=.27+.12*vn(vP.xy*18.+vP.zz*11.); metalnessFactor_=.88; } else if(vK.x>5.5){ roughnessFactor=.46; metalnessFactor_=LA==${LAYER.iron}?.55:.2; } else if(vK.x>4.5) roughnessFactor=.12; else if(vK.x>3.5) roughnessFactor=.52; else if(vK.x>2.5) roughnessFactor=.58;` : ''} }`,
+    fNormal: `if(LA>=${NT}) normal=bmp(-vViewPosition,normal,pmH); else { vec3 mn=vec3(nr_.xy*2.-1.,0.); mn.y=-mn.y;${limbs ? ' if(vK.x>2.5) mn.xy*=vK.x>7.5?0.:vK.x>6.5?.06:vK.x>4.5?0.:vK.x>3.5?.5:.3;' : ''} mn.z=sqrt(max(0.,1.-dot(mn.xy,mn.xy))); normal=normalize(tbnOf(-vViewPosition,normal,vT)*mn);${limbs ? `
+ if(LA==${LAYER.cloth}&&vK.x<2.5){ /* drobné pomačkání látky */ float hb=(vn(vec2(vP.x*34.+vP.z*27.,vP.y*13.+vP.x*9.))*.6+vn(vec2(vP.x*61.-vP.z*48.,vP.y*47.))*.28)*.0062; normal=bmp(-vViewPosition,normal,hb*smoothstep(.02,.004,fwidth(vP.x)+fwidth(vP.y))); }` : ''} }`,
     fEmis: `if(vM.y>.5){ float gl=vM.y/255.;
   if(vM.z>.5&&vM.z<1.5){ float fl=.75+.25*sin(uTime*11.+vWPos.x*7.)*sin(uTime*7.3+vWPos.z*9.); totalEmissiveRadiance+=al*gl*fl*9.; }
   else if(vM.z>1.5&&vM.z<2.5){ float r=h21(vec2(floor(vM.w),floor(vSeed*997.))); float on=step(r,uLit)*uNight; float fl=.9+.1*sin(uTime*5.+r*40.);

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Stáhne podklady těla z projektu MakeHuman (CC0, volné dílo) do data/ a vyrobí js/telo.js.
-# Potřebuje: pip install numpy scipy trimesh embreex fast-simplification
+# Potřebuje: pip install numpy scipy trimesh embreex fast-simplification scikit-image pillow
 set -e; cd "$(dirname "$0")"; mkdir -p data/t
 Z=https://raw.githubusercontent.com/makehumancommunity/makehuman/master; M=makehuman/data; T=$M/targets
 g(){ [ -s "data/$2" ] || curl -fsSL --retry 3 -o "data/$2" "$Z/$1"; }
@@ -11,5 +11,9 @@ for p in female male; do
   for a in min max; do n=$p-young-averagemuscle-averageweight-${a}height.target; g $T/macrodetails/height/$n t/$n; done
 done
 for a in eye-left-closure eye-right-closure mouth-corner-puller mouth-open mouth-part-later; do g $T/expression/units/caucasian/$a.target t/$a.target; done
-python3 vyrob.py 0 & python3 vyrob.py 1 & wait
-python3 uloz.py "${1:-../../js/telo.js}"
+# účesy MakeHuman a jeho komunity (CC0), sbalené v balíčku ara3d-data
+mkdir -p data/ucesy; A=https://cdn.jsdelivr.net/npm/ara3d-data@1.4.0
+h(){ [ -s "data/ucesy/$2" ] || curl -fsSL --retry 3 -o "data/ucesy/$2" "$A/$1"; }
+h LICENSE.txt LICENSE.txt
+for a in short02 short04 culturalibre_hair_02 toigo_blunt_bob long01 braid01 elvs_double_mh_braid rehmanpolanski_hair_bun_brown; do h assets/proxies/hair_$a.pack hair_$a.pack; h assets/textures/hair_${a}_dye.png hair_${a}_dye.png; done
+bash znovu.sh

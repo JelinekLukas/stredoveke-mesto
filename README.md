@@ -99,6 +99,7 @@ Uložených her může být až dvacet, každá má své jméno (Nabídka, Ulož
 | `js/buildings7.js` | okrasné věci: květiny, keře, besídka, jezírko, májka a další |
 | `js/kam.js` | texty, kam a proč člověk jde |
 | `js/people.js`, `js/sim.js`, `js/nav.js` | lidé, výroba, hledání cesty |
+| `js/naradi.js` | nástroje a zbraně do ruky |
 | `js/telo.js` | těla, obličeje, vlasy a oblečení postav; vyrobené skriptem v `tools/postavy/`, ručně se neupravuje |
 | `js/orders.js` | rozkazy vojákům, místo obrany a šik |
 | `js/rady.js` | rady hráči a hledání volného místa pro tlačítko Ukázat |
@@ -155,6 +156,6 @@ Názvy použitých fotografií jsou na začátku skriptu.
 
 Těla vycházejí ze sítě lidského těla z projektu [MakeHuman](https://github.com/makehumancommunity/makehuman) (data CC0).
 `tools/postavy/stahni.sh` stáhne podklady a vyrobí z nich `js/telo.js`: tělo, ruce, vlasy, vousy, oblečení a kyrys
-ve třech stupních podrobnosti. Barvy, látku, oči, vrásky a kroužky na zbroji kreslí `js/people.js` a `js/mats.js`.
+ve třech stupních podrobnosti. Účesy pocházejí z MakeHuman a od jeho komunity (Margaret Toigo, Elvaerwyn, culturalibre, RehmanPolanski), taky CC0; stahují se z balíčku ara3d-data. Klobouky, čepice, kápě a přilby se šijí podle skutečné hlavy (`cepice.py`). Barvy, látku, oči, vrásky a kroužky na zbroji kreslí `js/people.js` a `js/mats.js`.
 
 Licence knihovny Three.js je ve `vendor/LICENSE`.

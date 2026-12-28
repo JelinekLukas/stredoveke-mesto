@@ -93,13 +93,15 @@ Uložených her může být až dvacet, každá má své jméno (Nabídka, Ulož
 | `js/cull.js` | co je v záběru kamery nebo do něj vrhá stín; ostatní se nekreslí |
 | `js/ruce.js` | pohyby rukou: kde má být která dlaň na nářadí, nákladu nebo korbelu |
 | `js/deje.js` | co je u událostí vidět: hosté, vozy, krysy, slavnost a počasí |
-| `js/kit.js`, `js/props.js` | stavební díly a drobné předměty |
+| `js/kit.js`, `js/props.js` | stavební díly a drobné předměty; drobnosti na dvorech (`base.near`) se kreslí jen do 52 m, dál je hrubá podoba (`base.far`); vybavení domů jen při otevřené střeše |
 | `js/family.js` | věk, páry, děti, škola, stáří, obřady, postele a kronika |
 | `js/buildings6.js` | škola |
 | `js/buildings7.js` | okrasné věci: květiny, keře, besídka, jezírko, májka a další |
 | `js/kam.js` | texty, kam a proč člověk jde |
 | `js/people.js`, `js/sim.js`, `js/nav.js` | lidé, výroba, hledání cesty |
 | `js/naradi.js` | nástroje a zbraně do ruky |
+| `js/zver.js` | rozmístění zvířat ve dvorech, blízká a daleká podoba |
+| `js/zvirata.js` | tvary zvířat; vyrobené skriptem v `tools/zvirata/`, ručně se neupravuje |
 | `js/telo.js` | těla, obličeje, vlasy a oblečení postav; vyrobené skriptem v `tools/postavy/`, ručně se neupravuje |
 | `js/orders.js` | rozkazy vojákům, místo obrany a šik |
 | `js/rady.js` | rady hráči a hledání volného místa pro tlačítko Ukázat |
@@ -111,7 +113,7 @@ Uložených her může být až dvacet, každá má své jméno (Nabídka, Ulož
 | `js/world.js`, `js/veg.js`, `js/sky.js` | terén a jeho tvarování, porost, obloha a denní doba |
 | `js/mats.js`, `js/post.js` | materiály a závěrečné efekty obrazu |
 | `js/ui.js`, `js/save.js`, `js/demo.js` | ovládací prvky, ukládání, ukázkové městečko |
-| `tools/` | výroba textur a postav (Python) |
+| `tools/` | výroba textur, postav a zvířat (Python) |
 
 ## Testy
 
@@ -155,6 +157,8 @@ Názvy použitých fotografií jsou na začátku skriptu.
 ## Postavy
 
 Těla vycházejí ze sítě lidského těla z projektu [MakeHuman](https://github.com/makehumancommunity/makehuman) (data CC0).
+`python3 tools/zvirata/zvirata.py` vyrobí `js/zvirata.js`: krávy, koně, ovce, prasata, drůbež a holuby v pevných postojích, každý postoj podrobně a hrubě.
+
 `tools/postavy/stahni.sh` stáhne podklady a vyrobí z nich `js/telo.js`: tělo, ruce, vlasy, vousy, oblečení a kyrys
 ve třech stupních podrobnosti. Účesy pocházejí z MakeHuman a od jeho komunity (Margaret Toigo, Elvaerwyn, culturalibre, RehmanPolanski), taky CC0; stahují se z balíčku ara3d-data. Klobouky, čepice, kápě a přilby se šijí podle skutečné hlavy (`cepice.py`). Barvy, látku, oči, vrásky a kroužky na zbroji kreslí `js/people.js` a `js/mats.js`.
 

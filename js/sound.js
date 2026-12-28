@@ -1,4 +1,4 @@
-// Zvuky hry. Nic se nestahuje: každý zvuk se skládá přímo v prohlížeči ze šumu a několika tónů.
+// Zvuky hry. Krátké zvuky se skládají přímo v prohlížeči ze šumu a několika tónů, hudba v krčmě, její hosté a požár jsou z nahrávek (js/nahravky.js).
 import { clamp, lerp } from './util.js';
 import { G } from './mats.js';
 import * as Save from './save.js';
@@ -17,15 +17,6 @@ const R = (a, b) => a + Math.random() * (b - a);
 
 /** úder na kovadlinu: tupá rána do žhavého železa, zvonění kovadliny a občas kladivo dvakrát poskočí naprázdno */
 const kov = (c, o, t, f, v, d, p, rana, skok) => { tone(c, o, t, R(170, 200), 110, .34 * rana, .001, .07, 'triangle'); metal(c, o, t, f, v, d, p); hiss(c, o, t, 'bandpass', 3400, 2300, .9, .26, .001, .035); if (Math.random() < skok) for (let i = 0, T = t + R(.17, .21); i < 2; i++, T += R(.10, .13)) metal(c, o, T, f * 1.004, v * (.34 - i * .16), d * .6, p); };
-/** samohlásky: tři zesílená pásma hlasu */
-const HLASKY = [[700, 1150, 2500], [480, 1750, 2450], [340, 2100, 2800], [500, 900, 2400], [350, 750, 2300], [600, 1500, 2500]];
-/** lidský hlas, kterému není rozumět: slabiky se střídají jako v řeči; f = výška hlasu, k = posun podle velikosti úst */
-const hlas = (c, o, t, f, k, n, tempo, smich) => {
-  const s = c.createOscillator(), g = c.createGain(), m = c.createGain(), F = [0, 1, 2].map(i => { const b = c.createBiquadFilter(), a = c.createGain(); b.type = 'bandpass'; b.Q.value = [5, 9, 10][i]; a.gain.value = [1, .55, .22][i]; b.frequency.setValueAtTime(HLASKY[3][i] * k, t); s.connect(b).connect(a).connect(g); return b; }); const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1900; lp.Q.value = .5; s.type = 'sawtooth'; s.frequency.setValueAtTime(f, t); g.connect(lp).connect(m).connect(o); /* bez ostrého bzučení */ m.gain.value = 1.6; g.gain.setValueAtTime(0, t); let T = t + .01; const ot = Math.random() < .25 ? 1.25 : .84;
-  for (let i = 0; i < n; i++) { const l = tempo * R(.75, 1.3), V = smich ? HLASKY[0] : HLASKY[Math.floor(Math.random() * 6)], q = i / n, h = f * (smich ? 1.35 - .4 * q : 1.08 - .13 * q + (i === n - 1 ? ot - 1 : 0)) * R(.95, 1.07); s.frequency.linearRampToValueAtTime(h, T + l * .3); F.forEach((b, j) => b.frequency.linearRampToValueAtTime(V[j] * k * R(.96, 1.04), T + l * .3)); const v = R(.6, 1) * (1 - .3 * q); g.gain.linearRampToValueAtTime(v, T + l * .25); g.gain.linearRampToValueAtTime(v * .75, T + l * .6); g.gain.linearRampToValueAtTime(smich ? .01 : v * R(.05, .3), T + l * .97); if (smich || Math.random() < .4) hiss(c, o, T + l * .93, 'bandpass', smich ? 1200 : R(2200, 4200), smich ? 1000 : 3000, 1.2, .05, .01, .04); T += l; if (!smich && Math.random() < .10) T += R(.1, .25); }
-  g.gain.linearRampToValueAtTime(0, T + .03); s.start(t); s.stop(T + .06);
-};
-
 /** lidová melodie v půltónech pro píšťalu na slavnosti */
 const TUNE = [0, 4, 7, 4, 5, 9, 7, 7, 5, 2, 5, 2, 4, 7, 4, 4, 0, 4, 7, 12, 11, 9, 7, 7, 5, 4, 2, -1, 0, 4, 0, 0];
 let ti = 0;
@@ -46,9 +37,6 @@ export const BANK = {
   kovadlina: (c, o, t) => kov(c, o, t, R(905, 935), .20, .75, [1, 2.03, 2.76, 4.12, 5.4], 1, .3), // kovář: těžké kladivo a dlouhé zvonění
   cepel: (c, o, t) => kov(c, o, t, R(1380, 1440), .16, .95, [1, 1.58, 2.76, 3.9], .7, .2), // zbrojíř: čepel zvoní výš a déle
   plech: (c, o, t) => { kov(c, o, t, R(560, 640), .20, .26, [1, 1.71, 2.34, 3.85], .8, 0); if (Math.random() < .6) kov(c, o, t + R(.24, .3), R(600, 680), .11, .18, [1, 1.71, 2.34], .4, 0); }, // platnéř: plát jen zaduní, bije lehčeji a dvakrát
-  hovor: (c, o, t) => hlas(c, o, t, R(95, 142), 1, Math.floor(R(4, 12)), R(.15, .20)),
-  hovorz: (c, o, t) => hlas(c, o, t, R(185, 235), 1.16, Math.floor(R(4, 12)), R(.14, .19)),
-  smich: (c, o, t) => hlas(c, o, t, R(130, 185), 1.05, Math.floor(R(4, 8)), R(.15, .19), 1),
   korbel: (c, o, t) => { for (let i = 0, n = Math.random() < .4 ? 2 : 1; i < n; i++) { tone(c, o, t + i * .05, R(300, 380), 210, .5, .001, .07, 'triangle'); hiss(c, o, t + i * .05, 'bandpass', 1500, 800, 1.5, .3, .001, .04); } },
   kamen: (c, o, t) => { metal(c, o, t, R(1900, 2300), .14, .09, [1, 1.43]); hiss(c, o, t, 'bandpass', 2600, 1600, 1.6, .55, .001, .05); },
   pila: (c, o, t) => hiss(c, o, t, 'bandpass', 1500, 2300, 2.2, .35, .09, .25),
@@ -73,14 +61,14 @@ export const BANK = {
   kohout: (c, o, t) => [[0, .1, 620, 760], [.15, .1, 700, 820], [.32, .5, 900, 560]].forEach(([d, l, f, h]) => { const b = c.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = 1500; b.Q.value = .8; b.connect(o); tone(c, b, t + d, f, h, .28, .03, l, 'sawtooth'); }),
 };
 /** nejkratší rozestup stejného zvuku, aby se bitva nebo kovárna neslila v rachot */
-const GAP = { ptak: .4, cvrcek: .1, krok: .07, kovadlina: .1, cepel: .1, plech: .1, hovor: .2, hovorz: .2, smich: 1.5, korbel: .5, tluk: .12, drevo: .08, hlina: .15, srp: .2, kamen: .12, pila: .2, ovce: 2, kohout: 20 };
+const GAP = { ptak: .4, cvrcek: .1, krok: .07, kovadlina: .1, cepel: .1, plech: .1, korbel: .5, tluk: .12, drevo: .08, hlina: .15, srp: .2, kamen: .12, pila: .2, ovce: 2, kohout: 20 };
 
 /** dílny, které je slyšet jen zblízka: čím se v nich buší */
 const DILNY = { kovar: 'kovadlina', zbrojir: 'cepel', platner: 'plech' };
 
 export class Sound {
   constructor(g) {
-    this.g = g; const v = Save.pref('vol'); this.vol = v == null || !isFinite(+v) ? .7 : clamp(+v); this.on = Save.pref('snd') !== '0'; this.last = {}; this.n = 0; this.log = {}; this.scan = 0; this.bt = 3;
+    this.g = g; const v = Save.pref('vol'); this.vol = v == null || !isFinite(+v) ? .7 : clamp(+v); this.on = Save.pref('snd') !== '0'; this.last = {}; this.n = 0; this.log = {}; this.scan = 0; this.bt = 3; this.P = {}; this.pust = {};
     const go = () => this.start(); for (const e of ['pointerdown', 'keydown']) addEventListener(e, go, { capture: true, passive: true });
     document.addEventListener('visibilitychange', () => { if (this.c) document.hidden ? this.c.suspend() : this.on && this.c.resume(); });
     addEventListener('click', e => { const b = e.target.closest?.('button'); if (b) this.play(b.id === 'ok' ? 'stavba' : 'klik', .5); });
@@ -93,7 +81,7 @@ export class Sound {
   wire(c) {
     const m = this.m = c.createGain(), k = c.createDynamicsCompressor(); k.threshold.value = -16; k.ratio.value = 5; m.gain.value = this.vol; m.connect(k).connect(c.destination);
     const bed = (type, f, q, lfo, dep) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = nb(c); s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = 0; if (lfo) { const l = c.createOscillator(), d = c.createGain(); l.frequency.value = lfo; d.gain.value = dep; l.connect(d).connect(b.frequency); l.start(); } s.connect(b).connect(g).connect(m); s.start(0, Math.random()); return g.gain; };
-    this.wind = bed('lowpass', 330, .6, .09, 130); this.water = bed('bandpass', 850, .5, .23, 190); this.fire = bed('bandpass', 520, .6, 3.1, 160); this.rain = bed('highpass', 1900, .3);
+    this.wind = bed('lowpass', 330, .6, .09, 130); this.water = bed('bandpass', 850, .5, .23, 190); this.rain = bed('highpass', 1900, .3);
   }
   set(on, vol) { this.on = on; if (vol != null) this.vol = clamp(vol); Save.pref('snd', on ? '1' : '0'); Save.pref('vol', this.vol); if (on) this.start(); if (this.c) { on ? this.c.resume() : this.c.suspend(); this.m.gain.setTargetAtTime(this.vol, this.c.currentTime, .05); } }
   /** zvuk bez místa: tlačítka, hlášení */
@@ -111,24 +99,37 @@ export class Sound {
     const j = p.job?.id, n = p.pose === 'hammer' ? p.tool === 11 ? 'tluk' : DILNY[j] ? '' : j === 'kamenik' ? 'kamen' : 'tluk' : p.pose === 'chop' || p.pose === 'fell' ? 'drevo' : p.pose === 'saw' ? 'pila' : p.pose === 'reap' ? 'srp' : p.pose === 'fish' ? 'zblunk' : 'hlina';
     if (!n) { p.uder = performance.now(); return this.uvnitr(DILNY[j], p, p.in || p.job, .8); } this.at(n, p.x, p.z, .45);
   }
+  /** Nahrávky se načtou, až když jsou poprvé potřeba. Rozbalené jen na 24 kHz, aby hudba nezabrala moc paměti. */
+  async nahraj(jm) {
+    const P = this.P[jm] ||= {}; if (P.b || P.nc) return; P.nc = 1; try { const t = (await import('./nahravky.js'))[jm], d = Uint8Array.from(atob(t), q => q.charCodeAt(0)); P.b = await new OfflineAudioContext(1, 1, 24000).decodeAudioData(d.buffer); } catch (e) { console.warn('Nahrávka se nenačetla:', jm, e); }
+  }
+  /** Nahrávka, která hraje dokola: v hlasitost, pan strana, lp nejvyšší propuštěný kmitočet (přes zeď). Hlasitost se mění plynule. */
+  smycka(jm, { v = 0, pan = 0, lp = 15000, na = .25 } = {}) {
+    const c = this.c, P = this.P[jm] ||= {}; P.v = v; if (v > 0) this.nahraj(jm); if (!c || c.state !== 'running') return; const t = c.currentTime;
+    if (v > 0 && P.b && !P.s) { P.s = c.createBufferSource(); P.s.buffer = P.b; P.s.loop = true; P.g = c.createGain(); P.g.gain.value = 0; P.f = c.createBiquadFilter(); P.f.type = 'lowpass'; P.f.Q.value = .4; P.f.frequency.value = lp; P.p = c.createStereoPanner?.(); P.s.connect(P.f).connect(P.g); if (P.p) P.g.connect(P.p).connect(this.m); else P.g.connect(this.m); P.s.start(t, performance.now() / 1000 % P.b.duration); } // muzikanti hrají dál, i když je zrovna neslyšíš
+    if (!P.s) return; P.g.gain.setTargetAtTime(v, t, v ? na : .5); if (v > 0) { P.ko = t; P.f.frequency.setTargetAtTime(Math.min(lp, 11500), t, .2); P.p?.pan.setTargetAtTime(clamp(pan, -.8, .8), t, .2); } else if (t - (P.ko || 0) > 4) { P.s.stop(); P.s.disconnect(); (P.p || P.g).disconnect(); P.s = null; }
+  }
+  strana(x, z, m = .7) { const C = this.g.cam, e = C.matrixWorld.elements, dx = x - C.position.x, dz = z - C.position.z; return (dx * e[0] + dz * e[2]) / Math.max(8, Math.hypot(dx, dz)) * m; }
   /** jak dobře je slyšet dovnitř stavby: s odkrytou střechou naplno, přes zeď jen zblízka a tlumeně, jinak vůbec */
   slyset(b) { const p = this.g.cam.position, d = Math.hypot(b.x - p.x, b.z - p.z, b.y + 1 - p.y), o = b.open != null, k = o ? clamp((75 - d) / 45) : clamp((38 - d) / 20) * .5; return { k, d, o }; }
-  uvnitr(n, q, b, v) { let { k, d: d0, o } = this.slyset(b); if (!o && q.dst?.out) { o = true; k = clamp((48 - d0) / 24); } /* host na lavici před krčmou */ if (k <= 0) return false; const C = this.g.cam, p = C.position, e = C.matrixWorld.elements, dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz); return this.play(n, v * k, (dx * e[0] + dz * e[2]) / Math.max(8, d) * .7, o || b.def.open ? 0 : n.startsWith('hov') || n === 'smich' ? 620 : 1500); }
-  /** Kovárna buší, jen když v ní kovář opravdu kove, a z krčmy je slyšet hovor, jen když v ní sedí hosté. */
+  uvnitr(n, q, b, v) { let { k, d: d0, o } = this.slyset(b); if (!o && q.dst?.out) { o = true; k = clamp((48 - d0) / 24); } /* host na lavici před krčmou */ if (k <= 0) return false; const C = this.g.cam, p = C.position, e = C.matrixWorld.elements, dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz); return this.play(n, v * k, (dx * e[0] + dz * e[2]) / Math.max(8, d) * .7, o || b.def.open ? 0 : 1500); }
+  /** Kovárna buší, jen když v ní kovář opravdu kove, a v krčmě se hraje, jen když v ní sedí hosté. */
   dilny(dt) {
-    const g = this.g; if (!this.on || !g.speed || g.camp?.hold) return; if ((this.dt = (this.dt || 0) - dt) <= 0) { this.dt = .5; this.blizko = g.blds.filter(b => (DILNY[b.id] || b.id === 'krcma') && !b.fire && !(b.pr < 1) && (this.slyset(b).k > 0 || this.slyset(b).d < 48)); } const L = this.blizko; if (!L?.length) return; const t = performance.now(), raid = g.camp?.raid && !g.camp.raid.over;
+    this.krcma = null; const g = this.g; if (!this.on || !g.speed || g.camp?.hold) return; if ((this.dt = (this.dt || 0) - dt) <= 0) { this.dt = .5; this.blizko = g.blds.filter(b => (DILNY[b.id] || b.id === 'krcma') && !b.fire && !(b.pr < 1) && (this.slyset(b).k > 0 || this.slyset(b).d < 48)); } const L = this.blizko; if (!L?.length) return; const t = performance.now(), raid = g.camp?.raid && !g.camp.raid.over;
     for (const b of L) {
       if (DILNY[b.id]) { for (const p of g.people.list) if (p.job === b && p.in === b && p.pose === 'hammer' && p.st !== 'walk' && t - (p.uder ?? -9e3) > 1800) { p.buch = (p.buch ?? .3) - dt; if (p.buch <= 0) { p.buch = R(.86, .96); this.uvnitr(DILNY[b.id], p, b, .8); } } continue; } // za zavřenými dveřmi člověk není vidět, ale kladivo bije dál
-      if (raid) continue; const H = g.people.list.filter(p => p.in === b && p.job !== b && p.st !== 'walk' && !p.hurt && !(p.cl === 0) && p.pose !== 'sleep'), n = H.length; b.host = n; if (!n) { b.rec = .6; continue; } if ((b.rec = (b.rec ?? .4) - dt) > 0) continue;
-      const p = H[Math.floor(Math.random() * n)], q = Math.random(), k = n < 2 ? .22 : 1; b.rec = n < 2 ? R(2.5, 6) : R(.35, 1.9) * Math.max(.3, 2.2 / n); if (q > k + .1) this.uvnitr('korbel', p, b, .35); else if (q < .07 && n > 2) this.uvnitr('smich', p, b, .34); else if (q < .17) this.uvnitr('korbel', p, b, .4); else this.uvnitr(p.fem ? 'hovorz' : 'hovor', p, b, R(.26, .42));
+      if (raid) continue; const H = g.people.list.filter(p => p.in === b && p.job !== b && p.st !== 'walk' && !p.hurt && !(p.cl === 0) && p.pose !== 'sleep'), n = H.length; b.host = n; const S = this.slyset(b); if (n) b.hralo = t; if (S.k > 0 && t - (b.hralo ?? -9e9) < 2500 && !(this.krcma?.v > S.k)) this.krcma = { v: S.k, n, pan: this.strana(b.x, b.z, .5), lp: S.o ? 15000 : 750 }; // dohrají, i když poslední host zrovna vstal
+      if (!n) { b.rec = .6; continue; } if ((b.rec = (b.rec ?? .4) - dt) > 0) continue; b.rec = R(1.6, 5) * Math.max(.4, 2.5 / n); this.uvnitr('korbel', H[Math.floor(Math.random() * n)], b, .3);
     }
   }
   /** okolí: vítr, voda, oheň, ptáci přes den, cvrčci a sova v noci */
   update(dt) {
-    this.dilny(dt); const g = this.g, c = this.c; if (!this.on || (this.scan -= dt) > 0) return; this.scan = .3; const h = g.hour, n = G.uNight.value, w = g.camp?.season === 3 ? 1 : 0, far = g.cur?.dist || 60, near = clamp(1.25 - far / 150), T = g.tgt || g.view, W = g.world;
+    this.dilny(dt); if ((this.kt = (this.kt || 0) - dt) <= 0) { this.kt = .15; const K = this.on && this.krcma; this.smycka('hudba', K ? { v: K.v * .42, pan: K.pan, lp: K.lp, na: .5 } : {}); this.smycka('hoste', K && K.n > 2 ? { v: K.v * .085 * clamp(K.n / 7, .4, 1), pan: K.pan, lp: Math.min(K.lp, 2600), na: .8 } : {}); }
+    const g = this.g, c = this.c; if (!this.on || (this.scan -= dt) > 0) return; this.scan = .3; const h = g.hour, n = G.uNight.value, w = g.camp?.season === 3 ? 1 : 0, far = g.cur?.dist || 60, near = clamp(1.25 - far / 150), T = g.tgt || g.view, W = g.world;
     if (c && c.state === 'running') {
       const t = c.currentTime; const D = g.deje, st = D?.storm || 0; this.wind.setTargetAtTime(lerp(.05, .16, clamp(far / 220)) * (1 + w * .5 + st * 2.4), t, .8); this.rain.setTargetAtTime((D?.rain || 0) * .075 * (.5 + near * .5), t, .8); let k = 0; if (near > .05) for (let i = 0; i < 24; i++) { const a = i * TAU / 8, r = 6 + (i >> 3) * 16; if (W.H(T.x + Math.sin(a) * r, T.z + Math.cos(a) * r) < -.15) k += [.09, .045, .02][i >> 3]; } this.water.setTargetAtTime(Math.min(.24, k * .4) * near * (w ? .45 : 1), t, .7);
-      let f = 0; for (const b of g.blds) if (b.fire) f = Math.max(f, 1 / (1 + Math.hypot(b.x - T.x, b.z - T.z) / 30)); this.fire.setTargetAtTime(f * .5 * near, t, .5); this.k = { k, near, f };
+      let f = 0, m = 0, F = null; for (const b of g.blds) if (b.fire > 0) { const v = (.45 + .55 * clamp(b.fire)) / (1 + Math.hypot(b.x - T.x, b.z - T.z) / 30); f += v * v; if (v > m) { m = v; F = b; } } f = Math.min(1, Math.sqrt(f)); this.smycka('ohen', F && near > 0 ? { v: f * .58 * near, pan: this.strana(F.x, F.z), lp: lerp(3200, 15000, near), na: .5 } : {}); // z dálky zbude hlavně dunění
+      this.k = { k, near, f };
     }
     if ((this.bt -= .3) > 0) return; const day = n < .35, a = Math.random() * TAU, q = R(12, 55), x = T.x + Math.sin(a) * q, z = T.z + Math.cos(a) * q, fight = g.camp?.raid && !g.camp.raid.over; this.bt = fight ? 4 : day ? R(1, w ? 14 : 4.5) : w ? R(9, 20) : R(.35, 1.1); if (fight || g.deje?.rain > .3) return;
     if (!day) { if (Math.random() < (w ? .5 : .03)) this.at('sova', x, z, .5); else if (!w) this.at('cvrcek', x, z, .6); return; }

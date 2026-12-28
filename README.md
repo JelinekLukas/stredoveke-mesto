@@ -110,7 +110,8 @@ Uložených her může být až dvacet, každá má své jméno (Nabídka, Ulož
 | `js/foes.js` | druhy nepřátel a model beranidla |
 | `js/buildings5.js` | katedrála ve čtyřech etapách |
 | `js/raid.js`, `js/arms.js` | nájezd lapků: útočníci, obránci, šípy, škody; zbraně, zbroj a počítání ran |
-| `js/sound.js` | zvuky skládané v prohlížeči ze šumu a tónů, bez nahrávek; dílny a krčma jsou slyšet jen zblízka a jen když v nich někdo je |
+| `js/sound.js` | zvuky skládané v prohlížeči ze šumu a tónů; dílny a krčma jsou slyšet jen zblízka a jen když v nich někdo je |
+| `js/nahravky.js` | hudba v krčmě, ruch hostů a požár; vyrobené skriptem v `tools/zvuky/`, ručně se neupravuje |
 | `js/world.js`, `js/veg.js`, `js/sky.js` | terén a jeho tvarování, porost, obloha a denní doba |
 | `js/mats.js`, `js/post.js` | materiály a závěrečné efekty obrazu |
 | `js/ui.js`, `js/save.js`, `js/demo.js` | ovládací prvky, ukládání, ukázkové městečko |
@@ -137,7 +138,7 @@ Ostatní testy potřebují Playwright s Chromiem a vypisují naměřené hodnoty
 - `node tests/vylepseni.cjs` – vylepšení staveb, větší sklady a kdo smí jít stavět (skončí chybou, když něco neprojde)
 - `node tests/rodiny.cjs a|b` – a: každý má v noci svou postel, b: svatba, dítě, škola, stáří, pohřeb, panely a uložení (skončí chybou, když něco neprojde)
 - `node tests/detaily.cjs` – miminko v košíku, spaní a výcvik v kasárnách, kam kdo jde, otáčení palisády a okrasné věci (skončí chybou, když něco neprojde)
-- `node tests/zvuky.cjs` – hlasitost a délka každého zvuku, kovadliny a hovor v krčmě jen s lidmi uvnitř a zblízka, ztlumení (skončí chybou, když něco neprojde)
+- `node tests/zvuky.cjs [a|b]` – hlasitost a délka každého zvuku, kovadliny a hudba v krčmě jen s lidmi uvnitř a zblízka, ztlumení (skončí chybou, když něco neprojde)
 - `node tests/zvirata.cjs` – chůze zvířat bez klouzání kopyt, ploty a překryvy, noc, uhýbání lidem (skončí chybou, když něco neprojde)
 - `node tests/kampan.cjs 1 dobry 60 100 0` – automatický hráč projde kampaň a vypíše, proč lidé odcházejí a umírají a z čeho se mění pověst: semínko, styl (`dobry`, `liny`, `nic`, `kral` = až do dostavby katedrály), nejvýš dnů, nejvýš sekund, obtížnost 0 až 2
 - `node tests/hospodarstvi.cjs` – tři dny výroby
@@ -159,6 +160,8 @@ Názvy použitých fotografií jsou na začátku skriptu.
 ## Postavy
 
 Těla vycházejí ze sítě lidského těla z projektu [MakeHuman](https://github.com/makehumancommunity/makehuman) (data CC0).
+`python3 -I tools/zvuky/hudba.py <zdroje> <poslech>` vyrobí `js/nahravky.js`: Saltarello Vincenza Galileiho a tanec Belle qui tiens ma vie z roku 1588 (noty z Mutopie, CC0) zahrané na nahrané nástroje ze sbírky VCSL (CC0), dále požár a ruch hostů z nahrávek, které jsou volné dílo. Zdroje jsou vypsané v hlavičce skriptu.
+
 `python3 tools/zvirata/zvirata.py` vyrobí `js/zvirata.js`: krávy, koně, ovce, prasata, drůbež a holuby, každé zvíře podrobně a hrubě, s klouby a s váhami kostí pro pohyb.
 
 `tools/postavy/stahni.sh` stáhne podklady a vyrobí z nich `js/telo.js`: tělo, ruce, vlasy, vousy, oblečení a kyrys

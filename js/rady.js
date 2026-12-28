@@ -11,6 +11,8 @@ const ACC = {
 };
 /** levné drobnosti, které zpříjemní okolí domu */
 const NICE = ['lavicka', 'zahon', 'ohniste', 'kvetnac', 'kvetiny', 'ker', 'sudy', 'uly', 'drivi', 'bedny', 'strasak', 'koryto', 'trakar', 'oblouk', 'ukazatel', 'kos', 'lucerna'];
+/** bez těchhle staveb městečko nepovýší, radí se proto, i když jinde chybí lidé */
+const GOAL = new Set(['radnice', 'trznice', 'lazne', 'brana', 'vez']);
 /** co se nestaví po víc kusech najednou a co se vyplatí i bez volných rukou */
 const ONE = id => !DEFS[id].line && !DEFS[id].field && !DEFS[id].home, CORE = new Set(['drevorubec', 'statek', 'sklad', 'sypka', 'kamenik', 'hajovna', 'mlyn', 'pekar', 'kovar']);
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -29,7 +31,7 @@ function think(C) {
   const gaps = B.reduce((n, b) => n + (b.def.jobs && !b.off && b.id !== 'kasarny' ? Math.max(0, C.slots(b) - P.filter(p => p.job === b).length) : 0), 0); // volná pracovní místa: když nemá kdo pracovat, nemá smysl stavět další dílny
   const work = B.filter(b => C.open(b)), busy = work.length >= (pop > 30 ? 5 : 3), site = work.find(b => b.idle > 40);
   const need = (id, t, at, o = {}) => {
-    if (C.locked(id) || ONE(id) && work.some(b => b.id === id) || DEFS[id].jobs && !CORE.has(id) && gaps > (has(id) ? 2 : 6) + pop / 20) return null; const c = cost(id), no = C.lack(c), miss = k => (c[k] || 0) > (S[k] || 0); let x = '';
+    if (C.locked(id) || ONE(id) && work.some(b => b.id === id) || DEFS[id].jobs && !CORE.has(id) && !(GOAL.has(id) && R > 1) && gaps > (has(id) ? 2 : 6) + pop / 20) return null; const c = cost(id), no = C.lack(c), miss = k => (c[k] || 0) > (S[k] || 0); let x = '';
     if (no) { if (/nevejde/.test(no)) return R || !/groše/.test(no) ? store('drevo') : null;
       if (miss('kamen') && !has('kamenik') && id !== 'kamenik') { const q = quarry(); if (q) return q; }
       if (miss('nastroje') && !has('kovar') && !C.locked('kovar') && id !== 'kovar') return need('kovar', 'Bez nástrojů se nic většího nepostaví. Postav kovárnu', at);
@@ -49,7 +51,7 @@ function think(C) {
   if (C.req && S[C.req.k] >= C.req.n) return A(`Máš všechno, co chce král: ${RES[C.req.k]} ${C.req.n}. Odevzdej to, zvedne ti to pověst.`, { act: 'give' });
   const owe = B.find(b => b.owe && !b.fire); if (owe && owe.def.jobs) return A(`${owe.def.n} čeká na opravu. Chybí: ${C.bill(owe.owe)}.`, { b: owe });
   // dílny, které stojí
-  for (const b of B) { if (!C.done(b) || b.off || !b.note) continue; const n = b.note; if (n === 'notree') { const h = all('hajovna').find(h => dist(h, b) < 30); if (!h && vejde(C, b)) { const q = need('hajovna', 'Dřevorubec nemá v okolí vzrostlé stromy. Postav vedle něj hájovnu', () => ({ x: b.x, z: b.z, r: 11 })); if (q) return q; } else if (S.drevo < 20) return A('Dřevorubec nemá co kácet a stromky ještě rostou. Přesuň jeho chatu k lesu, je to zdarma.', { b, mv: wood }); } if (n === 'norock') { const q = jinam(C, b); if (q) return A('Kameník už v okolí nemá kámen. Přesuň huť k jinému ložisku, je to zdarma.', { b, mv: () => q }); } if (n === 'nobridge') return A(`${b.def.n}: ${C.why(b)}`, { b }); if (n === 'nofield' && !busy && !B.some(f => f.def.field && dist(f, b) <= REACH.statek)) { if (C.tight === C.day) return A('Kolem statku není místo na pole. Přesuň ho tam, kde je volná půda, je to zdarma.', { b, mv: () => acres(C, mid()) }); const q = need('pole', 'Statek nemá v okruhu pole. Přidej mu ho', () => land(C, b, 60)); if (q) return q; } if (n === 'nofish') return A('Rybář se nedostane k vodě. Přesuň chatrč ke břehu.', { b }); }
+  for (const b of B) { if (!C.done(b) || b.off || !b.note) continue; const n = b.note; if (n === 'notree') { const h = all('hajovna').find(h => dist(h, b) < 30); if (!h && vejde(C, b) && !all('hajovna').some(h => C.done(h) && !crew(h))) { const q = need('hajovna', 'Dřevorubec nemá v okolí vzrostlé stromy. Postav vedle něj hájovnu', () => ({ x: b.x, z: b.z, r: 11 })); if (q) return q; } else if (S.drevo < 20) return A('Dřevorubec nemá co kácet a stromky ještě rostou. Přesuň jeho chatu k lesu, je to zdarma.', { b, mv: wood }); } if (n === 'norock') { const q = jinam(C, b); if (q) return A('Kameník už v okolí nemá kámen. Přesuň huť k jinému ložisku, je to zdarma.', { b, mv: () => q }); } if (n === 'nobridge') return A(`${b.def.n}: ${C.why(b)}`, { b }); if (n === 'nofield' && !busy && !B.some(f => f.def.field && dist(f, b) <= REACH.statek)) { if (C.tight === C.day) return A('Kolem statku není místo na pole. Přesuň ho tam, kde je volná půda, je to zdarma.', { b, mv: () => acres(C, mid()) }); const q = need('pole', 'Statek nemá v okruhu pole. Přidej mu ho', () => land(C, b, 60)); if (q) return q; } if (n === 'nofish') return A('Rybář se nedostane k vodě. Přesuň chatrč ke břehu.', { b }); }
   if (C.season === 2 && C.day > 2 && S.drevo < fire * (1.2 + .75 * (SD - C.dd)) && num('drevorubec') < Math.ceil(pop / 11)) { const q = need('drevorubec', `Na zimu potřebuješ asi ${Math.round(fire * 3.4)} dřeva. Postav dalšího dřevorubce u lesa`, wood); if (q && !busy) return q; }
   const saving = C.season === 2 && S.drevo < fire * 2.6 || C.season === 3 && S.drevo < fire * .95 * (SD - C.dd); // dřevo na topení se nerozdává
   const people = P.filter(p => !p.bye && p.home?.id === 'tabor').length, beds = C.fam.room().length;

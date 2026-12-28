@@ -10,7 +10,7 @@ export const TYPY = {
   soutok: { n: 'Soutok dvou řek', t: 'U řek je nejlepší půda a dost ryb. Voda chrání před lapky, ale za ní už potřebuješ mosty.', les: -.02, uroda: .05, skal: 14, ton: [.96, 1.02, .96] },
   jezera: { n: 'Jezerní kraj', t: 'Jezera mezi lesy a loukami. Ryb je dost, ale na velké město musíš hledat místo.', les: .06, uroda: -.02, skal: 14, ton: [.92, 1, .98] },
   lesy: { n: 'Hluboké lesy', t: 'Dřeva víc, než spotřebuješ. Mýtina je malá a místo na pole musíš nejdřív vykácet.', les: .27, uroda: -.03, skal: 14, ton: [.88, .97, .90] },
-  vrchovina: { n: 'Vrchovina', t: 'Kopce a spousta kamene. Rovného místa a dobré půdy je málo, zato se tu dobře brání.', les: .03, uroda: -.07, skal: 22, ton: [1.04, 1, .92] },
+  vrchovina: { n: 'Vrchovina', t: 'Kopce a spousta kamene. Rovného místa a dobré půdy je málo, zato se tu dobře brání. Nejtěžší krajina.', les: .03, uroda: -.07, skal: 22, ton: [1.04, 1, .92] },
   rovina: { n: 'Úrodná rovina', t: 'Široká pole a nejlepší půda. Lesa a kamene je málo, tak s nimi šetři.', les: -.25, uroda: .13, skal: 8, ton: [1.10, 1.03, .86] },
   pobrezi: { n: 'Pobřeží', t: 'Na jedné straně moře, odtud lapkové nepřijdou. Plno ryb, půda u vody je písčitá.', les: -.03, uroda: -.02, skal: 13, ton: [1.02, 1.02, .94] },
 };

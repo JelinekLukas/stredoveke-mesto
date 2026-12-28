@@ -55,7 +55,7 @@ export class Forest {
   constructor(scene, world, q) {
     this.world = world; this.trees = []; this.q = q; const mat = foliageMaterial(), dm = foliageDepth(); this.kinds = [];
     const mk = [s => broadleaf(3, s, OAK), s => broadleaf(8, s, BIR), s => spruce(5, s), s => bush(4, s), s => broadleaf(12, s, { ...OAK, leaf: 11, R: 4.2, h: 10 })];
-    for (const f of mk) { const G = [f(true), f(false)]; this.kinds.push([true, false, false].map((hi, l) => { const g = G[Math.min(l, 1)], cap = hi ? 1400 : 9000, m = new THREE.InstancedMesh(g, mat, cap); m.count = 0; m.customDepthMaterial = dm; m.castShadow = l < 2; m.receiveShadow = hi; m.frustumCulled = false; scene.add(m); return m; })); }
+    for (const f of mk) { const G = [f(true), f(false)]; this.kinds.push([true, false, false].map((hi, l) => { const g = G[Math.min(l, 1)], cap = hi ? 1400 : 13000, m = new THREE.InstancedMesh(g, mat, cap); m.count = 0; m.customDepthMaterial = dm; m.castShadow = l < 2; m.receiveShadow = hi; m.frustumCulled = false; scene.add(m); return m; })); }
     this.geo = this.kinds.map(k => k[0].geometry); this.mat = mat; this.last = V(1e9, 0, 0); this.M = new THREE.Matrix4(); this.far = []; this.seedFar();
   }
   /** lesy mimo stavební oblast – jen kulisa, neukládají se */
@@ -70,7 +70,7 @@ export class Forest {
   update(cam, V) {
     if (!this.dirty && this.ver === V.ver) return; this.ver = V.ver; this.dirty = false; const near = this.q.treeLod ** 2, c = this.kinds.map(() => [0, 0, 0]), K = this.kinds, M = this.M;
     const put = t => {
-      const k = t.s * t.g, h = 13 * k; if (!V.sees(t.x, t.y + h * .5, t.z, h * .75 + 1, h)) return; const n = c[t.sp], d = (t.x - cam.x) ** 2 + (t.z - cam.z) ** 2 + (t.y + 5 - cam.y) ** 2, l = d < near && n[0] < 1400 ? 0 : V.shade(t.x, t.y, t.z, 16) ? 1 : 2; if (n[l] >= 9000) return;
+      const k = t.s * t.g, h = 13 * k; if (!V.sees(t.x, t.y + h * .5, t.z, h * .75 + 1, h)) return; const n = c[t.sp], d = (t.x - cam.x) ** 2 + (t.z - cam.z) ** 2 + (t.y + 5 - cam.y) ** 2, l = d < near && n[0] < 1400 ? 0 : V.shade(t.x, t.y, t.z, 16) ? 1 : 2; if (n[l] >= 13000) return;
       if (!t.m || t.mk !== k || t.mf !== t.fall || t.my !== t.y) { t.mk = k; t.mf = t.fall; t.my = t.y; _e.set(t.fall || 0, t.a, 0, 'YXZ'); M.compose(_p.set(t.x, t.y, t.z), _q.setFromEuler(_e), _s.set(k, k * (.92 + ((t.a * 7) % 1) * .2), k)); t.m = new Float32Array(M.elements); }
       K[t.sp][l].instanceMatrix.array.set(t.m, n[l]++ * 16);
     };

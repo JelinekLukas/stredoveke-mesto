@@ -4,6 +4,7 @@ import { DEFS, CATS, proto } from './buildings.js'; import { kam, naMiste } from
 import { full } from './family.js';
 import { lvl, RANK, cost, RES } from './camp.js';
 import { INFO, mzda } from './info.js';
+import { $, el } from './util.js';
 import { UP } from './up.js';
 import { KIND } from './foes.js';
 import { SPECIES } from './veg.js';
@@ -12,7 +13,6 @@ import { G } from './mats.js';
 import * as Save from './save.js';
 import { CampUI } from './campui.js';
 import { WEAPON, ITEM } from './arms.js';
-const $ = s => document.querySelector(s), el = (t, a = {}, ...k) => { const e = document.createElement(t); for (const q in a) q.startsWith('on') ? e.addEventListener(q.slice(2), a[q]) : q === 'text' ? e.textContent = a[q] : e.setAttribute(q, a[q]); e.append(...k); return e; };
 const LAND = [['road', { mat: 'dirt', w: 3.4 }, 'Polní cesta', '#8f7656'], ['road', { mat: 'cobble', w: 4.4 }, 'Dlážděná ulice', '#8b857a'], ['road', { mat: 'cobble', w: 11 }, 'Dlážděné náměstí', '#a29b8d'], ...SPECIES.map((n, i) => ['tree', { sp: i, r: i === 3 ? 4 : 8 }, n, ['#5d7530', '#8ea34e', '#33492a', '#69803a', '#b98a35'][i]]), ['axe', { r: 7 }, 'Vykácet stromy', '#a8452f']];
 // tvarování terénu: nástroj, velikost, název, obrázek, nápověda
 const TERR = [['up', 16, 'Zvednout kopec', 'M2 38Q16 36 22 22T31 12T40 22T60 38Z', 'Drž a terén roste. Malý štětec upraví jen svah u domu, velký zvedne i dům.'], ['down', 14, 'Snížit terén', 'M2 12H16Q22 12 25 22T31 32T37 22T46 12H60V38H2Z', 'Drž a terén klesá.'], ['mount', 46, 'Pohoří', 'M1 38L15 17L22 25L34 4L44 20L49 14L61 38Z', 'Drž a táhni, roste skalnatý hřeben.'], ['flat', 14, 'Zarovnat', 'M2 24H60V38H2Z', 'Začni tam, kde je výška správná, a táhni.'], ['smooth', 16, 'Uhladit', 'M2 38V28Q17 14 31 24T60 22V38Z', 'Drž přes hrboly, které chceš zjemnit.'], ['water', 9, 'Jezero a příkop', 'M2 18H12Q16 32 31 32T50 18H60V38H2Z', 'Táhni a vznikne voda. Funguje v nížině.'], ['reset', 18, 'Vrátit původní', 'M30 8A15 15 0 1 1 16 27H22A9 9 0 1 0 30 14V21L18 11L30 1Z', 'Drž a krajina se vrátí do původní podoby.']];

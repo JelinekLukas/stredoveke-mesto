@@ -7,7 +7,7 @@ const LAYERS = { plaster: 2.6, timber: 1.3, planks: 1.4, rubble: 2.6, ashlar: 3.
   cobble: 2.6, dirt: 3, grass: 2.4, litter: 2.2, rock: 6, gravel: 2, soil: 3, straw: 1.6, cloth: .5, iron: .8, plain: 1, bark: 1.4, rings: 1, wicker: 1.5, glass: .75 };
 export const NAMES = Object.keys(LAYERS);
 // povrchy počítané přímo na grafické kartě: ostré i zblízka, souřadnice jsou v metrech
-const PROC = ['forged', 'wood', 'crust', 'glaze', 'clay', 'rind', 'leather', 'weave', 'flesh', 'srst', 'vlna', 'peri', 'duziny', 'omitka'], NT = NAMES.length;
+const PROC = ['forged', 'wood', 'crust', 'glaze', 'clay', 'rind', 'leather', 'weave', 'flesh', 'srst', 'vlna', 'peri', 'duziny', 'omitka', 'znak'], NT = NAMES.length;
 export const LAYER = Object.fromEntries([...NAMES, ...PROC].map((n, i) => [n, i]));
 export const SIZE = [...NAMES.map(n => LAYERS[n]), ...PROC.map(() => 1)];
 /** P místo v tělese, T souřadnice po povrchu (y po délce), c odstín, N normála (vzhůru = y) → barva, drsnost, kovovost, reliéf v metrech */
@@ -36,7 +36,7 @@ export const G = {
   uTime: { value: 0 }, uNight: { value: 0 }, uLit: { value: .6 }, uWind: { value: 1 },
   uSun: { value: new THREE.Vector3(0, 1, 0) }, uFogCol: { value: new THREE.Color() }, uFogSun: { value: new THREE.Color() }, uFogDen: { value: 1 / 1900 },
   uCloud: { value: .5 }, uSnow: { value: 0 }, uFert: { value: 0 }, tFert: { value: null }, uNF: { value: 0 }, tCol: { value: null }, tHair: { value: null }, tNrm: { value: null },
-  tSplat: { value: null }, tHeight: { value: null }, uCam: { value: new THREE.Vector3() },
+  tErb: { value: null }, tSplat: { value: null }, tHeight: { value: null }, uCam: { value: new THREE.Vector3() },
 };
 
 export async function loadTextures(res, onProgress) {
@@ -123,15 +123,22 @@ export function kitMaterial({ ghost = false, limbs = '', key = 'kit' } = {}) {
   return patch(m, {
     key: key + (ghost ? 'g' : ''), uniforms: u,
     vPars: `${limbs ? '\n#define tuv uv\n' : 'attribute vec2 tuv; '}attribute vec3 tint; attribute vec4 mat; ${limbs ? '' : 'varying vec3 vP; '}varying vec2 vT; varying vec3 vC; flat varying vec4 vM; varying float vLY; flat varying float vSeed;\n` + (limbs?.pars || ''),
-    vNormal: limbs?.normal || '',
+    vNormal: limbs?.normal || `float zn_=mat.x>${LAYER.znak}.-.5&&mat.w>.5?mat.w/250.:0.,zf_=0.; /* vlajka: vzdálenost od žerdi, čím dál, tím víc vlaje */
+if(zn_>0.){ float s0=0.;
+#ifdef USE_INSTANCING
+ s0=fract(sin(dot(floor(instanceMatrix[3].xz*4.),vec2(12.9898,78.233)))*43758.5453);
+#endif
+ zf_=zn_*7.5-uTime*3.6+s0*40.; float kz=(cos(zf_)*7.5*.11*zn_+sin(zf_)*.11)/2.3; objectNormal=normalize(objectNormal+vec3(-kz*sign(objectNormal.z)*1.6,0.,0.)); }`,
     vBegin: `${limbs ? '' : 'vP=position; '}vT=tuv; vC=tint*2.; vM=mat; vLY=position.y; vSeed=0.;
 #ifdef USE_INSTANCING
  vSeed=fract(sin(dot(floor(instanceMatrix[3].xz*4.),vec2(12.9898,78.233)))*43758.5453);
 #endif
-` + (limbs?.begin || `if(mat.z>2.5){ float g3=smoothstep(-.25,.45,sin(uTime*.45+mat.y*.7+vSeed*40.)); transformed.y-=mat.w/250.*g3*(.96+.04*sin(uTime*5.+mat.y)); }`),
-    fPars: `${limbs ? '' : 'varying vec3 vP; '}uniform highp sampler2DArray tCol,tNrm; uniform float uLit; varying vec2 vT; varying vec3 vC; flat varying vec4 vM; varying float vLY; flat varying float vSeed;` + (ghost ? 'uniform vec3 uGhost;' : '') + (limbs?.fpars || '') + TBN + PM + 'float voda_=0.;\n',
+` + (limbs?.begin || `if(zn_>0.){ transformed.z+=sin(zf_)*.11*zn_+sin(zf_*.43+1.)*.10*zn_*zn_; transformed.y+=sin(zf_*.7+position.y*1.5)*.035*zn_; }
+if(mat.z>2.5){ float g3=smoothstep(-.25,.45,sin(uTime*.45+mat.y*.7+vSeed*40.)); transformed.y-=mat.w/250.*g3*(.96+.04*sin(uTime*5.+mat.y)); }`),
+    fPars: `${limbs ? '' : 'varying vec3 vP; '}uniform highp sampler2DArray tCol,tNrm; uniform sampler2D tErb; uniform float uLit; varying vec2 vT; varying vec3 vC; flat varying vec4 vM; varying float vLY; flat varying float vSeed;` + (ghost ? 'uniform vec3 uGhost;' : '') + (limbs?.fpars || '') + TBN + PM + 'float voda_=0.;\n',
     fMap: `int LA=int(vM.x+.5); vec3 tc=vec3(vT,vM.x); vec3 al=texture(tCol,tc).rgb*vC;
- if(LA>=${NT}) al=pm(LA-${NT},vP,vT,${limbs?.barva || 'vC'},inverseTransformDirection(normalize(vNormal),viewMatrix)); else {
+ if(LA==${LAYER.znak}){ /* látka s obrazem znaku */ float vl=.5+.5*sin(vT.x*2600.)*sin(vT.y*2600.),fz=smoothstep(.0012,.0003,length(fwidth(vT))); al=texture(tErb,vT).rgb*vC*mix(.95,.86+.18*vl,fz); pmR=.86; pmH=0.; }
+ else if(LA>=${NT}) al=pm(LA-${NT},vP,vT,${limbs?.barva || 'vC'},inverseTransformDirection(normalize(vNormal),viewMatrix)); else {
  ${limbs ? `if(LA==${LAYER.iron}){ vec3 st=vC*vec3(.115,.122,.13); al=mix(al,st*(.8+.4*dot(al,vec3(1.))/max(.001,dot(vC*vec3(.36),vec3(1.)))),.86); }
  ${limbs.face}` : `vec2 mq=vWPos.xz+vWPos.y*.7; float mac=fbm(mq*.55);
  if(LA==${LAYER.plaster}){ /* hladká omítka, místy opadaná až na hrubé jádro */ vec3 pp=vP+vSeed*37.; pmK=smoothstep(.60,.68,vn3(pp*.75)*.62+vn3(pp*2.7)*.28+vn3(pp*9.)*.10); vec3 om=pm(13,vP+vec3(vSeed*37.,0.,0.),vT,vC,vec3(0.,0.,1.))*.98; al=mix(om,al*.86,pmK); vec3 pc=vSeed<.3?vec3(1.06,1.03,.98):vSeed<.55?vec3(1.04,.94,.78):vSeed<.75?vec3(1.05,.88,.76):vec3(.93,.95,.9); al*=pc; }

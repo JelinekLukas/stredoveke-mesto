@@ -22,7 +22,7 @@ export class Geo {
   quad(a, b, c, d, L, t, o = {}) {
     const n = o.n || new THREE.Vector3().crossVectors(b.clone().sub(a), d.clone().sub(a)).normalize(); if (!n.lengthSq()) return; const s = SIZE[LAYER[L]], T = tintOf(t);
     let uv = o.uv; if (!uv) { const w = a.distanceTo(b), h = a.distanceTo(d), ou = o.ou ?? this.r() * 9, ov = o.ov ?? this.r() * 9; uv = o.swap ? [[ou, ov], [ou, ov - w], [ou + h, ov - w], [ou + h, ov]] : [[ou, ov], [ou + w, ov], [ou + w, ov - h], [ou, ov - h]]; }
-    const q = [a, b, c, d].map((v, i) => this.vert(v, o.ns ? o.ns[i] : n, uv[i][0] / s, uv[i][1] / s, L, T, o.glow || 0, o.flag || 0, o.id || 0)); this.i.push(q[0], q[1], q[2], q[0], q[2], q[3]);
+    const q = [a, b, c, d].map((v, i) => this.vert(v, o.ns ? o.ns[i] : n, uv[i][0] / s, uv[i][1] / s, L, T, o.glow || 0, o.flag || 0, o.ids ? o.ids[i] : o.id || 0)); this.i.push(q[0], q[1], q[2], q[0], q[2], q[3]);
   }
   poly(pts, L, t, o = {}) { // konvexní mnohoúhelník, uv z os roviny
     const n = new THREE.Vector3().crossVectors(pts[1].clone().sub(pts[0]), pts[2].clone().sub(pts[0])).normalize(), s = SIZE[LAYER[L]], T = tintOf(t);

@@ -361,7 +361,7 @@ export class Camp {
   }
   give() { const q = this.req, S = this.g.sim.res; if (!q || S[q.k] < q.n) return; S[q.k] -= q.n; S.grose += q.pay; this.fame(q.fame ?? 9); this.mood(3); this.req = null; this.nreq = this.day + 3; this.g.ui.hint(`Král děkuje. Groše +${q.pay}, pověst +${q.fame ?? 9}.`); }
   /** Obchod: B = {zboží: +koupit / −prodat}. Vrací, kolik grošů zbude tobě a kolik kupcům. */
-  deal(B) { let g = this.g.sim.res.grose, p = this.purse; for (const k in B) { const m = B[k] > 0 ? B[k] * PRICE[k] * V.prirazka() : B[k] * PRICE[k]; g -= m; p += m; } return { grose: g, purse: p }; }
+  deal(B) { let g = this.g.sim.res.grose, p = this.purse; for (const k in B) { const m = B[k] > 0 ? B[k] * PRICE[k] * V.prirazka() : B[k] * PRICE[k] * V.vykup(k); g -= m; p += m; } return { grose: g, purse: p }; }
   canDeal(B, k, n) { const S = this.g.sim.res, N = { ...B, [k]: (B[k] || 0) + n }, d = this.deal(N), a = Math.floor(S[k]) + N[k]; return d.grose >= 0 && d.purse >= 0 && a >= 0 && (N[k] <= 0 || a <= this.cap(k)); }
   settleDeal(B) { const S = this.g.sim.res, d = this.deal(B); if (d.grose < 0 || d.purse < 0) return false; for (const k in B) S[k] = Math.max(0, S[k] + B[k]); S.grose = d.grose; this.purse = d.purse; this.g.dirtySave = true; return true; }
   // ------------------------------------------------ požár

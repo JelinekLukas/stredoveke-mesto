@@ -22,3 +22,6 @@ export function noise2(x, y) {
 }
 export function fbm2(x, y, o = 4) { let a = .5, s = 0; for (let i = 0; i < o; i++) { s += a * noise2(x, y); const t = x * 1.6 - y * 1.2; y = x * 1.2 + y * 1.6 + 7.3; x = t + 3.1; a *= .5; } return s; }
 export function ridged2(x, y, o = 5) { let a = .5, s = 0, w = 1; for (let i = 0; i < o; i++) { let n = 1 - Math.abs(noise2(x, y)); n *= n * w; w = clamp(n * 1.6); s += a * n; const t = x * 1.6 - y * 1.2; y = x * 1.2 + y * 1.6 + 7.3; x = t + 3.1; a *= .5; } return s; }
+
+// drobnosti pro panely
+export const $ = s => document.querySelector(s), el = (t, a = {}, ...k) => { const e = document.createElement(t); for (const q in a) q.startsWith('on') ? e.addEventListener(q.slice(2), a[q]) : q === 'text' ? e.textContent = a[q] : e.setAttribute(q, a[q]); e.append(...k); return e; };

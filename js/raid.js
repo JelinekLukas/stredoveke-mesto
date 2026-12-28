@@ -193,7 +193,7 @@ export class Raid {
   }
   /** k lapkům nevede cesta: vojáci se postaví za bránu nebo palisádu, do které se právě seká */
   post(s) { const N = this.g.nav, b = this.g.blds.filter(b => b.hurtBy && !b.br).sort((a, c) => c.hurtBy - a.hurtBy)[0]; if (!b) return null; const o = { x: s[0], z: s[1] }; for (const m of [4.5, -4.5]) { const q = { x: b.x + Math.sin(b.ry) * m, z: b.z + Math.cos(b.ry) * m }; if (N.free(q.x, q.z) && N.link(o, q)) return N.path(...s, q.x, q.z); } return null; }
-  count(b, ok) { const s = this.shots[b.uid] ||= [0, 0]; s[0]++; if (ok) s[1]++; }
+  count(b, ok) { if (!b) return; const s = this.shots[b.uid] ||= [0, 0]; s[0]++; if (ok) s[1]++; }
   /** strážný na věži; z vyvýšeného místa dostřelí dál */
   shoot(p, dt, L) {
     const J = p.job, T = TOWER[J?.id]; if (!T) return; p.cd -= dt; let f = null, m = 1e9, R = 0; for (const q of L) { const d = dist(p, q), r = reachTo(J.id, J.y, q.y); if (d < r && d < m) { m = d; f = q; R = r; } } p.arm = [23, 0]; if (!f) { p.pose = 'guard'; p.cd = Math.max(p.cd, .6); return; }

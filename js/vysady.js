@@ -4,7 +4,7 @@
 export const VYSADY = {
   selske: { r: 1, n: 'Selské právo', co: 'Každé pole dá o 30 % víc obilí.', za: 'S podzimní daní chce král i desátek: jedno obilí za každého obyvatele.' },
   lesni: { r: 1, n: 'Lesní právo', co: 'Z každého stromu je o čtvrtinu víc dřeva a stromky rostou dvakrát rychleji.', za: 'Vysoká zvěř patří králi a chodí se pást na pole. Sklizeň je o 10 % menší.' },
-  horni: { r: 1, n: 'Horní právo', co: 'Kameníci přinesou o polovinu víc kamene a ložiska vydrží déle.', za: 'Horníci jsou svobodní lidé: každý kameník bere groš denně.' },
+  horni: { r: 1, n: 'Horní právo', co: 'Kameníci přinesou o polovinu víc kamene, ložiska vydrží déle a kupci dají za kámen a nástroje o polovinu víc.', za: 'Horníci jsou svobodní lidé: každý kameník bere groš denně.' },
   sklad: { r: 2, n: 'Právo skladu', co: 'Kupci musí zastavit i v létě, mají o polovinu víc peněz a prodávají o čtvrtinu levněji.', za: 'O bohatství se ví. Lapkové chodí o den dřív a je jich o pětinu víc.' },
   varecne: { r: 2, n: 'Várečné právo', co: 'Z jedné várky je o polovinu víc piva a každé vypité pivo vynese dvakrát tolik.', za: 'Lidé si zvyknou. Vypijí o polovinu víc a když pivo dojde, zlobí je to dvakrát tolik.' },
   pevnostni: { r: 2, n: 'Pevnostní právo', co: 'Hradby, palisády, brány a věže stojí o třetinu míň. Stráže a vojáci v kasárnách slouží bez platu.', za: 'Podzimní královská daň je o polovinu vyšší.' },
@@ -32,7 +32,7 @@ export function vyber(C, k) {
   const v = VYSADY[k]; if (!v || !dluh(C).includes(v.r)) return; C.vys.push(k); sync(C); C.fam.write('s', `Král udělil výsadu: ${v.n}.`); const S = C.g.sim.res;
   if (k === 'vojsko') for (const q of ['mec', 'stit', 'helma', 'kyrys', 'nohavice']) C.arm[q] = (C.arm[q] || 0) + 4;
   if (k === 'svobodne') { C.req = null; C.t.come = Math.min(C.t.come, 40); }
-  C.g.snd?.play('vyhra', .6); C.g.ui.hint(`Sídlo má novou výsadu: ${v.n}.`); C.g.erby?.redraw(); C.g.dirtySave = true; C.g.changed(); C.g.ui.refresh?.(); C.g.ui.mark?.();
+  C.g.snd?.play('vyhra', .6); C.g.ui.hint(`Sídlo má novou výsadu: ${v.n}.`); C.g.dirtySave = true; C.g.changed(); C.g.ui.refresh?.(); C.g.ui.mark?.();
 }
 /** (testy si dotaz vypínají přes __opts.vys = 0) zeptá se sama, jednou za každou hodnost; staré uložené hry se takhle zeptají dodatečně */
 export function hlidej(C) { if (globalThis.__opts?.vys === 0 || C.vysQ >= C.rank || C.dialog || C.raid) return; const r = ++C.vysQ; if (dluh(C).includes(r)) nabidka(C, r); }
@@ -47,3 +47,5 @@ export const prirazka = () => has('sklad') ? 1.5 : 2;
 /** denní platy: kdo je bere navíc a kdo slouží zadarmo */
 export const platy = C => (has('horni') ? C.staff(['kamenik']) : 0) + (has('vojsko') ? C.staff(['kasarny', 'tvrz', 'palac']) : 0) - (has('pevnostni') ? C.staff(['brana', 'vez', 'pvez', 'kasarny']) : 0);
 export const desatek = C => has('selske') ? C.pop : 0;
+/** o kolik víc dají kupci za zboží, když ho prodáváš */
+export const vykup = k => LAW.has('horni') && (k === 'kamen' || k === 'nastroje') ? 1.5 : 1;

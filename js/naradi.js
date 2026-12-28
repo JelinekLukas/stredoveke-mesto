@@ -1,6 +1,7 @@
 // Nástroje a zbraně do ruky. Leží v dlani: úchop v počátku, osa z dopředu podél násady,
 // y vzhůru, x do strany. Ostří sekery míří dolů (-y). Rozměry jsou v metrech.
-import { lerp } from './util.js';
+import * as THREE from 'three';
+import { lerp, TAU } from './util.js';
 
 const TMAVE = [.36, .36, .38], KOV = [.56, .57, .60], OSTRI = [1.0, 1.02, 1.06], MOSAZ = [.95, .62, .24], JASAN = '#a98558', DUB = '#7d5a38', KUZE = '#4e2f1d';
 /** násada: mírně prohnutá, v úchopu ohmataná (tmavší) */
@@ -84,3 +85,32 @@ export const prut = (g, lo) => { g.tube([[0, 0, -.32], [0, .01, .2], [0, .06, 1.
 export function pochoden(g, lo) { nasada(g, lo, -.16, .5, .0175, { sirka: 1, barva: DUB, ohyb: .003 }); g.at(0, 0, .43, 0, () => { g.lathe([[.0215, 0], [.034, .02], [.044, .07], [.046, .13], [.036, .17], [0, .185]], lo ? 7 : 12, 'cloth', '#3a2a1c'); if (!lo) for (const y of [.035, .075, .115]) g.at(0, y, 0, 0, () => g.torus(.043, .006, 'cloth', '#2a1d13', 12), HP, .2); g.lathe([[.024, -.012], [.0235, .012]], lo ? 6 : 12, 'forged', TMAVE); }, HP); }
 /** hůl s vyrostlou hlavicí (osa y) */
 export const hul = (g, lo) => { g.tube([[0, .02, .10], [.006, .3, .075], [-.004, .62, .05], [0, .88, .032]], [[.0115, .0115], [.0125, .0125], [.0135, .0135], [.0145, .0145]], lo ? 5 : 9, 'wood', '#6d4d2f', { n: lo ? 3 : 10, up: [0, 0, 1] }); g.blob(0, .905, .03, .026, .023, .036, 'wood', '#6d4d2f', lo ? 6 : 11); g.at(0, 0, .102, 0, () => g.lathe([[.014, .015], [.0135, .05]], lo ? 5 : 9, 'forged', TMAVE), -.09); };
+
+// ------------------------------------------------ hudební nástroje
+/** Loutna: bod(s, w, h) = s podél od konce korpusu ke krku, w napříč, h kolmo k desce (kladné ven ke strunám). */
+export function loutna(g, lo, bod) {
+  const V = (s, w, h) => new THREE.Vector3(...bod(s, w, h)), W = [[0, .0], [.012, .052], [.04, .094], [.085, .131], [.14, .152], [.19, .155], [.24, .145], [.29, .122], [.34, .092], [.385, .064], [.425, .042], [.46, .030]], N = lo ? 5 : 9, S = lo ? W.filter((_, i) => i % 2 === 0 || i === W.length - 1) : W, up = V(0, 0, 1).sub(V(0, 0, 0)).normalize();
+  const Z = ([s, w], i) => { const a = i / N * Math.PI; return V(s, Math.cos(a) * w, -Math.sin(a) * w * .74); }, D = V(1, 0, 0).sub(V(0, 0, 0)).cross(V(0, 1, 0).sub(V(0, 0, 0))).dot(up) > 0, Q = (a, b, c, d, ...r) => D ? g.quad(a, b, c, d, ...r) : g.quad(a, d, c, b, ...r);
+  for (let i = 0; i < N; i++) for (let j = 1; j < S.length; j++) Q(Z(S[j - 1], i), Z(S[j - 1], i + 1), Z(S[j], i + 1), Z(S[j], i), 'glaze', i % 2 ? '#8a4a22' : '#b3743a'); // žebra korpusu ze dvou dřev
+  for (let j = 1; j < S.length; j++) { const [a, w] = S[j - 1], [b, v] = S[j]; Q(V(a, -w, 0), V(b, -v, 0), V(b, v, 0), V(a, w, 0), 'wood', '#d8b27a'); if (!lo) for (const e of [1, -1]) { const p = (s, x) => V(s, e * Math.max(0, x), .0015); e > 0 ? Q(p(a, w - .007), p(b, v - .007), p(b, v), p(a, w), 'plain', '#4a2a16') : Q(p(a, w), p(b, v), p(b, v - .007), p(a, w - .007), 'plain', '#4a2a16'); } }
+  const L = (a, b, w0, w1, h0, h1, t, m = 'plain') => { const c = [V(a, -w0, h1), V(b, -w1, h1), V(b, w1, h1), V(a, w0, h1)], d = [V(a, -w0, h0), V(b, -w1, h0), V(b, w1, h0), V(a, w0, h0)]; Q(c[0], c[1], c[2], c[3], m, t); Q(d[3], d[2], d[1], d[0], m, t); for (let i = 0; i < 4; i++) { const k = (i + 1) % 4; Q(d[i], d[k], c[k], c[i], m, t); } }; // hranolek podél nástroje
+  L(.44, .70, .030, .024, -.024, -.001, '#5f3b20'); L(.345, .70, .026, .021, -.001, .004, '#2a1a12'); L(.075, .088, .062, .062, 0, .008, '#3a2115'); L(.697, .704, .023, .023, .003, .008, '#efe6cf');
+  { const n = lo ? 8 : 18, r = .037, c = .245, P = (a, k, h) => V(c + Math.cos(a) * r * k, Math.sin(a) * r * k, h), F = (k, h, t) => { for (let i = 0; i < n; i += 2) { const a = i / n * TAU, b = (i + 1) / n * TAU, d = (i + 2) / n * TAU; Q(V(c, 0, h), P(a, k, h), P(b, k, h), P(d, k, h), 'plain', t); } }; F(1.16, .0012, '#8a5a30'); F(1, .002, '#1c110b'); if (!lo) for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, b = a + TAU / 3; g.beam(bod(c + Math.cos(a) * r * .95, Math.sin(a) * r * .95, .0028), bod(c + Math.cos(b) * r * .95, Math.sin(b) * r * .95, .0028), .003, .0015, 'plain', '#b98a4e'); } } // rozeta
+  const K = (s, w, h) => bod(.70 + s * .22, w, -.012 - s); // hlavice zahnutá dozadu
+  g.loft([[0, .024], [.08, .021], [.165, .016]].map(([s, w]) => [K(s, -w, .0), K(s, w, 0), [...bod(.70 + s * .22 - .022, w, -.016 - s)], [...bod(.70 + s * .22 - .022, -w, -.016 - s)]]), 'plain', '#54321a', { crease: .8 });
+  if (!lo) { for (let i = 0; i < 5; i++) for (const e of [1, -1]) { const s = .03 + i * .027, x = .70 + s * .22 - .011; g.beam(bod(x, e * .014, -.012 - s), bod(x, e * .046, -.012 - s), .0055, .0055, 'plain', '#2a1a12'); g.beam(bod(x, e * .044, -.012 - s), bod(x, e * .056, -.012 - s), .004, .014, 'plain', '#3a2417'); } for (let i = 0; i < 7; i++) { const s = .395 + .042 * i * (1 - i * .022); if (s < .69) L(s, s + .0022, .0255, .0255, .004, .0052, '#d8c9a4'); } }
+  for (let i = 0; i < (lo ? 3 : 6); i++) { const w = lerp(-1, 1, i / (lo ? 2 : 5)); g.beam(bod(.082, w * .044, .0085), bod(.701, w * .017, .0085), .0014, .0014, 'plain', '#f2e8cc', { skip: '-' }); }
+}
+/** Zobcová flétna v dlani: −z náustek, +z spodní konec; dlaň je .285 m od úst. */
+export function fletna(g, lo) {
+  const D = '#9a6a35', T = '#5f3a1c', P = [[-.290, .0055, T], [-.282, .0125, T], [-.245, .0150, D], [-.205, .0155, D], [-.198, .0195, T], [-.180, .0195, T], [-.173, .0150, D], [.050, .0135, D], [.057, .0180, T], [.074, .0180, T], [.081, .0135, D], [.120, .0145, D], [.150, .0200, T], [.156, .0185, T]], n = lo ? 6 : 14;
+  g.loft(P.map(([z, r]) => Array.from({ length: n }, (_, i) => { const a = i / n * TAU; return [Math.cos(a) * r, Math.sin(a) * r, z]; })), 'glaze', P.map(p => p[2]), { crease: .4 }); g.disc && g.at(0, 0, .157, 0, () => g.disc(.0115, 0, n, 'plain', '#150c07'), HP);
+  if (!lo) { for (let i = 0; i < 6; i++) g.at(0, .0140 - i * .0002, -.150 + i * .033 + (i > 2 ? .012 : 0), 0, () => g.disc(.0045, .0008, 8, 'plain', '#150c07')); g.box(0, .0125, -.232, .010, .003, .012, 'plain', '#150c07', { skip: '-' }); }
+}
+/** Bubínek: dřevěná obruč, kůže a stažené provazy. S = střed u pasu (i s popruhem), bez něj nástroj na zádech. */
+export function buben(g, lo, S) {
+  const r = .150, h = .165, n = lo ? 10 : 22, f = () => { g.lathe([[r, -h], [r, 0]], n, 'planks', '#a5452f'); for (const y of [-h, -.022]) g.lathe([[r + .001, y - .002], [r + .009, y], [r + .009, y + .020], [r + .001, y + .022]], n, 'plain', '#d9b24a'); g.disc(r + .002, .004, n, 'plain', '#ead9b4'); g.disc(r * .55, .0048, n, 'plain', '#e0caa0'); g.push(0, -h, 0, 0, Math.PI); g.disc(r + .002, .004, n, 'plain', '#d8c49c'); g.pop(); if (!lo) for (let i = 0; i < 11; i++) for (const e of [0, 1]) { const a = (i + e * .5) / 11 * TAU, b = (i + .5 + e * .5) / 11 * TAU, R = r + .006; g.beam([Math.sin(a) * R, e ? -.02 : -h + .02, Math.cos(a) * R], [Math.sin(b) * R, e ? -h + .02 : -.02, Math.cos(b) * R], .005, .005, 'cloth', '#efe4c8'); } };
+  if (!S) return f(); g.at(S[0], S[1], S[2], 0, f, .20, .16);
+  const K = [[S[0] - .115, S[1] - .05, S[2] - .055], [-.155, 1.22, .185], [-.140, 1.36, .150], [-.120, 1.475, .055], [-.105, 1.490, -.02], [-.060, 1.40, -.115], [.05, 1.22, -.150], [.165, 1.05, -.110], [.215, 1.00, .02], [.155, .99, .165], [S[0] + .130, S[1] - .06, S[2] - .02]]; g.tube(K, [[.017, .003], [.017, .003]], 4, 'leather', '#5a3a22', { n: lo ? 12 : 34, sq: .5, up: [0, 0, 1] });
+}
+export const palicka = (g, lo) => { g.tube([[0, 0, -.07], [0, 0, .10], [0, 0, .27]], [[.0085, .0085], [.0075, .0075], [.006, .006]], lo ? 4 : 8, 'wood', JASAN); g.blob(0, 0, .285, .015, .015, .021, 'wood', '#c9a36a', lo ? 6 : 10); };

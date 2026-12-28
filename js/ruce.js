@@ -57,6 +57,32 @@ function drink(k, hx, p) {
   const t = (k * .17 + p.id * .37) % 1, u = sstep(.08, .19, t) - sstep(.38, .5, t), l = sstep(.16, .22, t) - sstep(.35, .41, t), o = New(), tw = o.tw = (1 - u) * sin(k * .37 + p.id * 2) * .16, c = cos(tw), s = sin(tw), at = v => [c * v[0] - s * v[2], v[1], s * v[0] + c * v[2]]; o.dy = -.44; o.L = [-1.5, -1.5, 1.5, 1.5]; o.head = .05 - l * .2 + (1 - u) * sin(k * .5 + p.id) * .05;
   reach(o, 1, hx, ...at(mix([.185, 1.276, .43], [.088, 1.553 - l * .005, .215], u))); reach(o, 0, hx, ...at([-.17, 1.245, .38])); o.G = [-.1 * u - 1.0 * l, -tw, 0]; return o;
 }
+/** Hudební nástroje. LOUTNA: konec korpusu, osa ke krku a kolmice k desce v souřadnicích trupu; podle nich se nástroj kreslí i drží. */
+const nrm = v => { const l = hypot(...v); return v.map(q => q / l); }, crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+export const LOUTNA = (() => { const E = [.105, 1.03, .222], a = nrm([-.90, .36, .20]), n0 = [.16, .30, .94], d = n0[0] * a[0] + n0[1] * a[1] + n0[2] * a[2], n = nrm(n0.map((v, i) => v - d * a[i])), u = crs(n, a); return { E, a, n, u, bod: (s, w, h) => E.map((v, i) => v + a[i] * s + u[i] * w + n[i] * h) }; })();
+export const BUBEN = [-.10, 1.055, .275];
+/** jak daleko je ruka od bubnu: 0 v okamžiku úderu, 1 mezi údery; H = doby úderů v taktu o m dobách, d = délka doby v sekundách */
+export function rana(q, H, m, d) { const x = ((q % m) + m) % m; let a = 9, b = 9; for (const h of H) { a = Math.min(a, ((x - h) % m + m) % m); b = Math.min(b, ((h - x) % m + m) % m); } return Math.min(sstep(0, .17, a * d), sstep(0, .11, b * d)); }
+const hs = n => { const v = sin(n * 12.9898 + 4.1) * 43758.5453; return v - Math.floor(v); };
+const HRA = {
+  /** loutna v klíně: pravá drnká přes struny do taktu, levá přejíždí po hmatníku */
+  lute(k, hx, r) {
+    const o = New(), q = r.q, t = q - Math.floor(q), L = LOUTNA, b = Math.floor(q / r.m), pos = i => [.49, .545, .59, .52][Math.floor(hs(i) * 4)], u = sstep(0, .22, (q / r.m - b)), hl = lerp(pos(b - 1), pos(b), u), sw = r.on ? sin(q / r.m * Math.PI) * .03 : 0;
+    o.dy = -.385; o.L = [-1.36, -1.30, 1.36, 1.24]; o.lean = .06 + sw * .6; o.head = .20 + sin(k * .5) * .04 + (r.on ? cos(q * Math.PI * 2) * .018 : 0); o.tw = sw; if (r.on) { const f = Math.max(0, sin(t * Math.PI * 2)) * .05; o.L[1] -= f; o.L[3] += f * .6; } // pata si podupává
+    const w = r.on ? lerp(.055, -.045, sstep(0, .30, t)) + .10 * sstep(.45, .95, t) : .03; reach(o, 1, hx, ...L.bod(.165, w, .045 + (r.on ? .02 * sstep(.35, .7, t) * (1 - sstep(.8, 1, t)) : 0))); reach(o, 0, hx, ...L.bod(r.on ? hl : .53, -.035, -.03)); return o;
+  },
+  /** flétna u úst, obě ruce na dírkách; v pauze ji drží před sebou */
+  pipe(k, hx, r) {
+    const o = New(), u = r.on ? 1 : 0, q = r.q, fem = hx < .22, sw = u ? sin(q / r.m * Math.PI) : sin(k * .6) * .3; o.lean = -.01 + sw * .022; o.tw = sw * .05; o.head = u ? .02 : .10 + sin(k * .5) * .05; o.L = [-.05, .04, .08 + (u ? Math.max(0, sin(q * Math.PI * 2)) * .06 : 0), .03]; if (u) o.dy = -.004 * (1 + cos(q * Math.PI * 2));
+    const th = .82, c = cos(th), s = sin(th), l = .285, M = fem ? [0, 1.566, .124] : [0, 1.560, .141]; return u ? grip(o, hx, [M[0], M[1] - s * l, M[2] + c * l], th, 0, .135) : grip(o, hx, [.10, 1.09, .33], .30, .95, .135);
+  },
+  /** bubínek na popruhu u pasu: pravá bije paličkou, levá dlaní */
+  drum(k, hx, r) {
+    const o = New(), q = r.q, p = r.on ? rana(q, r.P, r.m, r.d) : .1, l = r.on ? rana(q, r.V, r.m, r.d) : 0, B = BUBEN, sw = r.on ? sin(q / r.m * Math.PI) : 0; o.lean = .05; o.tw = sw * .04; o.head = .16 + (r.on ? cos(q * Math.PI * 2) * .035 : sin(k * .5) * .05); o.L = [-.06, .05, .08, .03 + (r.on ? Math.max(0, sin(q * Math.PI * 2)) * .07 : 0)];
+    const H = [.155, 1.165 + p * .085, .235 - p * .02], P = [B[0] + .03, B[1] + .035 + p * .19, B[2] + .02], v = P.map((x, i) => x - H[i]), n = nrm(v); reach(o, 1, hx, ...H); reach(o, 0, hx, B[0] - .075, B[1] + .045 + l * .11, B[2] - .015 - l * .02); o.G = [-asin(clamp(n[1], -1, 1)), atan2(n[0], n[2]), 0]; return o;
+  },
+};
+const KLID = { q: 0, m: 3, d: .34, on: 0, P: [0], V: [2] };
 /** boj halapartnou oběma rukama; up = nápřah 0–1 */
 function heavy(up, hx) { const o = New(); o.lean = .32 - up * .42; o.head = .05; o.dy = -.05; o.L = [-.36, .34, .3, .08]; return grip(o, hx, mix([.08, 1.06, .48], [.12, 1.66, .3], up), lerp(.1, -1.95, up), lerp(.1, -.1, up), .36, .3); }
 
@@ -78,6 +104,6 @@ export function shoulder(tool, fem, sw) { const o = New(), hx = HX[fem ? 1 : 0];
 export function work(pose, tool, k, fem, p, up) {
   const hx = HX[fem ? 1 : 0]; switch (pose) {
     case 'dig': return tool === 38 ? WORK.dig(k, hx) : null; case 'garden': return tool === 20 ? WORK.hoe(k, hx) : null; case 'chop': return tool === 19 || tool === 12 ? WORK.swing(k, hx, tool) : null;
-    case 'fell': return WORK.fell(k, hx); case 'fork': case 'reap': return tool === 14 ? WORK.fork(k, hx) : null; case 'fish': return WORK.fish(k, hx); case 'wash': return WORK.wash(k, hx); case 'bath': return WORK.bath(k, hx, 0, p); case 'drink': return drink(k, hx, p); case 'heavy': return tool === 29 ? heavy(up, hx) : null;
+    case 'fell': return WORK.fell(k, hx); case 'fork': case 'reap': return tool === 14 ? WORK.fork(k, hx) : null; case 'fish': return WORK.fish(k, hx); case 'wash': return WORK.wash(k, hx); case 'bath': return WORK.bath(k, hx, 0, p); case 'drink': return drink(k, hx, p); case 'heavy': return tool === 29 ? heavy(up, hx) : null; case 'lute': case 'pipe': case 'drum': return HRA[pose](k, hx, p?.hr || KLID);
   } return null;
 }

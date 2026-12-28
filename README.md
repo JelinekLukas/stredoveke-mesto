@@ -30,6 +30,7 @@ osada, ves, městečko a královské město.
 - Každý člověk má vlastní potřeby: jídlo, voda, teplo, bydlení, víra, pivo, trh, bezpečí a okolí. S hodností jich přibývá.
   Studna, kostel, krčma a trh působí jen na domy ve svém okruhu. Dřevěný kostelík pokryje 80 m, kamenný kostel 120 m.
 - Kdo má chuť na pivo, zajde odpoledne nebo večer do krčmy, sedne si a vypije ho.
+- Do krčmy, kde čepuje krčmář, přijdou pěšky tři muzikanti: loutnista, flétnistka a bubeník. Hrají na stupínku, jen když je někdo poslouchá, a jejich ruce jdou s hudbou. Spí v patře, při nájezdu se tam schovají a na slavnost jdou hrát na náves. Nejsou to obyvatelé, takže nic nejedí a nic nestojí. Ve vsi bez krčmy hrají na slavnosti tři osadníci.
 - Jednou za pár dní se lidé jdou vykoupat do veřejných lázní. Lazebnice jim myje záda a pracují tam jen ženy.
 - Cesty a mosty stojí groše a zrychlují chůzi. Lidé si vybírají trasu podle skutečného času. Lávka je jen na úzkou vodu, most i na širokou. Na druhý břeh se bez mostu stavět nedá.
 - Ryby z chaty u vody jsou další zdroj jídla, v zimě je úlovek poloviční.
@@ -93,6 +94,7 @@ Uložených her může být až dvacet, každá má své jméno (Nabídka, Ulož
 | `js/cull.js` | co je v záběru kamery nebo do něj vrhá stín; ostatní se nekreslí |
 | `js/ruce.js` | pohyby rukou: kde má být která dlaň na nářadí, nákladu nebo korbelu |
 | `js/deje.js` | co je u událostí vidět: hosté, vozy, krysy, slavnost a počasí |
+| `js/kapela.js` | muzikanti v krčmě a na slavnosti a rozvrh nahrávky, podle kterého hýbou rukama |
 | `js/kit.js`, `js/props.js` | stavební díly a drobné předměty; drobnosti na dvorech (`base.near`) se kreslí jen do 52 m, dál je hrubá podoba (`base.far`); vybavení domů jen při otevřené střeše |
 | `js/family.js` | věk, páry, děti, škola, stáří, obřady, postele a kronika |
 | `js/buildings6.js` | škola |
@@ -138,6 +140,7 @@ Ostatní testy potřebují Playwright s Chromiem a vypisují naměřené hodnoty
 - `node tests/vylepseni.cjs` – vylepšení staveb, větší sklady a kdo smí jít stavět (skončí chybou, když něco neprojde)
 - `node tests/rodiny.cjs a|b` – a: každý má v noci svou postel, b: svatba, dítě, škola, stáří, pohřeb, panely a uložení (skončí chybou, když něco neprojde)
 - `node tests/detaily.cjs` – miminko v košíku, spaní a výcvik v kasárnách, kam kdo jde, otáčení palisády a okrasné věci (skončí chybou, když něco neprojde)
+- `node tests/kapela.cjs [a|b|c]` – a: ruce na nástrojích a údery bubnu v taktu nahrávky, b: příchod, hraní hostům, noc, nájezd, požár a odchod, c: slavnost (skončí chybou, když něco neprojde)
 - `node tests/zvuky.cjs [a|b]` – hlasitost a délka každého zvuku, kovadliny a hudba v krčmě jen s lidmi uvnitř a zblízka, ztlumení (skončí chybou, když něco neprojde)
 - `node tests/zvirata.cjs` – chůze zvířat bez klouzání kopyt, ploty a překryvy, noc, uhýbání lidem (skončí chybou, když něco neprojde)
 - `node tests/kampan.cjs 1 dobry 60 100 0` – automatický hráč projde kampaň a vypíše, proč lidé odcházejí a umírají a z čeho se mění pověst: semínko, styl (`dobry`, `liny`, `nic`, `kral` = až do dostavby katedrály), nejvýš dnů, nejvýš sekund, obtížnost 0 až 2

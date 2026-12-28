@@ -2,13 +2,14 @@
 import * as THREE from 'three';
 import { G } from './mats.js';
 import { Geo } from './kit.js';
-import { cart as cartGeo } from './props.js';
+import { cart as cartGeo, stool } from './props.js';
 import { Flames, Rain } from './weather.js';
 import { clamp, rng, TAU } from './util.js';
+import { Kapela, HRACI } from './kapela.js';
 
 const col = h => new THREE.Color(h), RAGS = ['#6b5a45', '#7a6a52', '#59503f', '#6d5148', '#4f5a4c'].map(col), DARK = ['#3b3228', '#463a2c', '#33302a'].map(col), KING = [15, col('#2f58b8'), col('#c9a24a')], RICH = [17, col('#7a2f3a'), col('#3a2a30')], ELDER = [17, col('#4f5e3a'), col('#4a3a2a')], hash = n => { const v = Math.sin(n * 91.7 + 13.1) * 43758.5453; return v - Math.floor(v); };
-/** díl v ruce nebo na zádech: 33 píšťala, 34 bubínek, 35 ranec, 36 královský praporec */
-export const PROP = { pipe: 33, drum: 34, bundle: 35, flag: 36 };
+/** díl v ruce nebo na zádech: 35 ranec, 36 královský praporec; hudební nástroje viz kapela.js */
+export const PROP = { bundle: 35, flag: 36 };
 
 /** Kůň zapřažený do vozu. Nohy a kola se při jízdě hýbou. */
 class Cart {
@@ -23,8 +24,8 @@ class Cart {
 }
 
 export class Deje {
-  constructor(g) { this.g = g; this.guests = []; this.carts = []; this.rats = null; this.F = null; this.lights = []; this.n = 0; this.r = rng(7); this.rain = 0; this.storm = 0; this.rainM = new Rain(g.scene, g.q?.shadow > 1024 ? 4200 : 2200); g.people.guests = this.guests; }
-  clear() { this.M = null; this.guests.length = 0; for (const c of this.carts) c.cart.drop(); this.carts = []; this.endFeast(); this.noRats(); this.rain = this.storm = 0; this.trade = 0; }
+  constructor(g) { this.g = g; this.guests = []; this.carts = []; this.rats = null; this.F = null; this.lights = []; this.n = 0; this.r = rng(7); this.rain = 0; this.storm = 0; this.rainM = new Rain(g.scene, g.q?.shadow > 1024 ? 4200 : 2200); g.people.guests = this.guests; this.kap = new Kapela(g, this); }
+  clear() { this.M = null; this.guests.length = 0; this.kap.clear(); for (const c of this.carts) c.cart.drop(); this.carts = []; this.endFeast(); this.noRats(); this.rain = this.storm = 0; this.trade = 0; }
   // ------------------------------------------------ místa
   mid() { const B = this.g.blds.filter(b => !b.def.line && !b.def.span && !b.def.field), n = B.length || 1; return { x: B.reduce((s, b) => s + b.x, 0) / n, z: B.reduce((s, b) => s + b.z, 0) / n, B }; }
   open(x, z, r) { const N = this.g.nav, W = this.g.world; if (Math.max(Math.abs(x), Math.abs(z)) > 290) return false; const y = W.H(x, z); if (y < .7) return false; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r; if (!N.free(X, Z) || Math.abs(W.H(X, Z) - y) > r * .3) return false; } return N.free(x, z); }
@@ -88,15 +89,15 @@ export class Deje {
   seatAt(at, i, p) { for (let t = 0; t < 40; t++) { const n = i + t, row = Math.floor(n / 13), a = at.a + .7 + ((n * 5) % 13 + (row & 1) * .5) / 13 * (TAU - 1.4), d = at.r + .2 + row * 1.05, x = at.x + Math.sin(a) * d, z = at.z + Math.cos(a) * d; if (this.g.nav.free(x, z) && !this.F?.W.some(q => q.ev?.role === 'look' && Math.hypot(q.ev.x - x, q.ev.z - z) < .6)) return { role: 'look', x, z, ry: a + Math.PI, pose: p.cl === 0 ? 'jump' : i % 3 ? 'cheer' : 'talk' }; } return null; }
   startFeast(C) {
     const at = this.green(); if (!at) { C.feast = null; return; } const P = this.folk(C, at).slice(0, clamp(Math.round(C.pop * .6), 6, 44)), W = [], g = this.g, r1 = Math.min(3.1, at.r - .9), put = (p, o) => { if (!p || !o) return; p.ev = { go: 0, feast: 1, why: 'jde na slavnost', ...o }; W.push(p); if (!p.cg && !p.raw && p.st !== 'walk') { p.after = null; p.t = Math.min(p.t, .5); } };
-    const A = P.filter(p => p.cl === 1), rest = P.filter(p => p.cl !== 1), m = Math.min(3, Math.max(1, A.length / 6 | 0)); A.splice(0, m).forEach((p, i) => { const a = at.a + (i - (m - 1) / 2) * .34, d = at.r - .35; put(p, { role: 'music', x: at.x + Math.sin(a) * d, z: at.z + Math.cos(a) * d, ry: a + Math.PI, pose: i % 2 ? 'drum' : 'pipe', arm: i % 2 ? [PROP.drum, 0] : [PROP.pipe, 0] }); });
+    const A = P.filter(p => p.cl === 1), rest = P.filter(p => p.cl !== 1), m = this.kap.L.length || A.length < 5 ? 0 : 3; A.splice(0, m).forEach((p, i) => { const a = at.a + (i - (m - 1) / 2) * .34, d = at.r - .35; put(p, { role: 'music', x: at.x + Math.sin(a) * d, z: at.z + Math.cos(a) * d, ry: a + Math.PI, pose: HRACI[i].pose, arm: HRACI[i].arm }); });
     const nd = Math.min(12, Math.ceil(A.length * .55)); A.splice(0, nd).forEach((p, i) => { const a = i / nd * TAU; put(p, { role: 'dance', i, n: nd, x: at.x + Math.sin(a) * r1, z: at.z + Math.cos(a) * r1, ry: a - Math.PI / 2, pose: 'dance' }); });
     const Q = [...A, ...rest]; Q.forEach((p, i) => put(p, this.seatAt(at, i, p)));
-    const k = new Geo(23); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; k.beam([Math.sin(a) * .62, .02, Math.cos(a) * .62], [Math.sin(a + .4) * .06, .85, Math.cos(a + .4) * .06], .11, .11, 'timber', .55); } for (let i = 0; i < 11; i++) { const a = i / 11 * TAU; k.blob(Math.sin(a) * .95, .05, Math.cos(a) * .95, .17, .13, .15, 'rock', 1, 7); } const y = g.world.H(at.x, at.z), M = new THREE.Mesh(k.build(), g.mat); M.position.set(at.x, y, at.z); M.castShadow = M.receiveShadow = true; g.scene.add(M); this.fl ||= new Flames(g.scene, 16); this.fl.set([0, 1, 2, 3, 4, 5].map(i => ({ x: at.x + Math.sin(i * 2.1) * .28, y: y + .12 + (i % 3) * .16, z: at.z + Math.cos(i * 2.1) * .28, s: 1.15 - (i % 3) * .16 })));
+    const k = new Geo(23); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; k.beam([Math.sin(a) * .62, .02, Math.cos(a) * .62], [Math.sin(a + .4) * .06, .85, Math.cos(a + .4) * .06], .11, .11, 'timber', .55); } for (let i = 0; i < 11; i++) { const a = i / 11 * TAU; k.blob(Math.sin(a) * .95, .05, Math.cos(a) * .95, .17, .13, .15, 'rock', 1, 7); } const y = g.world.H(at.x, at.z); { const a = at.a - .34, d = at.r - .35, x = Math.sin(a) * d, z = Math.cos(a) * d; stool(k, x, g.world.W(at.x + x, at.z + z) - y, z); } const M = new THREE.Mesh(k.build(), g.mat); M.position.set(at.x, y, at.z); M.castShadow = M.receiveShadow = true; g.scene.add(M); this.fl ||= new Flames(g.scene, 16); this.fl.set([0, 1, 2, 3, 4, 5].map(i => ({ x: at.x + Math.sin(i * 2.1) * .28, y: y + .12 + (i % 3) * .16, z: at.z + Math.cos(i * 2.1) * .28, s: 1.15 - (i % 3) * .16 })));
     this.lights = [{ x: at.x, y: y + 1.5, z: at.z, k: 3.2, fl: 1, b: {} }]; this.F = { at, W, M, r1, t: 0, day: C.day, put, late: 8 }; g.shadowDirty = true; g.ui.hint('Na návsi začíná slavnost.');
   }
   endFeast() { const F = this.F; if (!F) return; this.F = null; for (const p of F.W) if (p.ev?.feast) { p.ev = null; if (p.st !== 'walk') { p.pose = 'stand'; p.t = Math.min(p.t, 1 + this.r() * 5); } } this.g.scene.remove(F.M); F.M.geometry.dispose(); this.fl.set([]); this.lights = []; }
   feast(C, sd) {
-    const g = this.g, f = C?.feast, h = g.hour, on = f && f.day === C.day && h >= 16 && h < 21.3 && !(C.raid && !C.raid.over); if (!on) { if (this.F) this.endFeast(); if (f && (f.day < C.day || (f.day === C.day && h >= 21.3))) C.feast = null; return; } if (!this.F) return this.startFeast(C); const F = this.F; if ((F.late -= sd) < 0) { F.late = 8; if (h < 20.4) for (const p of this.folk(C, F.at).slice(0, Math.max(0, Math.min(3, clamp(Math.round(C.pop * .7), 6, 48) - F.W.length)))) F.put(p, this.seatAt(F.at, F.W.length, p)); } F.t += sd * .42; const bt = Math.floor(F.t * 5.2 / .42 / Math.PI); if (bt !== F.bt) { F.bt = bt; if (sd) { g.snd?.at('pistala', F.at.x, F.at.z, .8); if (bt % 2) g.snd?.at('buben', F.at.x, F.at.z, .6); } }
+    const g = this.g, f = C?.feast, h = g.hour, on = f && f.day === C.day && h >= 16 && h < 21.3 && !(C.raid && !C.raid.over); if (!on) { if (this.F) this.endFeast(); if (f && (f.day < C.day || (f.day === C.day && h >= 21.3))) C.feast = null; return; } if (!this.F) return this.startFeast(C); const F = this.F; if ((F.late -= sd) < 0) { F.late = 8; if (h < 20.4) for (const p of this.folk(C, F.at).slice(0, Math.max(0, Math.min(3, clamp(Math.round(C.pop * .7), 6, 48) - F.W.length)))) F.put(p, this.seatAt(F.at, F.W.length, p)); } F.t += sd * .42; 
     for (const p of F.W) { const E = p.ev; if (!E?.feast) continue; if (E.role === 'dance') { const a = E.i / E.n * TAU + F.t, r = F.r1 + Math.sin(F.t * 5) * .18; E.x = F.at.x + Math.sin(a) * r; E.z = F.at.z + Math.cos(a) * r; E.ry = a + Math.PI / 2; if (E.on && p.st !== 'walk') { const k = Math.min(1, sd * 2.5), dx = E.x - p.x, dz = E.z - p.z; if (Math.hypot(dx, dz) > .5) { p.x += dx * k; p.z += dz * k; } else { p.x = E.x; p.z = E.z; } p.a = E.ry; p.y = this.g.world.W(p.x, p.z); if (p.dst) { p.dst.x = p.x; p.dst.z = p.z; } } } }
   }
   // ------------------------------------------------ počasí
@@ -108,7 +109,7 @@ export class Deje {
   }
   // ------------------------------------------------ smyčka
   update(dt, sd) {
-    const g = this.g, C = g.camp, P = g.people; if (this.C !== C) { this.clear(); this.C = C; } this.weather(dt, sd); this.feast(C, sd); if (this.M?.M.go) { const { M, S } = this.M; this.M = null; this.leave(S.L, S.C, M.out); } if (this.rats) this.runRats(dt * Math.min(3, g.speed || 0)); if (C) this.market(C);
+    const g = this.g, C = g.camp, P = g.people; if (this.C !== C) { this.clear(); this.C = C; } this.weather(dt, sd); this.feast(C, sd); this.kap.update(dt, sd); if (this.M?.M.go) { const { M, S } = this.M; this.M = null; this.leave(S.L, S.C, M.out); } if (this.rats) this.runRats(dt * Math.min(3, g.speed || 0)); if (C) this.market(C);
     const v = Math.min(dt * 4, sd), idle = C?.hold ? dt : 0; for (const p of this.guests) { if (p.st === 'walk') P.walk(p, v * 1.15); p.ph += idle; } for (const c of this.carts) { if (c.st === 'walk') { const x = c.x, z = c.z; P.walk(c, v * 1.05); c.way += Math.hypot(c.x - x, c.z - z); } else if (c.stay != null && (c.stay -= sd) < 0 && !c.off) this.leave([], [c]); this.seat(c); c.cart.put(c, g.world); if (c.gone) { c.cart.drop(); if (c.man) c.man.gone = 1; } }
     if (this.carts.some(c => c.gone)) this.carts = this.carts.filter(c => !c.gone); if (this.guests.some(p => p.gone)) { const L = this.guests.filter(p => !p.gone); this.guests.length = 0; this.guests.push(...L); } if (this.carts.length || this.rats) g.shadowDirty = true;
   }

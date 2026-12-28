@@ -8,14 +8,14 @@ import * as F from './props.js';
 import { send } from './cull.js';
 import { body as shapeOf } from './buildings3.js';
 import { CO } from './kam.js'; import { WEAPON, MAKE, ROOM, hands, plate } from './arms.js';
-import { WOMEN, BABY, OLD, tall, berths, household } from './family.js'; import { work, haul, shoulder, CARRY, HX } from './ruce.js';
+import { WOMEN, BABY, OLD, tall, berths, household } from './family.js'; import { work, haul, shoulder, CARRY, HX, LOUTNA, BUBEN } from './ruce.js';
 
 // limb: x končetina (0 trup, 1/2 nohy, 3/4 tvrdé díly bérců, 5/6 paže, 7/8 tvrdé díly předloktí, 9 hlava, 10+ náklad a nástroje), y sada oblečení (4+),
 // z barva (1 halena, 2 spodek, 3 kůže, 4 vlasy, 5 oko), w volitelné díly (1–3 vousy, 11–13 zbroj)
 // mat.z a mat.w: jak moc vrchol poslouchá první kloub (rameno, kyčel, krk) a druhý (loket, koleno); díky tomu se tělo ohýbá plynule
 // mor: posun vrcholu pro mrknutí (1), otevření úst (2) a uvolnění pravé (3) a levé (4) dlaně
 // iC: x a y věci v rukou, z sada, w zabalená podoba: kůže, vlasy, vousy, zbroj, šířka a délka tváře, nos
-const RA = '((L>=11&&L<=14)||(L>=19&&L<=22)||L==24||(L>=26&&L<=32)||(L>=37&&L<=41))', LA = '(L==15||L==23||L==25)';
+const RA = '((L>=11&&L<=14)||(L>=19&&L<=22)||L==24||(L>=26&&L<=32)||(L>=37&&L<=41)||L==33||L==43)', LA = '(L==15||L==23||L==25)';
 const PARS = `attribute vec4 limb,mor; attribute vec4 iLeg,iArm,iA,iB,iC;
 float lk(float d,float n){ return mod(floor(iC.w/d),n); }
 float unp(float w){ return floor((w+2.)*.25); }
@@ -29,7 +29,7 @@ vec3 lb(vec3 p,float k){ float l=limb.x; int L=int(l+.5); vec3 q=p; float kl=unp
  if(k>.5&&mor.w>.001){ int mt=int(mor.w*127.+.5); float sd=hs(1.),m=0.;
   if(mt==1){ float per=2.6+3.2*sd,t=mod(uTime+sd*60.,per); m=(kl<.5&&lg.y>.25)?1.:smoothstep(.09,.05,abs(t-.1))+(sd>.6?smoothstep(.09,.05,abs(t-.42)):0.); }
   else if(mt==2) m=kl<.5?lg.x*max(0.,.25+.75*sin(uTime*(8.+3.*sd)+sd*9.)*sin(uTime*(3.1+sd))):0.;
-  else m=(kl>.5||(mt==3?ra(iC.x)||ra(iC.y):la_(iC.x)||la_(iC.y)))?0.:1.;
+  else m=(kl>.5&&!(mt==4&&int(iC.x+.5)==34)||(mt==3?ra(iC.x)||ra(iC.y):la_(iC.x)||la_(iC.y)))?0.:1.;
   q+=mor.xyz*.11*m; }
  if(L==9&&k>.5){ float kid=lk(131072.,8.),n=.16*lk(32768.,4.)-.24-kid*.035,y0=position.y; vec3 nc=vec3(0.,NOS.x,NOS.y-.022),d=q-nc; q=nc+d*(1.+n*smoothstep(.036,.010,length(d))); float jw=smoothstep(1.625,1.55,y0)*step(.02,q.z);
   q.x*=1.+jw*((hs(2.)-.5)*.17+kid*.012); q.y+=jw*(kid*.0022+(hs(3.)-.5)*.010); q.z+=smoothstep(1.565,1.545,y0)*step(.06,q.z)*(hs(4.)-.6)*.012; q.x*=.95+.035*lk(2048.,4.); q.y=(q.y-1.6)*(.965+.025*lk(8192.,4.))+1.6; float kd=1.+.074*kid*smoothstep(1.445,1.51,y0); q=(q-vec3(0.,1.47,0.))*kd+vec3(0.,1.47,0.); }
@@ -139,9 +139,10 @@ function body(fem, lod) {
   L(39, 0, () => g.at(hx - .086, .77, 0, 0, () => F.stein(g)));
   L(40, 0, () => { g.blob(hx, .812, .035, .055, .02, .06, 'cloth', '#f1ead8', 8); g.blob(hx - .01, .79, .06, .04, .03, .025, 'cloth', '#e4dcc6', 7); }); // žínka
   L(32, 0, () => g.at(hx, 0, 0, 0, () => NA.hul(g, lo)));
-  // k událostem: píšťala, bubínek, ranec na zádech a královský praporec
-  L(33, 0, () => { g.beam([0, 1.55, .13], [0, 1.3, .5], .026, .026, 'timber', 1.5); g.at(0, 1.3, .5, 0, () => g.lathe([[.022, 0], [.045, .07]], 8, 'timber', 1.2), 2.2); });
-  L(34, 0, () => { g.at(0, .86, .34, 0, () => { g.cyl(.17, .17, .2, 14, 'planks', '#a5452f'); g.lathe([[.178, .18], [.178, .21], [0, .212]], 14, 'cloth', '#e8dcc0'); }); g.beam([-.15, 1.0, .27], [.12, 1.45, .06], .02, .035, 'cloth', '#5a3d28'); });
+  // hudební nástroje: flétna, bubínek s paličkou, loutna; k událostem ranec na zádech a královský praporec
+  N(33, () => NA.fletna(g, lo)); L(34, 0, () => NA.buben(g, lo, BUBEN)); N(43, () => NA.palicka(g, lo)); L(42, 0, () => NA.loutna(g, lo, LOUTNA.bod));
+  L(44, 0, () => { NA.loutna(g, lo, (s, w, h) => [.02 - .55 * (s - .2) + .835 * w, 1.17 + .835 * (s - .2) + .55 * w, -.262 - h]); g.beam([.17, 1.02, .20], [-.14, 1.50, .06], .03, .006, 'cloth', '#4a2f1c'); }); // loutna na zádech, strunami ven
+  L(45, 0, () => { g.at(0, 1.18, -.22, 0, () => NA.buben(g, lo, null), -HP_); g.beam([.17, 1.02, .20], [-.14, 1.50, .06], .03, .006, 'cloth', '#4a2f1c'); });
   L(35, 0, () => { g.beam([.17, 1.22, .32], [.1, 1.5, -.42], .028, .028, 'timber', .9); g.blob(.1, 1.3, -.42, .19, .19, .17, 'cloth', '#8a7350', 10); g.blob(.1, 1.47, -.42, .06, .07, .06, 'cloth', '#75603f', 7); g.blob(-.02, 1.12, -.22, .17, .2, .12, 'cloth', '#6d5a46', 9); });
   L(36, 0, () => { g.beam([hx + .05, .02, .2], [hx + .05, 2.9, .2], .032, .032, 'timber', 1); g.at(hx + .05, 2.88, .2, 0, () => g.lathe([[.02, 0], [.045, .07], [0, .22]], 6, 'straw', 1.3)); g.box(hx + .05, 2.1, .56, .014, .72, .66, 'cloth', '#2f58b8', { skip: '' }); g.box(hx + .05, 2.04, .56, .018, .07, .66, 'cloth', '#d9b24a', { skip: '' }); g.at(hx + .05, 2.33, .56, 0, () => { g.box(0, 0, 0, .02, .1, .3, 'cloth', '#e6c35a', { skip: '' }); for (const u of [-.12, 0, .12]) g.box(0, .1, u, .02, .12, .06, 'cloth', '#e6c35a', { skip: '' }); }); });
   // zbroj, kterou dělá platnéř: helma, kyrys a plátové nohavice
@@ -200,7 +201,7 @@ const TOOL = { fish: 30, hammer: 11, chop: 12, saw: 0, guard: 13, fork: 14, feed
 
 export { LOAD };
  const may = (j, p) => p.fem || !WOMEN.has(j.id);
-const TALK = new Set(['talk', 'sell', 'cheer', 'dance']), SEAT = new Set(['sit', 'drink', 'bath', 'squat']);
+const TALK = new Set(['talk', 'sell', 'cheer', 'dance']), SEAT = new Set(['sit', 'drink', 'bath', 'squat', 'lute']);
 const NIGHT = [20, new THREE.Color('#d9cfb8'), new THREE.Color('#cfc4aa')], BATH = [17, new THREE.Color('#e3dac6'), new THREE.Color('#cfc4aa')], QC = ['#7d3a33', '#40586e', '#6a6a3a', '#80663a', '#5a4058', '#54705c'].map(c => new THREE.Color(c).multiplyScalar(1.5));
 /** košík miminka stojí uprostřed postele; menší děti leží o kus níž, aby měly hlavu na polštáři a ne v čele postele */
 const CRIB = .12, SHIFT = k => Math.max(0, 1 - k) * .16;
@@ -425,8 +426,6 @@ export class People {
       case 'hammer': { const t = (k * 1.1) % 1, u = t < .6 ? t / .6 : 1 - (t - .6) / .4; A = [.6, .55 + u * 1.6, .8, .5 + u * .7]; lean = .22; head = .3; break; } case 'chop': { const t = (k * .6) % 1, u = t < .65 ? t / .65 : Math.max(0, 1 - (t - .65) / .14); A = [.5 + u * 2, .5 + u * 2, .5, .5]; lean = .35 - u * .4; L = [-.15, .2, .1, .05]; break; }
       case 'saw': A = [.7 + Math.sin(k * 4) * .35, .7 + Math.sin(k * 4) * .35, .5, .5]; lean = .35; head = .25; break; case 'oven': A = [.9 + s * .12, .9 + s * .12, .4, .4]; lean = .2; break; case 'sell': A = [.3, .55 + Math.max(0, s) * .5, .5, .9]; break; case 'talk': A = [.2, .35 + Math.max(0, Math.sin(k * 1.3)) * .7, .35, .9]; head = Math.sin(k * .9) * .12; break;
       case 'dance': { const t = Math.sin(k * 5.2 + (p.id & 1) * 3.14), u = Math.abs(t); dy = u * .1; L = [t * .5, -t * .5, Math.max(0, -t) * 1.1, Math.max(0, t) * 1.1]; A = [1.0 + u * .8, 1.0 + u * .8, .7, .7]; head = t * .08; break; }
-      case 'pipe': A = [.8 + s * .03, .72 - s * .03, 1.35, 1.15]; lean = .05 + Math.sin(k * 2.6) * .05; head = -.05; break;
-      case 'drum': { const u = Math.max(0, Math.sin(k * 10.4)), v = Math.max(0, -Math.sin(k * 10.4)); A = [.35 + u * .3, .35 + v * .3, 1.0, 1.0]; lean = .04; head = .1 + Math.sin(k * 2.6) * .08; break; }
       case 'push': { const m = p.mv ? .42 : 0; L = [s * m - .12, -s * m + .12, Math.max(0, -Math.cos(p.ph)) * .8 * m * 1.6 + .1, Math.max(0, Math.cos(p.ph)) * .8 * m * 1.6 + .1]; A = [1.15, 1.15, .35, .35]; lean = .26; head = -.1; break; }
       case 'guard': A = [.05, .35, .15, .9]; break; case 'fork': case 'reap': { const t = Math.sin(k * 2.2); A = [.9 + t * .3, .7 + t * .3, .4, .7]; lean = .32; head = .2; break; } case 'garden': A = [.95 + Math.sin(k * 2) * .22, .75 + Math.sin(k * 2) * .22, .35, .5]; lean = .38; head = .25; break; case 'feed': A = [.35, .5 + Math.max(0, s) * .5, .9, .4]; break;
       case 'sword': { A = [.75, .7 + up * 1.6, 1.0, .25 + up * .95]; lean = .22 - up * .24; L = [-.34, .3, .32, .1]; dy = -.05; head = .06; break; }

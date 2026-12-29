@@ -15,7 +15,8 @@ export const PRAK = { r: 64, t: 9, men: [[-.85, -1.5], [.85, -1.5], [0, -2.5]], 
 export const RAM = { hit: 90, t: 2.4, men: [[-.52, .35], [.52, .35], [-.52, -1.55], [.52, -1.55]], v: [0, 0, .95, 1.2, 1.45], roof: .45 };
 
 /** kolik koho přijde podle zkušenosti lapků (l), počtu a toho, jestli je co prorážet */
-export function mixOf(C, n, siege) {
+export function mixOf(C, n, siege, at) { const m = smes(C, n, siege); if (at?.zed) { delete m.r; m.k = 1; } return m; }
+function smes(C, n, siege) {
   const l = C.raidN + C.rank * 1.5, r = C.r, wall = C.g.blds.filter(b => (b.id === 'palisada' || b.id === 'hradba') && C.done(b)).length >= 8 && C.g.gateList.length > 0, m = {};
   if (siege === 1) return { v: 1, z: 3, ...(wall ? { r: 1, k: 1 } : {}), j: 2 };
   if (siege === 2) return { v: 1, ...(wall ? r() < .5 ? { r: 1 } : { k: 1 } : {}), j: n > 8 ? 2 : 1 };

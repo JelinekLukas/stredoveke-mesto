@@ -251,7 +251,7 @@ export const DEFS = {
   statek: { n: 'Statek se stodolou', c: 'remesla', w: 14.4, d: 11.6, v: 1, jobs: 3, job: 'sedlák', make: statek, t: 'Sedláci odtud obdělávají pole a sklízejí obilí.' },
   pole: { n: 'Pole s obilím', c: 'remesla', w: 18, d: 12, v: 1, field: 1, make: b => { }, t: 'Obilí samo roste. Ke sklizni potřebuje statek.' },
   hradba: { n: 'Kamenná hradba', c: 'hrad', w: 4, d: 2.4, v: 1, line: 4, make: hradba, t: 'Klikni na začátek a na konec. Cimbuří se samo natočí ven od domů, v panelu ho jde otočit.' },
-  vez: { n: 'Kruhová věž', c: 'hrad', w: 8.2, d: 8.2, v: 2, jobs: 1, job: 'strážný', make: vez, t: 'Postav ji na konce hradeb. Druhá varianta má kuželovou střechu.' },
+  vez: { n: 'Kruhová věž', c: 'hrad', w: 8.2, d: 8.2, v: 2, jobs: 1, job: 'strážný', make: vez, t: 'Postav ji na konce hradeb. Druhá varianta má kuželovou střechu. Vlastní tvar jí dáš v návrháři.' },
   brana: { n: 'Brána', c: 'hrad', w: 12.6, d: 7, v: 2, jobs: 2, job: 'strážný', make: brana, t: 'Průjezd s mříží a dvěma věžemi. Klikni na ni a můžeš ji zavřít, nebo k ní přistavět padací most.' },
   palisada: { n: 'Palisáda', c: 'hrad', w: 4, d: 1, v: 1, line: 4, make: palisada, t: 'Dřevěné opevnění pro začátek. Trámy se samy natočí dovnitř k domům, v panelu je jde otočit.' },
   studna: { n: 'Studna', c: 'drobne', w: 3.2, d: 3.2, v: 1, make: P1.studna }, stanek: { n: 'Tržní stánek', c: 'drobne', w: 3.8, d: 3.4, v: 3, jobs: 1, job: 'trhovec', make: P1.stanek }, vuz: { n: 'Vůz', c: 'drobne', w: 2, d: 4.4, v: 4, make: P1.vuz },

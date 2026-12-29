@@ -42,6 +42,10 @@ osada, ves, městečko a královské město.
 - Vojáci poslouchají rozkazy: ať jdou sami, brání místo, zaútočí, nebo se stáhnou ke kasárnám. Rozkaz platí pro všechny, nebo jen pro vojáka, na kterého se předtím klikne. Místo obrany (brána, zeď nebo bod v krajině) zůstane i pro další nájezdy.
 - S pozdějšími nájezdy přicházejí žháři s pochodněmi, beranidlo a náčelník, po jehož smrti ostatní utečou. Varování den předem řekne, kdo jde.
 - Beranidlo vozí lapkové od městečka výš, když má sídlo opevnění s bránou: na klidné obtížnosti asi v polovině větších nájezdů, na tvrdé skoro pokaždé.
+- Kolem města sídlí několik sousedních pánů, každý s jinou povahou (`js/sousede.js`). Okno Sousedé ukazuje vztah a nabízí dary a obchod. Přátelé zlevňují zboží a pošlou muže na pomoc, nepřítel napřed pohrozí a pak přitáhne ve svých barvách. Kdo má mezi sebou spor, nese nelibě, když hráč potěší toho druhého.
+- Větší nájezdy mohou přivézt katapult (`js/prak.js`), který boří zdi, věže a domy z dálky. Město úplně uzavřené zdí bez brány útočníci obléhají právě s ním; zahnat je pomůže výpad vojáků nebo jízda.
+- Ve stájích jde koupit válečné koně pro vojáky z kasáren (`js/jizda.js`). Jezdec je v boji rychlejší a silnější a ve dne objíždí město.
+- Na kolbišti jde od městečka výš vyhlásit rytířský turnaj (`js/turnaj.js`): sousedé pošlou rytíře, hráč vybere svého vojáka a jezdí se na dřevce.
 - Kamenná brána jde vylepšit na padací most s příkopem. Zavřením se most zvedne a útočníci musí příkop nejdřív zasypat (`js/most.js`). Příkop je jen před bránou, ne kolem celých hradeb.
 - Po povýšení na královské město chce král katedrálu na čtyři etapy. Když dostane střechu, přitáhne vojsko Havrana z Lomu ve dvou vlnách; dokud ho město neodrazí, vrací se. Pak se král přestěhuje a hra jde dál.
 - Věž střílí jen se strážným. Šance na zásah klesá se vzdáleností, roste s výcvikem a z kamenné věže je vyšší než z dřevěné.
@@ -115,6 +119,9 @@ Uložených her může být až dvacet, každá má své jméno (Nabídka, Ulož
 | `js/stado.js` | pohyb zvířat: kostra, chůze s kopyty pevně na zemi, pastva, lehání, uhýbání lidem, noc v kurníku |
 | `js/zvirata.js` | tvary zvířat; vyrobené skriptem v `tools/zvirata/`, ručně se neupravuje |
 | `js/telo.js` | těla, obličeje, vlasy a oblečení postav; vyrobené skriptem v `tools/postavy/`, ručně se neupravuje |
+| `js/sousede.js`, `js/turnaj.js` | sousední páni, jejich prosby a spory; rytířský turnaj |
+| `js/jizda.js`, `js/prak.js` | jezdci na koních, katapult útočníků |
+| `js/buildings8.js` | kolbiště |
 | `js/orders.js` | rozkazy vojákům, místo obrany a šik |
 | `js/rady.js` | rady hráči a hledání volného místa pro tlačítko Ukázat |
 | `js/most.js` | padací most a příkop |
@@ -126,6 +133,7 @@ Uložených her může být až dvacet, každá má své jméno (Nabídka, Ulož
 | `js/world.js`, `js/veg.js`, `js/sky.js` | terén a jeho tvarování, porost, obloha a denní doba |
 | `js/mats.js`, `js/post.js` | materiály a závěrečné efekty obrazu |
 | `js/ui.js`, `js/save.js`, `js/demo.js` | ovládací prvky, ukládání, ukázkové městečko |
+| `navrhy/` | návrhy hradních částí podle skutečných hradů; hra je zatím nepoužívá |
 | `tools/` | výroba textur, postav a zvířat (Python) |
 
 ## Testy
@@ -159,6 +167,9 @@ Ostatní testy potřebují Playwright s Chromiem a vypisují naměřené hodnoty
 - `node tests/hospodarstvi.cjs` – tři dny výroby
 - `node tests/rady.cjs 1 0 60 55 log soutok` – hráč, který dělá jen to, co mu radí hra: semínko, obtížnost 0–2, nejvýš dnů, nejvýš sekund, výpis (nebo `-`), krajina (třeba i s číslem `soutok:123`) (skončí chybou, když se nedostane k městečku)
 - `node tests/ukazat.cjs` – tlačítko Ukázat vybere správnou stavbu a místo, kde může stát (skončí chybou, když něco neprojde)
+- `node tests/sousede.cjs` – sousední páni: dary, obchod, prosby, půjčení vojáci, dluh a válka (skončí chybou, když něco neprojde)
+- `node tests/turnaj.cjs` – turnaj od vyhlášení po vítěze (skončí chybou, když něco neprojde)
+- `node tests/obleh.cjs a|b|c` – katapult, jízda a obléhání uzavřeného města (skončí chybou, když něco neprojde)
 - `node tests/most.cjs` – padací most, příkop, chůze, zvedání a zasypání při nájezdu (skončí chybou, když něco neprojde)
 - `node tests/pohyby.cjs` – kácení z boku, kopání jamky, stráž na věži a posezení v krčmě (skončí chybou, když něco neprojde)
 - `node tests/ruce.cjs` – dlaně na nářadí a nákladu, korbel na desce stolu, hlavy v postelích, lázně a dům, který zůstane odkrytý po kliknutí na člověka uvnitř (skončí chybou, když něco neprojde)

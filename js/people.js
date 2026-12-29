@@ -1,4 +1,5 @@
 // Vesničané: vzhled, animace končetin ve shaderu, denní režim a výroba.
+import { naVezi } from './stavebnice.js';
 import { SEDLO } from './jizda.js';
 import { HALF } from './kraje.js';
 import * as V from './vysady.js';
@@ -278,7 +279,9 @@ export class People {
     to(this.spot(J, q => !q.out && !q.pub, p.r.int(0, 2)), () => wait(7, 13));
   }
   /** strážný na věži: a = kam se dívá; stojí u zábradlí na té straně */
-  post(p, J, a) { const s = this.spot(J, q => q.pose === 'guard'), r = J.id === 'vez' ? 2.55 : 1.0; p.a = a; p.x = J.x + Math.sin(a) * r; p.z = J.z + Math.cos(a) * r; p.y = s.y; p.in = J; p.pose = 'guard'; }
+  /** slouží na věži dva a tenhle je druhý? */
+  druhy(p, J) { return J.def.jobs > 1 && this.list.some(q => q !== p && q.job === J && q.in === J && q.id < p.id && !q.down); }
+  post(p, J, a) { const s = this.spot(J, q => q.pose === 'guard'); p.a = a; [p.x, p.z] = naVezi(J, a, this.druhy(p, J)); p.y = s.y; p.in = J; p.pose = 'guard'; }
   /** stojí tam už někdo, nebo tam zrovna jde? */
   taken(s, p, r = .55) { const y = s.b ? s.y : null; for (const q of this.list) { if (q === p || q.bye) continue; const t = q.st === 'walk' ? q.dst : q; if (t && Math.abs(t.x - s.x) < r && Math.abs(t.z - s.z) < r && Math.hypot(t.x - s.x, t.z - s.z) < r && !(y != null && (q.st === 'walk' ? t.b : q.in) && Math.abs((t.y ?? y) - y) > 1.2)) return true; } return false; }
   /** místo s; když je obsazené, stejné místo jinde v téže stavbě, venku kousek vedle */

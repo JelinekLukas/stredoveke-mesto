@@ -4,7 +4,8 @@ import * as THREE from 'three';
 
 // jméno → velikost dlaždice v metrech
 const LAYERS = { plaster: 2.6, timber: 1.3, planks: 1.4, rubble: 2.6, ashlar: 3.2, brick: 1.9, thatch: 3, tiles: 1.6, shingles: 1.5,
-  cobble: 2.6, dirt: 3, grass: 2.4, litter: 2.2, rock: 6, gravel: 2, soil: 3, straw: 1.6, cloth: .5, iron: .8, plain: 1, bark: 1.4, rings: 1, wicker: 1.5, glass: .75 };
+  cobble: 2.6, dirt: 3, grass: 2.4, litter: 2.2, rock: 6, gravel: 2, soil: 3, straw: 1.6, cloth: .5, iron: .8, plain: 1, bark: 1.4, rings: 1, wicker: 1.5, glass: .75,
+  bridlice: 4, vapenec: 2.8, piskovec: 2.6, lomovy: 2.6, kvadry: 2.6, oprany: 3 };
 export const NAMES = Object.keys(LAYERS);
 // povrchy počítané přímo na grafické kartě: ostré i zblízka, souřadnice jsou v metrech
 const PROC = ['forged', 'wood', 'crust', 'glaze', 'clay', 'rind', 'leather', 'weave', 'flesh', 'srst', 'vlna', 'peri', 'duziny', 'omitka', 'znak'], NT = NAMES.length;

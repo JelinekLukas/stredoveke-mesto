@@ -1,4 +1,5 @@
 // Od osady k městu: pravidla hry. Ceny, potřeby lidí, roční období, hodnosti sídla a události.
+import { recept, cena } from './stavebnice.js';
 import { counsel } from './rady.js';
 import { DEFS } from './buildings.js';
 import { G } from './mats.js';
@@ -36,7 +37,7 @@ const T = {
   palac: [3, 40, 110, 10, 300], katedrala: [3, 90, 180, 8, 150],
 };
 export const lvl = id => T[id]?.[0] ?? 0;
-export const cost = (id, n = 1) => { const o = {}; if (n && n.def) n = n.def.span ? n.def.w / 20 : n.sx || 1; const s = V.sleva(id); (T[id] || []).slice(1).forEach((v, i) => { if (v) o[CK[i]] = Math.max(1, Math.round(v * n * s)); }); return o; };
+export const cost = (id, n = 1) => { const o = {}; if (id === 'vez' && n?.v > 1) { const c = cena(recept(n.v)), s = V.sleva(id); for (const k in c) o[k] = Math.max(1, Math.round(c[k] * s)); return o; } if (n && n.def) n = n.def.span ? n.def.w / 20 : n.sx || 1; const s = V.sleva(id); (T[id] || []).slice(1).forEach((v, i) => { if (v) o[CK[i]] = Math.max(1, Math.round(v * n * s)); }); return o; };
 /** práce v sekundách jednoho stavitele; drobnosti stojí hned */
 const work = b => { const d = b.def, id = b.id; if (id === 'tabor' || d.field || (d.w * d.d < 9 && !d.line) || d.tilt) return 0; const c = cost(id, b); return Math.max(12, ((c.drevo || 0) + (c.kamen || 0) * 1.3) * 3.6); };
 /** cena vylepšení na stupeň l: první je levnější než nová stavba, druhý chce i kámen a nástroje */
@@ -132,7 +133,7 @@ export class Camp {
   /** cena stavby i s vylepšeními */
   worth(b) { const o = cost(b.id, b); for (let l = 1; l <= (b.lv || 0) + (b.upg != null ? 1 : 0); l++) { const c = upCost(b, l); for (const q in c) o[q] = (o[q] || 0) + c[q]; } return o; }
   refund(b, k) { const c = this.worth(b); for (const q in c) this.g.sim.res[q] = (this.g.sim.res[q] || 0) + Math.floor(c[q] * k); }
-  refundRaw(c) { for (const q in c) this.g.sim.res[q] += c[q]; }
+  refundRaw(c) { for (const q in c) this.g.sim.res[q] = Math.max(0, this.g.sim.res[q] + c[q]); }
   // ------------------------------------------------ vojsko, zbrojnice a výcvik
   /** dovednosti 0–100: m = boj zblízka, b = střelba; začátečník něco málo umí */
   skill(p) { return p.sk ??= { m: 4 + (p.id * 7 % 11), b: 3 + (p.id * 5 % 13) }; }
@@ -284,7 +285,7 @@ export class Camp {
     const free = V.has('svobodne'), rep = ['Pověst u krále', Math.round(this.rep), REP[this.rank]];
     return [[['Obyvatelé', pop, 14], ['Nikdo nebydlí ve stanu', pop - tent, pop], B('studna'), B('statek'), B('pole', 2, 'Pole s obilím'), B('drevorubec'), B('sklad'), B('sypka'), rep],
       [['Obyvatelé', pop, 38], B('kamenik'), B('hajovna'), B('mlyn'), B('pekar'), ['Kostelík nebo kostel', Math.min(1, this.n('kostel') + this.n('kostelik')), 1], B('krcma'), B('pivovar'), ['Přečkané zimy', Math.min(1, this.winters), 1], ['Spokojenost', Math.round(this.happy), 58], rep],
-      [['Obyvatelé', pop, 85], B('radnice'), B('trznice'), B('lazne'), B('brana'), B('vez', 2, 'Kruhové věže'), B('hradba', 25, 'Díly hradeb'), ['Přečkané zimy', Math.min(2, this.winters), 2], ['Spokojenost', Math.round(this.happy), 65], rep], this.fin ? [] : [['Hotové etapy katedrály', this.stage, 4], ...(this.raids || this.siege === 2 ? [['Odražené obléhání', this.siege === 2 ? 1 : 0, 1]] : []), ['Obyvatelé', pop, 110], ['Spokojenost', Math.round(this.happy), free ? 75 : 65], ...(free ? [] : [rep])]][this.rank];
+      [['Obyvatelé', pop, 85], B('radnice'), B('trznice'), B('lazne'), B('brana'), B('vez', 2, 'Kamenné věže'), B('hradba', 25, 'Díly hradeb'), ['Přečkané zimy', Math.min(2, this.winters), 2], ['Spokojenost', Math.round(this.happy), 65], rep], this.fin ? [] : [['Hotové etapy katedrály', this.stage, 4], ...(this.raids || this.siege === 2 ? [['Odražené obléhání', this.siege === 2 ? 1 : 0, 1]] : []), ['Obyvatelé', pop, 110], ['Spokojenost', Math.round(this.happy), free ? 75 : 65], ...(free ? [] : [rep])]][this.rank];
   }
   goals() {
     V.hlidej(this); const l = this.goalList(); if (!l.length || this.dialog || !l.every(g => g[1] >= g[2])) return; if (this.rank === 3) return this.finish(); const S = this.g.sim.res; this.rank++; this.fam.write('s', `Osada povýšila: ${RANK[this.rank]}.`.replace('Osada', RANK[this.rank - 1])); this.g.snd?.play('vyhra', .8); this.g.dirtySave = true; this.g.ui.open(this.g.ui.cat); this.g.save();

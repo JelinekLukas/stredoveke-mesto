@@ -1,4 +1,5 @@
 // Nájezd lapků: útočníci, vojáci z kasáren, střelba z věží, prosekané palisády a poplach.
+import { recept, strelba, naVezi } from './stavebnice.js';
 import { HALF } from './kraje.js';
 import * as THREE from 'three';
 import { Geo } from './kit.js';
@@ -23,7 +24,9 @@ export const ZED = { hradba: 620, vez: 760, pvez: 330 };
 export const KUN = { hp: 45, v: 1.9, tr: 1.7 };
 export const TOWER = { vez: [52, 3, .74], brana: [38, 3.4, .64], pvez: [42, 3.2, .54] };
 /** dostřel k místu: z výšky dál, do kopce blíž; by = výška paty věže, y = výška cíle */
-export const reachTo = (id, by, y) => TOWER[id][0] + clamp((by - y) * 2, -8, 30);
+/** dostřel, prodleva a přesnost z téhle stavby; věž z návrháře má vlastní podle výšky */
+export const strel = b => b.id === 'vez' && b.v > 1 ? strelba(recept(b.v)) : TOWER[b.id];
+export const reachTo = (b, by, y) => strel(b)[0] + clamp((by - y) * 2, -8, 30);
 export const SOLDIER = new Set(['kasarny', 'tvrz', 'palac']);
 const SAFE = new Set(['tvrz', 'palac', 'kostel', 'kostelik']), CHOP = 3, RUN = 1.95;
 const CLOTH = ['#8a6a4a', '#7d3b2c', '#6f6a5c', '#94703f', '#66704c'].map(c => new THREE.Color(c)), TROUS = ['#5d5142', '#6b5a42', '#4f4a44'].map(c => new THREE.Color(c));
@@ -225,8 +228,8 @@ export class Raid {
   count(b, ok) { if (!b) return; const s = this.shots[b.uid] ||= [0, 0]; s[0]++; if (ok) s[1]++; }
   /** strážný na věži; z vyvýšeného místa dostřelí dál */
   shoot(p, dt, L) {
-    const J = p.job, T = TOWER[J?.id]; if (!T) return; if (J.vyr) { p.pose = 'guard'; return; } p.cd -= dt; let f = null, m = 1e9, R = 0; for (const q of L) { const d = dist(p, q), r = reachTo(J.id, J.y, q.y); if (d < r && d < m) { m = d; f = q; R = r; } } p.arm = [23, 0]; if (!f) { p.pose = 'guard'; p.cd = Math.max(p.cd, .6); return; }
-    p.pose = 'bow'; this.face(p, f.x, f.z, dt * 6); { const r = { vez: 2.55, pvez: 1 }[J.id]; if (r) { p.x = J.x + Math.sin(p.a) * r; p.z = J.z + Math.cos(p.a) * r; } } p.pull = 1 - clamp(p.cd / T[1]); if (p.cd > 0) return; p.cd = T[1] * this.r.range(.9, 1.15); this.count(J, this.loose(p, f, aimed(T[2], m, R, p.sk?.b || 0)));
+    const J = p.job, T = TOWER[J?.id] && strel(J); if (!T) return; if (J.vyr) { p.pose = 'guard'; return; } p.cd -= dt; let f = null, m = 1e9, R = 0; for (const q of L) { const d = dist(p, q), r = reachTo(J, J.y, q.y); if (d < r && d < m) { m = d; f = q; R = r; } } p.arm = [23, 0]; if (!f) { p.pose = 'guard'; p.cd = Math.max(p.cd, .6); return; }
+    p.pose = 'bow'; this.face(p, f.x, f.z, dt * 6); if (J.id !== 'brana') [p.x, p.z] = naVezi(J, p.a, this.g.people.druhy(p, J)); p.pull = 1 - clamp(p.cd / T[1]); if (p.cd > 0) return; p.cd = T[1] * this.r.range(.9, 1.15); this.count(J, this.loose(p, f, aimed(T[2], m, R, p.sk?.b || 0)));
   }
   fly(dt) { for (const a of this.arrows) { const o = a.t; a.t += dt; if (a.t >= a.T && o < a.T) { if (a.f) { this.hit(a.f, 'luk', a.by); a.x = 1; } else { if (a.m && !a.m.down) this.say(a.m, 'vedle', 'miss'); this.snd('sip', a.b[0], a.b[2]); } } } this.arrows = this.arrows.filter(a => !a.x && a.t < a.T + 25); }
   // ------------------------------------------------ konec

@@ -106,7 +106,7 @@ export class Erby {
   data() { return this.vlastni ? { znak: this.o } : {}; }
   /** rozvěsí štíty po stavbách */
   sync() {
-    const g = this.g; let n = 0; for (const b of g.blds) for (const [x, y, z, w, part, ry = 0] of KDE[b.id] || []) { if (n >= MAX || !g.parts(b).includes(part)) continue; this.q.makeRotationY(ry).scale(_s.set(w, w, 1)).setPosition(x, y, z.length ? z[(b.v || 0) % z.length] : z).premultiply(b.m); this.m.setMatrixAt(n++, this.q); }
+    const g = this.g; let n = 0; for (const b of g.blds) for (const [x, y, z, w, part, ry = 0] of b.id === 'brana' && b.v > 1 ? [] /* brána z návrháře má znak podle návrhu */ : KDE[b.id] || []) { if (n >= MAX || !g.parts(b).includes(part)) continue; this.q.makeRotationY(ry).scale(_s.set(w, w, 1)).setPosition(x, y, z.length ? z[(b.v || 0) % z.length] : z).premultiply(b.m); this.m.setMatrixAt(n++, this.q); }
     this.m.count = n; this.m.visible = n > 0; this.m.instanceMatrix.needsUpdate = true;
   }
 }

@@ -1,5 +1,5 @@
 // Od osady k městu: pravidla hry. Ceny, potřeby lidí, roční období, hodnosti sídla a události.
-import { recept, cena } from './stavebnice.js';
+import { recept, cenaR, STAV } from './stavebnice.js';
 import { counsel } from './rady.js';
 import { DEFS } from './buildings.js';
 import { G } from './mats.js';
@@ -37,7 +37,7 @@ const T = {
   palac: [3, 40, 110, 10, 300], katedrala: [3, 90, 180, 8, 150],
 };
 export const lvl = id => T[id]?.[0] ?? 0;
-export const cost = (id, n = 1) => { const o = {}; if (id === 'vez' && n?.v > 1) { const c = cena(recept(n.v)), s = V.sleva(id); for (const k in c) o[k] = Math.max(1, Math.round(c[k] * s)); return o; } if (n && n.def) n = n.def.span ? n.def.w / 20 : n.sx || 1; const s = V.sleva(id); (T[id] || []).slice(1).forEach((v, i) => { if (v) o[CK[i]] = Math.max(1, Math.round(v * n * s)); }); return o; };
+export const cost = (id, n = 1) => { const o = {}; if (STAV[id] && n?.v > 1) { const c = cenaR(recept(n.v)), s = V.sleva(id) * (n.def?.line && n.sx || 1); for (const k in c) o[k] = Math.max(1, Math.round(c[k] * s)); return o; } if (n && n.def) n = n.def.span ? n.def.w / 20 : n.sx || 1; const s = V.sleva(id); (T[id] || []).slice(1).forEach((v, i) => { if (v) o[CK[i]] = Math.max(1, Math.round(v * n * s)); }); return o; };
 /** práce v sekundách jednoho stavitele; drobnosti stojí hned */
 const work = b => { const d = b.def, id = b.id; if (id === 'tabor' || d.field || (d.w * d.d < 9 && !d.line) || d.tilt) return 0; const c = cost(id, b); return Math.max(12, ((c.drevo || 0) + (c.kamen || 0) * 1.3) * 3.6); };
 /** cena vylepšení na stupeň l: první je levnější než nová stavba, druhý chce i kámen a nástroje */

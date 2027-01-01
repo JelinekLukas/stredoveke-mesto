@@ -142,7 +142,7 @@ if(mat.z>2.5){ float g3=smoothstep(-.25,.45,sin(uTime*.45+mat.y*.7+vSeed*40.)); 
  else if(LA>=${NT}) al=pm(LA-${NT},vP,vT,${limbs?.barva || 'vC'},inverseTransformDirection(normalize(vNormal),viewMatrix)); else {
  ${limbs ? `if(LA==${LAYER.iron}){ vec3 st=vC*vec3(.115,.122,.13); al=mix(al,st*(.8+.4*dot(al,vec3(1.))/max(.001,dot(vC*vec3(.36),vec3(1.)))),.86); }
  ${limbs.face}` : `vec2 mq=vWPos.xz+vWPos.y*.7; float mac=fbm(mq*.55);
- if(LA==${LAYER.plaster}){ /* hladká omítka, místy opadaná až na hrubé jádro */ vec3 pp=vP+vSeed*37.; pmK=smoothstep(.60,.68,vn3(pp*.75)*.62+vn3(pp*2.7)*.28+vn3(pp*9.)*.10); vec3 om=pm(13,vP+vec3(vSeed*37.,0.,0.),vT,vC,vec3(0.,0.,1.))*.98; al=mix(om,al*.86,pmK); vec3 pc=vSeed<.3?vec3(1.06,1.03,.98):vSeed<.55?vec3(1.04,.94,.78):vSeed<.75?vec3(1.05,.88,.76):vec3(.93,.95,.9); al*=pc; }
+ if(LA==${LAYER.plaster}){ /* hladká omítka, místy opadaná až na hrubé jádro */ bool sv=vM.y>.5; vec3 pp=sv?vec3(vWPos.x,vP.y,vWPos.z):vP+vSeed*37.; pmK=smoothstep(.60,.68,vn3(pp*.75)*.62+vn3(pp*2.7)*.28+vn3(pp*9.)*.10); vec3 om=pm(13,sv?pp:vP+vec3(vSeed*37.,0.,0.),vT,vC,vec3(0.,0.,1.))*.98; al=mix(om,al*.86,pmK); vec3 pc=sv?vec3(1.05,1.01,.94):vSeed<.3?vec3(1.06,1.03,.98):vSeed<.55?vec3(1.04,.94,.78):vSeed<.75?vec3(1.05,.88,.76):vec3(.93,.95,.9); al*=pc; }
  if(LA==${LAYER.straw}){ float sl=dot(al,vec3(.35,.5,.15)); al=mix(vec3(sl)*vec3(1.10,.98,.76),al,.5); }
  voda_=LA==${LAYER.glass}&&vM.z<.5?smoothstep(.93,.97,inverseTransformDirection(normalize(vNormal),viewMatrix).y):0.; /* vodorovné sklo = hladina v korytě, studni, kašně a jezírku */
  if(voda_>0.) al=mix(al,vC*vec3(.075,.125,.135),voda_);

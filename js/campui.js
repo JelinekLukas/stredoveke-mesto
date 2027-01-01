@@ -8,7 +8,7 @@ import { VYSADY, dluh, nabidka, prirazka, vykup } from './vysady.js';
 import { obrazek, nahodny, nahled, nahledPole, kresba } from './erb.js';
 import { vyberKraje, zapomen } from './vyberkraje.js'; import { TYPY } from './kraje.js';
 import { navrhar, posledni } from './navrhar.js';
-import { TOWER, strel, SOLDIER, WALL } from './raid.js';
+import { TOWER, strel, SOLDIER, WALL, pevnost } from './raid.js';
 import { LEVEL } from './udalosti.js';
 import { ORDER, holdAt } from './orders.js';
 import { KIND, DRUHY } from './foes.js';
@@ -151,7 +151,7 @@ export class CampUI {
   gate(b, U) {
     const g = this.g, C = g.camp, n = C && b.shut ? C.shutOut() : 0, R = C?.raid && !C.raid.over, key = JSON.stringify(['z', b.uid, b.shut || 0, b.br, n, R, C?.rw ? 1 : 0, C?.ord, C?.troop.length, b.lv || 0, b.upg != null && Math.round(b.upg * 50), b.upg != null && C.crew(b), b.id === 'brana' && !b.lv && C && !R && (C.upNo(b) || 1)]); if (key === this.uk && U.firstChild) return; this.uk = key; if (b.br) return U.replaceChildren();
     U.replaceChildren(el('div', { class: 'up' }, el('h3', { text: b.shut ? 'Brána je zavřená' : 'Brána je otevřená' }), el('button', { class: 'go', text: b.shut ? 'Otevřít' : 'Zavřít', onclick: () => { g.bar([b], !b.shut); this.better(b); } })),
-      el('p', { text: b.shut ? 'Nikdo tudy neprojde, lidé si hledají jinou cestu.' + (C ? b.lv ? ' Most je zvednutý, lapkové musí nejdřív zasypat příkop.' : ' Lapkové ji musí prorazit.' : '') : 'Lidé tudy volně chodí.' + (C ? ' Při nájezdu tudy projdou i lapkové.' : '') }), ...(C ? [el('p', { class: 'dim', text: b.id === 'brana' ? 'Je to slabší místo: vrata prorazit jde, kamennou hradbu ne.' : `Je to slabší místo: vydrží ${WALL.pbrana} bodů, díl palisády ${WALL.palisada}.` })] : []), ...(n ? [el('p', { class: 'bad', text: `Domů se teď nedostane lidí: ${n}.` })] : []), ...(C ? this.standing(b) : []), ...(UP[b.id] && !R ? this.moat(b) : []));
+      el('p', { text: b.shut ? 'Nikdo tudy neprojde, lidé si hledají jinou cestu.' + (C ? b.lv ? ' Most je zvednutý, lapkové musí nejdřív zasypat příkop.' : ' Lapkové ji musí prorazit.' : '') : 'Lidé tudy volně chodí.' + (C ? ' Při nájezdu tudy projdou i lapkové.' : '') }), ...(C ? [el('p', { class: 'dim', text: b.id === 'brana' ? `Je to slabší místo: vrata prorazit jde, kamennou hradbu ne. Vydrží ${pevnost(b)} bodů.` : `Je to slabší místo: vydrží ${WALL.pbrana} bodů, díl palisády ${WALL.palisada}.` })] : []), ...(n ? [el('p', { class: 'bad', text: `Domů se teď nedostane lidí: ${n}.` })] : []), ...(C ? this.standing(b) : []), ...(UP[b.id] && !R ? this.moat(b) : []));
   }
   /** přistavění padacího mostu */
   moat(b) {

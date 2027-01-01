@@ -1,5 +1,5 @@
 // Nájezd lapků: útočníci, vojáci z kasáren, střelba z věží, prosekané palisády a poplach.
-import { recept, strelba, naVezi } from './stavebnice.js';
+import { recept, strelba, naVezi, odolnostR, vlastni } from './stavebnice.js';
 import { HALF } from './kraje.js';
 import * as THREE from 'three';
 import { Geo } from './kit.js';
@@ -20,6 +20,8 @@ const SHY = 2.2;
 /** dostřel v metrech, doba mezi výstřely a základní šance na zásah; z kamenné věže se míří nejlíp */
 /** kolik vydrží zdi a věže, když do nich bije katapult */
 export const ZED = { hradba: 620, vez: 760, pvez: 330 };
+/** kolik opevnění vydrží; u staveb z návrháře podle zdiva, tloušťky a vrat */
+export const pevnost = b => vlastni(b) ? odolnostR(recept(b.v)) : WALL[b.id] || ZED[b.id];
 /** o kolik víc vydrží a o kolik je rychlejší, kdo sedí na koni; tr = síla rány v trysku */
 export const KUN = { hp: 45, v: 1.9, tr: 1.7 };
 export const TOWER = { vez: [52, 3, .74], brana: [38, 3.4, .64], pvez: [42, 3.2, .54] };
@@ -60,8 +62,8 @@ export class Raid {
     const N = this.g.nav; if (this.ver === N.ver) return; this.ver = N.ver; for (const f of this.foes || []) f.rp = null; const c = this.fc = N.cost.slice(), W = this.g.world, hard = new Uint8Array(NN * NN); this.wall = new Map();
     for (const s of N.sol) if (!(s.b && (WALL[s.b.id] || (this.uzav && s.b.id === 'hradba')) && s.b.def.line)) N.fill(s, .75, k => { hard[k] = 1; });
     const T = hp => hp / (CHOP * Math.min(4, this.n)) * RUN / 2, put = (b, s, m) => N.fill(s, m, k => { if (hard[k] && b.def.line) return; const [x, z] = N.at(k); if (W.H(x, z) < .55 || W.slope(x, z, 1) > .95) return; c[k] = T(b.hp) * (b.def.line ? SHY : 1); this.wall.set(k, b); });
-    if (this.uzav && !this.broken?.length) for (const b of this.g.blds) if (b.id === 'hradba' && !(b.pr < 1) && !b.br) { b.hp ??= b.mh = ZED.hradba; for (const q of N.sol) if (q.b === b) put(b, q, .75); } // dokola samá hradba: dovnitř vede jen díra od katapultu
-    for (const b of this.g.blds) { if (!WALL[b.id] || b.br > 0 || (b.pr < 1 && !b.burnt) || (GATE.has(b.id) && !barred(b))) continue; b.hp ??= b.mh = WALL[b.id]; if (b.def.line) { for (const q of N.sol) if (q.b === b) put(b, q, .75); } else { const K = b.passK = []; N.fill({ x: b.x, z: b.z, ry: b.ry, w: b.proto.gate[0], d: b.proto.gate[1] }, .3, k => { K.push(k); c[k] = 1 / .85; }); put(b, barRect(b), .75); if (hasMoat(b)) this.ditch(b); } }
+    if (this.uzav && !this.broken?.length) for (const b of this.g.blds) if (b.id === 'hradba' && !(b.pr < 1) && !b.br) { b.hp ??= b.mh = pevnost(b); for (const q of N.sol) if (q.b === b) put(b, q, .75); } // dokola samá hradba: dovnitř vede jen díra od katapultu
+    for (const b of this.g.blds) { if (!WALL[b.id] || b.br > 0 || (b.pr < 1 && !b.burnt) || (GATE.has(b.id) && !barred(b))) continue; b.hp ??= b.mh = pevnost(b); if (b.def.line) { for (const q of N.sol) if (q.b === b) put(b, q, .75); } else { const K = b.passK = []; N.fill({ x: b.x, z: b.z, ry: b.ry, w: b.proto.gate[0], d: b.proto.gate[1] }, .3, k => { K.push(k); c[k] = 1 / .85; }); put(b, barRect(b), .75); if (hasMoat(b)) this.ditch(b); } }
   }
   /** příkop před zvednutým mostem: dokud není zasypaný, dá se přes něj jen za cenu práce */
   ditch(b) { const N = this.g.nav, K = []; b.mo ??= b.fil ? 0 : FILL; N.fill(strip(b), .2, k => { if (this.wall.get(k) === b) return; K.push(k); }); const t = b.mo / (CHOP * Math.min(4, this.n)) * RUN / 2 / 3; for (const k of K) { this.fc[k] = t + 1 / .7; if (b.mo > 0) this.wall.set(k, b); } b.stripK = K; }

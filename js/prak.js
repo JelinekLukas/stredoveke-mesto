@@ -3,9 +3,9 @@ import * as THREE from 'three';
 import { Geo } from './kit.js';
 import { clamp, lerp, TAU } from './util.js';
 import { PRAK } from './foes.js';
-import { WALL, ZED, TOWER } from './raid.js'; import { recept, odolnost } from './stavebnice.js';
+import { WALL, TOWER, pevnost } from './raid.js';
 
-const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), pevnost = b => WALL[b.id] || (b.id === 'vez' && b.v > 1 ? odolnost(recept(b.v)) : ZED[b.id]);
+const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 /** co má katapult rozbít: nejdřív zeď nebo bránu v cestě, potom věže se strážným, nakonec domy */
 function cil(R) {
   const M = R.prak, u = M.u, C = R.C, ok = b => b && !(b.pr < 1) && !(b.br > 0) && !b.vyr && dist(b, u) < PRAK.r && dist(b, u) > 15, prvni = M.zed0; if (ok(prvni)) return prvni; if (!R.broken.length || !prvni) { const L = R.g.blds.filter(b => pevnost(b) && ok(b)).sort((a, b) => dist(a, u) - dist(b, u)); if (L[0]) return L[0]; }

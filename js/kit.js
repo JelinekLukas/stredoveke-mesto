@@ -16,7 +16,7 @@ export class Geo {
   vert(v, n, u, w, L, t, gl = 0, fl = 0, id = 0) {
     if (this.kov && L === 'iron') { const q = t[0] < 1.35 ? .07 * t[0] : .09 + Math.min(.42, (t[0] - 1.35) * .75); L = 'forged'; t = [q, q, q * 1.02]; } // železo ve stavbách je kované: tmavé, nebo leštěné
     const p = v.clone().applyMatrix4(this.M), q = n.clone().transformDirection(this.M); this.p.push(p.x, p.y, p.z); this.n.push(q.x, q.y, q.z); this.u.push(u, w);
-    this.t.push(clamp(t[0] / 2), clamp(t[1] / 2), clamp(t[2] / 2)); this.m.push(LAYER[L], gl, fl || this.fl, id); return this.p.length / 3 - 1;
+    this.t.push(clamp(t[0] / 2), clamp(t[1] / 2), clamp(t[2] / 2)); this.m.push(LAYER[L], this.omi && L === 'plaster' ? 1 : gl /* omítka z návrháře: stejný odstín na všech stavbách, skvrny běží přes spáry dílů */, fl || this.fl, id); return this.p.length / 3 - 1;
   }
   /** čtyřúhelník proti směru hodin; uv = [[u,v]×4] v metrech */
   quad(a, b, c, d, L, t, o = {}) {

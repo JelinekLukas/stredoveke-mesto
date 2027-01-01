@@ -55,6 +55,7 @@ osada, ves, městečko a královské město.
 - Nová hra začíná výběrem krajiny: údolí řeky, soutok dvou řek, jezerní kraj, hluboké lesy, vrchovina, úrodná rovina a pobřeží. Kromě údolí, které je vždycky stejné, má každá krajina v každé hře jinou mapu; hra přitom hlídá, aby u středu byla rovina, kámen, les a dobrá půda. Mapa měří 768 × 768 m.
 - Každý si složí vlastní znak: tvar štítu, dělení, barvy a znamení (lev, orlice, gryf a další). Hra se na něj zeptá na začátku a jde kdykoliv změnit v nabídce nebo v levém panelu. Štít visí na branách, kasárnách, radnici, tvrzi a paláci a znak je i na vlajkách a praporech. Funguje i ve volném stavění (`js/erb.js`, `js/navrhar.js`).
 - Stavebnice věží: v záložce Hrad a vojsko je karta Navrhnout věž. Volí se půdorys (kruh, čtverec, obdélník, osmiúhelník), šířka 6–11 m, výška 8–24 m, pata zdi, zdivo a nároží, vršek (cimbuří, podsebití, hrázděné patro a další), střecha, krytina, okna, arkýř, věžičky, znak i břečťan. Návrhář nabízí jen díly, které k sobě jdou, má 12 předloh a náhodnou věž a uloží až 24 vlastních návrhů (v prohlížeči, takže jsou k mání ve všech hrách). Vyšší věž dostřelí dál, silnější zdivo a pata víc vydrží proti katapultu, širší věž má dva strážné a všechno to má svou cenu. Stojící věž jde přestavět (`js/stavebnice.js`, `js/navrharveze.js`).
+- Stavebnice hradeb a bran: vedle věže jsou karty Navrhnout hradbu a Navrhnout bránu. Hradba má volbu výšky, tloušťky, paty, zdiva, vršku (cimbuří, stříšky, vlaštovčí ocasy, střílny, krytý ochoz, prkenné podsebití), schodů, praporů, znaku a věžiček; ozdoba a schody přijdou jen na každý třetí díl. Brána je průjezd se dvěma věžemi, hranolová věž nebo prostý průjezd ve zdi, s vlastním obloukem, vraty, mříží, patrem, střechou a znakem. Každá má 10 předloh. Zdivo a krytina jdou sladit s posledním návrhem. Stojící hradba se přestaví po dílech nebo celý navazující úsek najednou; užší brána si mezeru po stranách doplní hradbou. Padací most, zavírání, mříž i boj fungují u všech bran a okovaná vrata a silnější zdivo vydrží víc.
 - Obtížnost je klidná, běžná nebo tvrdá. Mění zásoby na začátku, spotřebu jídla a dřeva, příchod nových lidí, velikost a četnost nájezdů, požáry a události. Jde změnit i během hry v nabídce. Osada nesmí uváznout: když není dřevorubec, lidé nasbírají chrastí, a když není muž, jde kácet žena.
 - U událostí se rozhoduješ a u každé volby je předem napsané, co stojí: uprchlíci, kupec s velkým plánem, král sbírá vojsko, krysy, slavnost, zloděj, vichřice, hlad u sousedů, sucho, tuhá zima a požár. Některé následky přijdou až za pár dní.
 - Události jsou vidět v krajině: uprchlíci s ranci čekají u brány, kupec přijede s koňským vozem, u sýpky pobíhají krysy, slavnost má oheň, muzikanty a tanec, vojáci odcházejí společně s královským poslem a vichřice přinese šero a déšť. Tlačítko v okně události ukáže místo zblízka. Občas i jen tak zaprší.
@@ -107,8 +108,9 @@ Uložených her může být až dvacet, každá má své jméno (Nabídka, Ulož
 | `js/vyberkraje.js` | okno s výběrem krajiny |
 | `js/erb.js` | znak sídla: kreslení, štíty na stavbách, obrázek pro vlajky a prapory |
 | `js/navrhar.js` | okno, ve kterém si hráč znak skládá |
-| `js/stavebnice.js` | stavebnice věží: volby, kód návrhu, cena, dostřel, odolnost a samotný model |
-| `js/navrharveze.js` | okno návrháře věže s náhledem |
+| `js/stavebnice.js` | jádro stavebnice a věže: volby, kód návrhu, cena, dostřel, odolnost a samotný model |
+| `js/hradby.js` | díly stavebnice pro hradby a brány: volby, předlohy, modely, ceny a odolnost |
+| `js/navrharveze.js` | okno návrháře věže, hradby i brány s náhledem |
 | `js/dily.js` | hradní díly společné pro hru a návrhy: cimbuří, podsebití, střechy, arkýře |
 | `js/snimek.js` | snímky modelů pro karty staveb a náhledy |
 | `js/znameni.js` | kresby znamení |
@@ -165,6 +167,8 @@ Ostatní testy potřebují Playwright s Chromiem a vypisují naměřené hodnoty
 - `node tests/krajiny.cjs` – původní údolí beze změny, starší uložené hry, uložení a hratelnost každé krajiny, okno výběru (skončí chybou, když něco neprojde)
 - `node tests/veze.mjs` – stavebnice: stovky kombinací bez chyb v modelu, kód návrhu tam a zpět, výšky, cena a odolnost (číslo = kolik náhodných věží)
 - `node tests/stavebnice.cjs` – návrhář věže, stavění, přestavba, krok zpět, uložení, strážní, dostřel a střelba při nájezdu
+- `node tests/hradby.mjs` – hradby a brány: kombinace bez chyb v modelu, volný průjezd, místo pro most, ceny a odolnost
+- `node tests/hradby.cjs` – návrhář hradeb a bran, stavění, průchod a zavření každé brány, přestavba dílu i úseku, uložení, padací most a nájezd (`CAST=okno|stavba|kampan` pustí jen část)
 - `node tests/znak.cjs` – návrhář znaku, uložení, starší a poškozené hry, štíty, vlajky a prapory (skončí chybou, když něco neprojde)
 - `node tests/vysady.cjs` – nabídka výsad, odložení, uložení a starší hry, a co každá výsada opravdu mění (skončí chybou, když něco neprojde)
 - `node tests/kapela.cjs [a|b|c]` – a: ruce na nástrojích a údery bubnu v taktu nahrávky, b: příchod, hraní hostům, noc, nájezd, požár a odchod, c: slavnost (skončí chybou, když něco neprojde)

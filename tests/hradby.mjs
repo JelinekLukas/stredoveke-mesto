@@ -1,0 +1,22 @@
+// Stavebnice hradeb a bran: kód tam a zpátky, žádná vadná geometrie, volný průjezd, cena a síla v mezích.
+import { registerHooks } from 'node:module';
+const three = new URL('../vendor/three.module.min.js', import.meta.url).href;
+registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: three, shortCircuit: true } : next(s, c) });
+const { proto, defOf } = await import('../js/buildings.js'); const S = await import('../js/stavebnice.js'); const H = await import('../js/hradby.js');
+let bad = 0, n = 0; const ok = (c, t) => { if (!c) { bad++; if (bad < 40) console.log('CHYBA', t); } };
+let q = 5; const r = () => (q = (q * 16807) % 2147483647) / 2147483647, N = +(process.argv[2] || 120), tri = p => Object.values(p.geo).reduce((s, g) => s + g.index.count / 3, 0) | 0;
+/** protne trojúhelník kvádr? stačí body a středy hran, trojúhelníky jsou malé */
+const vKvadru = (p, [x0, x1, y0, y1, z0, z1]) => { let m = 0; for (const g of Object.values(p.geo)) { const a = g.attributes.position.array, I = g.index.array; for (let i = 0; i < I.length; i += 3) { const P = [0, 1, 2].map(k => [0, 1, 2].map(c => a[I[i + k] * 3 + c])), T = [...P, ...[0, 1, 2].map(k => P[k].map((v, c) => (v + P[(k + 1) % 3][c]) / 2)), P[0].map((v, c) => (v + P[1][c] + P[2][c]) / 3)]; if (T.some(([x, y, z]) => x > x0 && x < x1 && y > y0 && y < y1 && z > z0 && z < z1)) m++; } } return m; };
+for (const id of ['hradba', 'brana']) {
+  const K = S.STAV[id], L = [...K.VZORY.map(v => S.zKodu(v[1], id)), K.cisti({}), K.zeStare(0), K.zeStare(1)]; for (const f in K.VOLBY) for (const [k] of K.VOLBY[f][1]) for (const z of id === 'brana' ? [{ t: 'dve' }, { t: 'vez' }, { t: 'pru' }, { t: 'dve', f: 'ctv', s: 'vel', p: 'mas' }] : [{}, { h: 'kry', x: 'obl' }]) L.push(K.cisti({ ...z, [f]: k })); for (let i = 0; i < N; i++) L.push(K.nahodna(r));
+  let mt = [0], st = 0, c0 = 1e9, c1 = 0, ms = performance.now(); for (const R of L) {
+    const k = S.kod(R), v = S.podoba(k, id); ok(S.kod(S.zKodu(k, id)) === k, 'kód ' + k); ok(S.podoba(k, id) === v && S.uloz(id, v) === k && S.nacti(id, k) === v, 'podoba ' + k); ok(JSON.stringify(K.cisti(R)) === JSON.stringify(R), 'cisti není stálé ' + k + JSON.stringify(R) + JSON.stringify(K.cisti(R))); for (const f in K.VOLBY) ok(K.VOLBY[f][1].some(q => q[0] === R[f]), 'pole ' + f);
+    for (const [lv, sh] of id === 'brana' ? [[0, 0], [1, 0], [1, 1]] : [[0, 0]]) { let p; try { p = proto(id, v, lv, sh); } catch (e) { bad++; console.log('CHYBA', k, JSON.stringify(R), e.stack.split('\n').slice(0, 4).join(' | ')); continue; } let e = 0; for (const g of Object.values(p.geo)) for (const a of ['position', 'normal']) for (const x of g.attributes[a].array) if (!isFinite(x)) e++; ok(!e, 'NaN ' + k); ok(p.solid.length, 'pevné ' + k);
+      if (id === 'brana') { ok(p.gate && p.spots.length === 2 && p.door, 'brána ' + k); ok(p.solid.slice(0, 2).every(s => Math.abs(s[0]) - s[2] / 2 > 1.35), 'průjezd zúžený ' + k); if (!sh) { const m = vKvadru(p, [-1.2, 1.2, .35, 2.35, -6, 2.7]); ok(!m, 'v průjezdu překáží ' + m + ' ' + k + JSON.stringify(R)); } if (lv) { const m = vKvadru(p, [-1.5, 1.5, .3, 5.4, 3.12, 3.6]); ok(m < 4, 'most nejde zvednout ' + m + ' ' + k + JSON.stringify(R)); } }
+      if (!lv) { const t = tri(p); st += t; if (t > mt[0]) mt = [t, k, JSON.stringify(R)]; } n++; }
+    const c = K.cena(R), d = defOf(id, v); ok(d.w >= 4 && d.d > 1.5 && d.d < 16, 'def ' + d.w + ' ' + d.d); c0 = Math.min(c0, c.kamen); c1 = Math.max(c1, c.kamen); ok(Object.values(c).every(x => x > 0 && x < 160), 'cena ' + JSON.stringify(c)); const o = K.odolnost(R); ok(o > 350 && o < 1500, 'odolnost ' + o); }
+  console.log(id, L.length, 'návrhů, kámen', c0, '–', c1, ', největší', mt.join(' '), ', průměr', st / L.length | 0, ', obyčejná', tri(proto(id, 0)), `, ${(performance.now() - ms) / L.length | 0} ms`); for (const [j, k] of K.VZORY) { const R = S.zKodu(k, id); console.log('  ', j, k, JSON.stringify(K.cena(R)), K.odolnost(R), tri(proto(id, S.podoba(k, id)))); } console.log('   základ', JSON.stringify(K.cena(K.zeStare(0))), K.odolnost(K.zeStare(0)));
+}
+// ozdoba jen na některých dílech
+{ const v = S.podoba(S.STAV.hradba.cisti({ w: 'pra', i: 'sch' }), 'hradba'); for (const m of [1, 2, 4, 5, 9, 20]) { const L = H.rozdel(v, m); ok(L.length === m && L.includes(v), 'rozdělení ' + m); if (m > 5) ok(L.filter(x => x === v).length === Math.round(m / 3), 'ozdob ' + m + ' ' + L.filter(x => x === v).length); } }
+console.log(`${n} staveb, chyb ${bad}`); process.exitCode = bad ? 1 : 0;
